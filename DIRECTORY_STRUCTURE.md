@@ -14,88 +14,54 @@ datatrack-sih2025/
 │   ├── deploy.sh
 │   └── seed-data.sh
 │
-├── client/                         # Next.js Frontend
+├── client/                         # ✅ Replaced with new structure
 │   ├── package.json
 │   ├── next.config.js
-│   ├── tailwind.config.js
+│   ├── tailwind.config.ts
 │   ├── tsconfig.json
+│   ├── .eslintrc.json
 │   ├── .env.local
-│   ├── public/
-│   │   ├── favicon.ico
-│   │   ├── logo.png
-│   │   └── demo-documents/
-│   │       ├── safety-report.pdf
-│   │       ├── maintenance-log.jpg
-│   │       └── invoice-sample.pdf
-│   ├── src/
-│   │   ├── app/                    # Next.js 14 App Router
+│   │
+│   ├── app/
+│   │   ├── (auth)/
+│   │   │   └── login/page.tsx
+│   │   ├── (dashboard)/
 │   │   │   ├── layout.tsx
-│   │   │   ├── page.tsx           # Dashboard
-│   │   │   ├── login/
-│   │   │   │   └── page.tsx
-│   │   │   ├── upload/
-│   │   │   │   └── page.tsx
-│   │   │   ├── documents/
-│   │   │   │   ├── page.tsx       # Document list
-│   │   │   │   └── [id]/
-│   │   │   │       └── page.tsx   # Document viewer
-│   │   │   ├── search/
-│   │   │   │   └── page.tsx
-│   │   │   └── api/               # Next.js API routes
-│   │   │       ├── auth/
-│   │   │       │   └── route.ts
-│   │   │       ├── documents/
-│   │   │       │   ├── route.ts
-│   │   │       │   └── [id]/
-│   │   │       │       └── route.ts
-│   │   │       └── search/
-│   │   │           └── route.ts
-│   │   ├── components/
-│   │   │   ├── ui/                # Shadcn/ui components
-│   │   │   │   ├── button.tsx
-│   │   │   │   ├── input.tsx
-│   │   │   │   ├── card.tsx
-│   │   │   │   ├── dialog.tsx
-│   │   │   │   └── toast.tsx
-│   │   │   ├── layout/
-│   │   │   │   ├── Header.tsx
-│   │   │   │   ├── Sidebar.tsx
-│   │   │   │   └── Footer.tsx
-│   │   │   ├── dashboard/
-│   │   │   │   ├── MetricsCard.tsx
-│   │   │   │   ├── RecentDocuments.tsx
-│   │   │   │   └── QuickActions.tsx
-│   │   │   ├── documents/
-│   │   │   │   ├── DocumentCard.tsx
-│   │   │   │   ├── DocumentViewer.tsx
-│   │   │   │   ├── DocumentUpload.tsx
-│   │   │   │   ├── ClassificationBadge.tsx
-│   │   │   │   └── ExtractedData.tsx
-│   │   │   ├── search/
-│   │   │   │   ├── SearchBar.tsx
-│   │   │   │   ├── SearchFilters.tsx
-│   │   │   │   └── SearchResults.tsx
-│   │   │   └── common/
-│   │   │       ├── LoadingSpinner.tsx
-│   │   │       ├── ErrorMessage.tsx
-│   │   │       └── Pagination.tsx
-│   │   ├── lib/
-│   │   │   ├── api.ts             # API client functions
-│   │   │   ├── auth.ts            # Authentication utilities
-│   │   │   ├── utils.ts           # Common utilities
-│   │   │   ├── constants.ts       # App constants
-│   │   │   └── types.ts           # TypeScript types
-│   │   ├── hooks/
-│   │   │   ├── useAuth.ts
-│   │   │   ├── useDocuments.ts
-│   │   │   ├── useSearch.ts
-│   │   │   └── useNotifications.ts
-│   │   ├── store/
-│   │   │   ├── authStore.ts       # Zustand store for auth
-│   │   │   ├── documentStore.ts   # Zustand store for documents
-│   │   │   └── notificationStore.ts
-│   │   └── styles/
-│   │       └── globals.css
+│   │   │   ├── dashboard/page.tsx
+│   │   │   ├── upload/page.tsx
+│   │   │   ├── search/page.tsx
+│   │   │   ├── compliance/page.tsx
+│   │   │   ├── analytics/page.tsx
+│   │   │   ├── users/page.tsx
+│   │   │   ├── profile/page.tsx
+│   │   │   └── settings/page.tsx
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   │
+│   ├── components/
+│   │   ├── ui/
+│   │   │   ├── badge.tsx
+│   │   │   ├── button.tsx
+│   │   │   ├── card.tsx
+│   │   │   ├── input.tsx
+│   │   │   ├── logo.tsx
+│   │   │   └── ...
+│   │   └── layout/
+│   │       ├── Navbar.tsx
+│   │       ├── Sidebar.tsx
+│   │       └── Layout.tsx
+│   │
+│   ├── lib/
+│   │   └── utils.ts
+│   │
+│   ├── public/
+│   │   ├── logos/
+│   │   │   ├── datatrack-horizontal.png
+│   │   │   ├── datatrack-vertical.png
+│   │   │   └── datatrack-icon.png
+│   │   └── favicon.png
+│   │
 │   └── __tests__/
 │       ├── components/
 │       └── pages/
