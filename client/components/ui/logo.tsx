@@ -5,7 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export type LogoVariant = "horizontal" | "vertical" | "icon";
-export type LogoSize = "small" | "medium" | "large";
+export type LogoSize = "small" | "medium" | "large" | "proportional";
 
 interface LogoProps {
   variant?: LogoVariant;
@@ -13,6 +13,9 @@ interface LogoProps {
   className?: string;
   clickable?: boolean;
   href?: string;
+  showText?: boolean; // new
+  textLayout?: "vertical" | "horizontal"; // new
+  textAlign?: "center" | "left"; // new
 }
 
 const sizeConfig = {
@@ -30,7 +33,8 @@ const sizeConfig = {
     horizontal: { width: 280, height: 75 },
     vertical: { width: 160, height: 160 },
     icon: { width: 64, height: 64 }
-  }
+  },
+  proportional: { width: 50, height: 40 } // updated for 40px height
 };
 
 const Logo = ({
@@ -38,9 +42,13 @@ const Logo = ({
   size = "medium",
   className,
   clickable = true,
-  href = "/dashboard"
+  href = "/dashboard",
+  showText = false,
+  textLayout = "horizontal",
+  textAlign = "left"
 }: LogoProps) => {
-  const { width, height } = sizeConfig[size][variant];
+  // Use proportional size for sidebar/login
+  const { width, height } = size === "proportional" ? sizeConfig.proportional : sizeConfig[size][variant];
   const logoSrc = `/logos/datatrack-${variant}.png`;
 
   const imageElement = (
@@ -58,6 +66,36 @@ const Logo = ({
       aria-label="DataTrack KMRL Logo"
     />
   );
+
+  // Add text layout
+  if (showText) {
+    return (
+      <div
+        className={cn(
+          textLayout === "vertical"
+            ? `flex flex-col items-${textAlign} justify-center gap-1`
+            : `flex items-center gap-2`,
+          "w-fit"
+        )}
+      >
+        {imageElement}
+        <div className={cn(textLayout === "vertical" ? `mt-2` : "")}>
+          <div className={cn(
+            "font-bold text-lg md:text-xl",
+            textAlign === "center" ? "text-center" : "text-left"
+          )}>
+            DataTrack
+          </div>
+          <div className={cn(
+            "text-xs text-muted-foreground font-medium",
+            textAlign === "center" ? "text-center" : "text-left"
+          )}>
+            KMRL
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (clickable) {
     return (

@@ -20,15 +20,23 @@ const LoginPage = () => {
     router.push("/dashboard");
   };
 
+  const quickLogin = (email: string) => {
+    setCredentials({ username: email, password: "demo123" });
+    router.push("/dashboard");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-primary flex items-center justify-center p-4">
       <Card className="w-full max-w-md shadow-elevated">
         <CardHeader className="text-center space-y-4">
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center justify-center gap-2">
             <Logo 
-              variant="vertical" 
-              size="large" 
+              variant="icon" 
+              size="proportional" 
               clickable={false}
+              showText={true}
+              textLayout="vertical"
+              textAlign="center"
             />
           </div>
         </CardHeader>
@@ -72,6 +80,38 @@ const LoginPage = () => {
               Sign In
             </Button>
           </form>
+          
+          <div className="mt-6">
+            <div className="text-center text-sm font-medium text-muted-foreground mb-3">
+              Quick Login
+            </div>
+            <div className="space-y-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="w-full text-xs" 
+                onClick={() => quickLogin("admin@kmrl.gov.in")}
+              >
+                admin@kmrl.gov.in
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="w-full text-xs" 
+                onClick={() => quickLogin("engineer@kmrl.gov.in")}
+              >
+                engineer@kmrl.gov.in
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="w-full text-xs" 
+                onClick={() => quickLogin("safety@kmrl.gov.in")}
+              >
+                safety@kmrl.gov.in
+              </Button>
+            </div>
+          </div>
           <div className="mt-6 text-center text-xs text-muted-foreground">
             Kochi Metro Rail Limited - Secure Document Management
           </div>

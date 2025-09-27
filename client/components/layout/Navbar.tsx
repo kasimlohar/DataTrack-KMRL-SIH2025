@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/ui/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Bell, LogOut, Settings, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -19,25 +20,54 @@ export const Navbar = () => {
   return (
     <header className="h-20 border-b bg-card px-6 flex items-center justify-between">
       <div className="flex items-center gap-4">
-        <Logo 
-          variant="horizontal" 
-          size="medium" 
-          href="/dashboard"
-          className="max-w-[200px]"
-        />
+        {/* Logo + Text */}
+        <div className="flex items-center">
+          <Logo size="proportional" variant="horizontal" showText={false} className="h-10 w-auto" />
+          <div className="flex flex-col ml-3">
+            <span className="font-bold text-lg text-gradient-primary leading-tight">DataTrack</span>
+            <span className="text-xs text-muted-foreground">KMRL</span>
+          </div>
+        </div>
       </div>
 
       <div className="flex items-center gap-4">
+        {/* Theme Toggle */}
+        <ThemeToggle />
+        
         {/* Notifications */}
-        <Button variant="ghost" size="sm" className="relative">
-          <Bell className="h-4 w-4" />
-          <Badge 
-            variant="destructive" 
-            className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 text-xs flex items-center justify-center"
-          >
-            3
-          </Badge>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="relative">
+              <Bell className="h-4 w-4" />
+              <Badge 
+                variant="destructive" 
+                className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 text-xs flex items-center justify-center"
+              >
+                3
+              </Badge>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80">
+            <div className="p-2 font-semibold text-sm border-b">Notifications</div>
+            <DropdownMenuItem className="flex flex-col items-start p-3 space-y-1">
+              <div className="font-medium text-sm">Document Processing Complete</div>
+              <div className="text-xs text-muted-foreground">Invoice_2024_001.pdf has been successfully processed and classified</div>
+              <div className="text-xs text-muted-foreground">2 minutes ago</div>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="flex flex-col items-start p-3 space-y-1">
+              <div className="font-medium text-sm">New Document Uploaded</div>
+              <div className="text-xs text-muted-foreground">Safety_Report_Q4.pdf uploaded by John Doe</div>
+              <div className="text-xs text-muted-foreground">15 minutes ago</div>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="flex flex-col items-start p-3 space-y-1">
+              <div className="font-medium text-sm">System Alert</div>
+              <div className="text-xs text-muted-foreground">High volume of documents detected. Consider reviewing processing queue</div>
+              <div className="text-xs text-muted-foreground">1 hour ago</div>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* User Menu */}
         <DropdownMenu>
