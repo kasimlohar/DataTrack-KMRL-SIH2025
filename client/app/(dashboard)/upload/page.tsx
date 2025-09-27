@@ -140,7 +140,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                   {steps[file.currentStep]?.description || "Processing..."}
                 </span>
                 {file.status !== "completed" && steps[file.currentStep]?.estimate && (
-                  <span className="font-medium text-blue-600">
+                  <span className="font-medium text-primary">
                     ~{steps[file.currentStep].estimate} remaining
                   </span>
                 )}
@@ -155,23 +155,23 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                   
                   return (
                     <div key={step.name} className="flex flex-col items-center relative z-10">
-                      <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 ${
-                        isError ? "bg-red-100 border-red-300 dark:bg-red-900/30 dark:border-red-700" :
-                        isCompleted ? "bg-green-100 border-green-300 dark:bg-green-900/30 dark:border-green-700" :
-                        isActive ? "bg-blue-100 border-blue-300 dark:bg-blue-900/30 dark:border-blue-700" :
+                      <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 bg-background ${
+                        isError ? "border-destructive/30" :
+                        isCompleted ? "border-success/30" :
+                        isActive ? "border-primary/30" :
                         "bg-muted border-border"
                       }`}>
                         <StepIcon className={`h-4 w-4 ${
-                          isError ? "text-red-600 dark:text-red-400" :
-                          isCompleted ? "text-green-600 dark:text-green-400" :
-                          isActive ? "text-blue-600 dark:text-blue-400 animate-spin" :
+                          isError ? "text-destructive" :
+                          isCompleted ? "text-success" :
+                          isActive ? "text-primary animate-spin" :
                           "text-muted-foreground"
                         }`} />
                       </div>
                       <span className={`text-xs mt-1 font-medium ${
-                        isError ? "text-red-600 dark:text-red-400" :
-                        isCompleted ? "text-green-600 dark:text-green-400" :
-                        isActive ? "text-blue-600 dark:text-blue-400" :
+                        isError ? "text-destructive" :
+                        isCompleted ? "text-success" :
+                        isActive ? "text-primary" :
                         "text-muted-foreground"
                       }`}>
                         {step.name}
@@ -183,7 +183,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                 {/* Connection lines */}
                 <div className="absolute top-4 left-4 right-4 h-0.5 bg-border -z-0">
                   <div 
-                    className="h-full bg-green-500 dark:bg-green-400 transition-all duration-500"
+                    className="h-full bg-success transition-all duration-500"
                     style={{ width: `${(file.currentStep / (steps.length - 1)) * 100}%` }}
                   />
                 </div>
@@ -207,14 +207,14 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                   {file.ocrResults.priority} Priority
                 </Badge>
                 {file.ocrResults.qualityIssues.length > 0 && (
-                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
+                  <AlertTriangle className="h-4 w-4 text-warning" />
                 )}
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowOCRResults(!showOCRResults)}
-                className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                className="text-primary hover:text-primary/80"
               >
                 {showOCRResults ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 View Results
@@ -222,7 +222,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
             </div>
             
             {showOCRResults && (
-              <Card className="border border-blue-200 bg-blue-50/30 dark:border-blue-800 dark:bg-blue-950/30">
+              <Card className="border border-primary/20 bg-primary/5">
                 <CardContent className="p-4">
                   <Tabs defaultValue="summary" className="space-y-4">
                     <TabsList className="grid w-full grid-cols-5">
@@ -238,14 +238,14 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-muted-foreground">CLASSIFICATION</Label>
                           <div className="flex items-center gap-2">
-                            <FileText className="h-4 w-4 text-blue-600" />
+                            <FileText className="h-4 w-4 text-primary" />
                             <span className="font-medium">{file.ocrResults.classification}</span>
                           </div>
                         </div>
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-muted-foreground">DEPARTMENT</Label>
                           <div className="flex items-center gap-2">
-                            <Building2 className="h-4 w-4 text-green-600" />
+                            <Building2 className="h-4 w-4 text-success" />
                             <span className="font-medium">{file.ocrResults.department}</span>
                           </div>
                         </div>
@@ -330,21 +330,21 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                       <div className="grid grid-cols-1 gap-4">
                         <div className="p-3 bg-card rounded border">
                           <div className="flex items-center gap-2 mb-2">
-                            <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            <FileText className="h-4 w-4 text-primary" />
                             <span className="font-medium">Document Type</span>
                           </div>
                           <p className="text-sm text-muted-foreground">{file.ocrResults.classification}</p>
                         </div>
                         <div className="p-3 bg-card rounded border">
                           <div className="flex items-center gap-2 mb-2">
-                            <Building2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            <Building2 className="h-4 w-4 text-success" />
                             <span className="font-medium">Target Department</span>
                           </div>
                           <p className="text-sm text-muted-foreground">{file.ocrResults.department}</p>
                         </div>
                         <div className="p-3 bg-card rounded border">
                           <div className="flex items-center gap-2 mb-2">
-                            <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                            <AlertCircle className="h-4 w-4 text-warning" />
                             <span className="font-medium">Priority Level</span>
                           </div>
                           <Badge variant={file.ocrResults.priority === "High" ? "destructive" : file.ocrResults.priority === "Medium" ? "secondary" : "outline"}>
@@ -360,8 +360,8 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                           <Label className="text-xs font-medium text-muted-foreground mb-2 block">OCR QUALITY ASSESSMENT</Label>
                           <div className="flex items-center gap-2 p-2 bg-card rounded border">
                             <div className={`w-2 h-2 rounded-full ${
-                              file.ocrResults.confidence >= 90 ? "bg-green-500" :
-                              file.ocrResults.confidence >= 70 ? "bg-yellow-500" : "bg-red-500"
+                              file.ocrResults.confidence >= 90 ? "bg-success" :
+                              file.ocrResults.confidence >= 70 ? "bg-warning" : "bg-destructive"
                             }`} />
                             <span className="text-sm">
                               {file.ocrResults.confidence >= 90 ? "High Quality" :
@@ -375,7 +375,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                             <Label className="text-xs font-medium text-muted-foreground mb-2 block">QUALITY ISSUES</Label>
                             <div className="space-y-1">
                               {file.ocrResults.qualityIssues.map((issue, index) => (
-                                <div key={index} className="flex items-center gap-2 text-sm text-yellow-600 dark:text-yellow-400 p-2 bg-yellow-50 dark:bg-yellow-950/30 rounded border">
+                                <div key={index} className="flex items-center gap-2 text-sm text-warning p-2 bg-warning/10 rounded border">
                                   <AlertTriangle className="h-3 w-3 flex-shrink-0" />
                                   {issue}
                                 </div>
@@ -383,7 +383,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400 p-2 bg-green-50 dark:bg-green-950/30 rounded border">
+                          <div className="flex items-center gap-2 text-sm text-success p-2 bg-success/10 rounded border">
                             <CheckCircle className="h-3 w-3" />
                             No quality issues detected - document ready for processing
                           </div>
@@ -696,13 +696,13 @@ const DocumentUploadPage = () => {
 
   const getDepartmentBadgeColor = (department: string) => {
     const colors: { [key: string]: string } = {
-      "Safety & Compliance": "bg-red-100 text-red-700 border-red-200",
-      "Engineering": "bg-blue-100 text-blue-700 border-blue-200", 
-      "Finance": "bg-green-100 text-green-700 border-green-200",
-      "Human Resources": "bg-purple-100 text-purple-700 border-purple-200",
-      "Operations": "bg-orange-100 text-orange-700 border-orange-200"
+      "Safety & Compliance": "bg-destructive/10 text-destructive border-destructive/20",
+      "Engineering": "bg-primary/10 text-primary border-primary/20", 
+      "Finance": "bg-success/10 text-success border-success/20",
+      "Human Resources": "bg-secondary text-secondary-foreground border-secondary",
+      "Operations": "bg-warning/10 text-warning border-warning/20"
     };
-    return colors[department] || "bg-gray-100 text-gray-700 border-gray-200";
+    return colors[department] || "bg-muted text-muted-foreground border-muted";
   };
 
   return (
@@ -733,8 +733,8 @@ const DocumentUploadPage = () => {
               <div
                 className={`border-2 border-dashed rounded-lg p-8 text-center transition-all duration-200 ${
                   dragActive 
-                    ? "border-blue-500 bg-blue-50 scale-105" 
-                    : "border-border hover:border-blue-300 hover:bg-blue-50/50"
+                    ? "border-primary bg-primary/5 scale-105" 
+                    : "border-border hover:border-primary/50 hover:bg-primary/5"
                 }`}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}
@@ -742,14 +742,13 @@ const DocumentUploadPage = () => {
                 onDrop={handleDrop}
               >
                 <Upload className={`h-12 w-12 mx-auto mb-4 transition-colors ${
-                  dragActive ? "text-blue-500" : "text-muted-foreground"
+                  dragActive ? "text-primary" : "text-muted-foreground"
                 }`} />
                 <h3 className="text-lg font-semibold mb-2">Drag and drop files here</h3>
                 <p className="text-muted-foreground mb-4">
                   or click to browse and select files
                 </p>
                 <Button 
-                  className="bg-blue-600 hover:bg-blue-700"
                   onClick={handleUploadButtonClick}
                 >
                   <Plus className="h-4 w-4 mr-2" />
@@ -776,7 +775,7 @@ const DocumentUploadPage = () => {
                     Test the system with realistic KMRL documents (Demo Mode)
                   </CardDescription>
                 </div>
-                <Badge variant="secondary" className="bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400">
+                <Badge variant="secondary" className="bg-primary/10 text-primary">
                   Demo Data
                 </Badge>
               </div>
@@ -793,8 +792,8 @@ const DocumentUploadPage = () => {
                     >
                       <CardContent className="p-4">
                         <div className="flex items-start gap-3 mb-3">
-                          <div className="w-10 h-10 bg-blue-50 dark:bg-blue-950/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <IconComponent className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                          <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <IconComponent className="h-5 w-5 text-primary" />
                           </div>
                           <div className="flex-1">
                             <p className="text-sm font-medium leading-tight mb-1">{doc.name}</p>
@@ -848,7 +847,7 @@ const DocumentUploadPage = () => {
                     <Badge variant="outline">
                       {files.filter(f => f.status !== "completed" && f.status !== "error").length} processing
                     </Badge>
-                    <Badge variant="outline" className="bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-400">
+                    <Badge variant="outline" className="bg-success/10 text-success">
                       {files.filter(f => f.status === "completed").length} completed
                     </Badge>
                     {files.filter(f => f.status === "error").length > 0 && (
