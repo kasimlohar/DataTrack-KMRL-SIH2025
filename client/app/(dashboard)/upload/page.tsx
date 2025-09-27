@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -59,7 +59,14 @@ interface UploadedFile {
 const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: (id: string) => void }) => {
   const [showOCRResults, setShowOCRResults] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [editedText, setEditedText] = useState(file.ocrResults?.extractedText || "");
+  const [editedText, setEditedText] = useState("");
+  
+  // Update editedText when ocrResults change
+  React.useEffect(() => {
+    if (file.ocrResults?.extractedText) {
+      setEditedText(file.ocrResults.extractedText);
+    }
+  }, [file.ocrResults?.extractedText]);
   const FileIcon = getFileIcon(file.type);
   const { toast } = useToast();
   
@@ -281,10 +288,11 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                           value={editedText}
                           onChange={(e) => setEditedText(e.target.value)}
                           className="min-h-32 font-mono text-xs"
+                          placeholder="Enter extracted text here..."
                         />
                       ) : (
                         <div className="bg-white p-3 rounded text-xs font-mono max-h-40 overflow-y-auto border">
-                          {file.ocrResults.extractedText}
+                          {editedText || file.ocrResults.extractedText || "No text extracted"}
                         </div>
                       )}
                       <div className="text-xs text-muted-foreground">
@@ -433,12 +441,7 @@ const DocumentUploadPage = () => {
     processFiles(droppedFiles);
   }, []);
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const selectedFiles = Array.from(e.target.files);
-      processFiles(selectedFiles);
-    }
-  };
+
 
   const processFiles = (fileList: File[]) => {
     const newFiles: UploadedFile[] = fileList.map(file => ({
@@ -677,6 +680,20 @@ const DocumentUploadPage = () => {
     });
   };
 
+  const handleUploadButtonClick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png';
+    input.onchange = (event) => {
+      const files = (event.target as HTMLInputElement).files;
+      if (files) {
+        processFiles(Array.from(files));
+      }
+    };
+    input.click();
+  };
+
   const getDepartmentBadgeColor = (department: string) => {
     const colors: { [key: string]: string } = {
       "Safety & Compliance": "bg-red-100 text-red-700 border-red-200",
@@ -731,20 +748,13 @@ const DocumentUploadPage = () => {
                 <p className="text-muted-foreground mb-4">
                   or click to browse and select files
                 </p>
-                <input
-                  type="file"
-                  multiple
-                  onChange={handleFileInput}
-                  className="hidden"
-                  id="file-upload"
-                  accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png"
-                />
-                <label htmlFor="file-upload">
-                  <Button className="bg-blue-600 hover:bg-blue-700">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Select Files
-                  </Button>
-                </label>
+                <Button 
+                  className="bg-blue-600 hover:bg-blue-700"
+                  onClick={handleUploadButtonClick}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Select Files
+                </Button>
                 <p className="text-xs text-muted-foreground mt-4">
                   <strong>Supported formats:</strong> PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, JPG, PNG<br/>
                   <strong>Maximum file size:</strong> 50 MB per file
@@ -803,7 +813,15 @@ const DocumentUploadPage = () => {
                           >
                             {doc.department}
                           </Badge>
-                          <Button size="sm" variant="ghost" className="h-6 px-2 text-xs">
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            className="h-6 px-2 text-xs"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleUploadButtonClick();
+                            }}
+                          >
                             Upload
                           </Button>
                         </div>
