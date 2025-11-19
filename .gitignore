@@ -1,3 +1,6 @@
+# ignore the entire different project directory
+Enterprise_RAG_project
+
 # Dependencies
 node_modules/
 npm-debug.log*
