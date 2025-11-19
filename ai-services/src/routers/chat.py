@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Body
 from pydantic import BaseModel
 from typing import Dict, Any, Optional
 from services.gemini_client import GeminiClient
+import os
 
 # Create router
 router = APIRouter(
@@ -14,8 +15,8 @@ router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
-# Gemini API key - this would normally be in an environment variable or settings
-GEMINI_API_KEY = "AIzaSyC83UvIT3tlGyROpiA3T9NWFFYv1Es2X_E"
+# Gemini API key - load from environment variable
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 # Global system prompt that can be updated
 CURRENT_SYSTEM_PROMPT = None

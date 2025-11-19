@@ -4,10 +4,13 @@ Document management system for Kochi Metro Rail Limited (KMRL) with AI-powered d
 
 ## Features
 
-- **Document OCR:** Extract text from various document formats
-- **Language Detection:** Auto-detect document language
-- **Translation:** Translate documents between supported languages
+- **Document OCR:** Extract text from various document formats (Images, PDF, DOC/DOCX)
+- **Video Analysis:** AI-powered video content analysis and transcription using Gemini
+- **Audio Analysis:** Audio transcription and content analysis
+- **Language Detection:** Auto-detect document language (supports 100+ languages)
+- **Translation:** Translate documents between supported languages (Malayalam ↔ English focus)
 - **Document Classification:** Automatically categorize documents into KMRL-specific categories
+- **Chat Assistant:** RAG-based chat for document queries using Gemini
 - **Responsive Web Interface:** Modern UI for document management
 
 ## Architecture
@@ -20,9 +23,9 @@ The system consists of three main components:
 
 ## Technology Stack
 
-- **AI Services:** FastAPI, Google Cloud Vision API, Google Cloud Translation API, Google Cloud Natural Language API
+- **AI Services:** FastAPI, Google Cloud Vision API, Google Cloud Translation API, Google Cloud Natural Language API, Gemini AI (video/audio/chat)
 - **Backend:** Node.js, Express, Prisma ORM, PostgreSQL
-- **Frontend:** Next.js, React, Tailwind CSS, Shadcn/UI
+- **Frontend:** Next.js 15, React 18, Tailwind CSS, Shadcn/UI
 
 ## API Endpoints
 

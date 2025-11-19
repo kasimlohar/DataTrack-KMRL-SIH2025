@@ -16,6 +16,8 @@ import {
   FileText, 
   Image, 
   File, 
+  Video,
+  Music,
   CheckCircle, 
   Clock, 
   AlertCircle,
@@ -157,25 +159,29 @@ const DocumentUploadPage = () => {
   };
 
   const processFiles = (fileList: File[]) => {
-    // Accept images, PDFs, and DOC/DOCX files
+    // Accept images, PDFs, DOC/DOCX, video, and audio files
     const supportedFiles = fileList.filter(file => 
       file.type.startsWith('image/') || 
       file.type === 'application/pdf' ||
       file.type === 'application/msword' || 
-      file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+      file.type.startsWith('video/') ||
+      file.type.startsWith('audio/')
     );
     
     const unsupportedFiles = fileList.filter(file => 
       !file.type.startsWith('image/') && 
       file.type !== 'application/pdf' &&
       file.type !== 'application/msword' && 
-      file.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      file.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' &&
+      !file.type.startsWith('video/') &&
+      !file.type.startsWith('audio/')
     );
 
     if (unsupportedFiles.length > 0) {
       toast({
         title: "File type notice",
-        description: `${unsupportedFiles.length} unsupported file(s) skipped. Only images, PDFs, and DOC/DOCX files are supported.`,
+        description: `${unsupportedFiles.length} unsupported file(s) skipped. Only images, PDFs, DOC/DOCX, video, and audio files are supported.`,
         variant: "destructive"
       });
     }
@@ -183,7 +189,7 @@ const DocumentUploadPage = () => {
     if (supportedFiles.length === 0) {
       toast({
         title: "No valid files",
-        description: "Please upload supported files (PNG, JPG, PDF, DOC, DOCX) for processing.",
+        description: "Please upload supported files (PNG, JPG, PDF, DOC, DOCX, MP4, MP3, WAV, etc.) for processing.",
         variant: "destructive"
       });
       return;
@@ -492,6 +498,8 @@ const DocumentUploadPage = () => {
 
   const getFileIcon = (type: string) => {
     if (type.startsWith("image/")) return Image;
+    if (type.startsWith("video/")) return Video;
+    if (type.startsWith("audio/")) return Music;
     if (type.includes("pdf") || type.includes("document")) return FileText;
     return File;
   };
@@ -549,7 +557,7 @@ const DocumentUploadPage = () => {
                       onChange={handleFileInput}
                       className="hidden"
                       id="file-upload"
-                      accept="image/*,application/pdf,.doc,.docx"
+                      accept="image/*,application/pdf,.doc,.docx,video/*,audio/*"
                     />
                     <Button 
                       className="bg-gradient-primary"
@@ -653,16 +661,20 @@ const DocumentUploadPage = () => {
                                     {file.status === "completed" ? (
                                       <Badge 
                                         variant="outline"
-                                        className={`text-xs ${
+                                        className={("text-xs " + (
                                           file.type.includes('pdf') ? 'bg-red-100 text-red-800 hover:bg-red-100' : 
                                           file.type.includes('doc') ? 'bg-blue-100 text-blue-800 hover:bg-blue-100' : 
                                           file.type.includes('image') ? 'bg-green-100 text-green-800 hover:bg-green-100' : 
-                                          'bg-slate-100 text-slate-800 hover:bg-slate-100'
-                                        }`}
+                                          file.type.includes('video') ? 'bg-purple-100 text-purple-800 hover:bg-purple-100' : 
+                                          file.type.includes('audio') ? 'bg-orange-100 text-orange-800 hover:bg-orange-100' : 
+                                          'bg-gray-100 text-gray-800 hover:bg-gray-100'
+                                        ))}
                                       >
                                         {file.type.includes('pdf') ? 'pdf' : 
                                         file.type.includes('doc') ? 'doc' : 
                                         file.type.includes('image') ? 'image' : 
+                                        file.type.includes('video') ? 'video' : 
+                                        file.type.includes('audio') ? 'audio' : 
                                         'file'}
                                       </Badge>
                                     ) : (
@@ -784,13 +796,13 @@ const DocumentUploadPage = () => {
                           }
                           
                           return (
-                            <div className={`${badgeColor} rounded-full px-4 py-1.5 flex items-center gap-2 shadow-sm`}>
+                            <div className={badgeColor + " rounded-full px-4 py-1.5 flex items-center gap-2 shadow-sm"}>
                               <Tag className="h-4 w-4" />
                               <span className="font-medium">{selectedFileResult.result.classification.category}</span>
                               <span className="text-xs opacity-75">
                                 {selectedFileResult.result.classification?.confidence ? 
-                                  `${(selectedFileResult.result.classification.confidence * 100).toFixed(0)}% match` : 
-                                  ''}
+                                  (selectedFileResult.result.classification.confidence * 100).toFixed(0) + "% match" : 
+                                  ""}
                               </span>
                             </div>
                           );
@@ -845,12 +857,12 @@ const DocumentUploadPage = () => {
                       </h4>
                       <Badge 
                         variant="outline"
-                        className={`text-xs ${
+                        className={("text-xs " + (
                           selectedFileResult.type.includes('pdf') ? 'bg-red-100 text-red-800 hover:bg-red-100' : 
                           selectedFileResult.type.includes('doc') ? 'bg-blue-100 text-blue-800 hover:bg-blue-100' : 
                           selectedFileResult.type.includes('image') ? 'bg-green-100 text-green-800 hover:bg-green-100' : 
                           'bg-slate-100 text-slate-800 hover:bg-slate-100'
-                        }`}
+                        ))}
                       >
                         {selectedFileResult.type.includes('pdf') ? 'PDF Document' : 
                          selectedFileResult.type.includes('doc') ? 'Word Document' : 
