@@ -5,6 +5,10 @@ Handles endpoints for processing different document types
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from services.document_processor import DocumentProcessor
+from services.s3_service import s3_service
+import logging
+
+logger = logging.getLogger(__name__)
 
 # Create router
 router = APIRouter(
@@ -37,9 +41,23 @@ async def process_document(file: UploadFile = File(...)):
         
         if not file_content:
             raise HTTPException(status_code=400, detail="Empty file")
+        
+        # Upload to S3 first
+        try:
+            s3_key = s3_service.upload_file(file_content, file.filename)
+            logger.info(f"Document uploaded to S3: {s3_key}")
+        except Exception as e:
+            logger.error(f"S3 upload failed: {e}")
+            # Continue processing even if S3 upload fails
+            s3_key = None
             
         # Process document with our service
         result = await document_processor.process_document(file_content, file.filename)
+        
+        # Add S3 info to result
+        if s3_key:
+            result["s3_key"] = s3_key
+            result["s3_bucket"] = s3_service.bucket_name
         
         # Return the processing result
         return result

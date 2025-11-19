@@ -38,6 +38,9 @@ vision_service = VisionService()
 classification_service = ClassificationService()
 extraction_service = EntityExtractionService()
 
+# Import S3 service
+from services.s3_service import s3_service
+
 # Gemini API key for video/audio analysis - load from environment
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
@@ -121,13 +124,16 @@ async def process_document(
                 detail=f"Unsupported file type: {content_type or file_ext}. Supported formats: JPG, PNG, PDF, DOC, DOCX, MP4, AVI, MOV, MKV, WEBM, MP3, WAV, M4A, AAC, FLAC"
             )
         
-        # Create temp file path
+        # Read file content once
+        file_content = await file.read()
+        
+        # Create temp file path for processing
         temp_file_path = os.path.join(TEMP_DIR, f"{uuid.uuid4()}{file_ext}")
         
-        # Save uploaded file
+        # Save to temp file for processing
         try:
             with open(temp_file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
+                buffer.write(file_content)
         except IOError as e:
             raise HTTPException(
                 status_code=500,
@@ -441,7 +447,8 @@ async def process_document(
                 "file_type": content_type,
                 "file_size": os.path.getsize(temp_file_path),
                 "upload_timestamp": datetime.now().isoformat(),
-                "processing_time_seconds": processing_time
+                "processing_time_seconds": processing_time,
+                "s3_upload": "processing_in_background"
             }
         }
         
@@ -464,14 +471,23 @@ async def process_document(
         
         print(f"[API] ✅ Document processing completed in {processing_time:.2f} seconds (ID: {processing_id})")
         
-        # Start background classification task if text was extracted
+        # Start background tasks
         if cleaned_text:
+            # Classification task
             background_tasks.add_task(
                 prepare_classification_background,
                 processing_id=processing_id,
                 text=cleaned_text,
                 translation=translation_result["translated_text"] if translation_result else None
             )
+        
+        # S3 upload task (non-blocking)
+        background_tasks.add_task(
+            upload_to_s3_background,
+            file_content=file_content,
+            filename=file.filename,
+            processing_id=processing_id
+        )
         
         # Return processing results
         return {
@@ -994,3 +1010,20 @@ async def prepare_classification_background(processing_id: str, text: str, trans
                 }
         except Exception as record_error:
             print(f"[API] ❌ Failed to record classification error: {str(record_error)}")
+
+# Background task for S3 upload
+def upload_to_s3_background(file_content: bytes, filename: str, processing_id: str):
+    """Background task to upload file to S3 without blocking request"""
+    try:
+        s3_key = s3_service.upload_file(file_content, filename)
+        print(f"[API] ✅ Background S3 upload completed: {s3_key} (ID: {processing_id})")
+        
+        # Update processing result with S3 info
+        if processing_id in processing_results:
+            processing_results[processing_id]["processing_info"]["s3_key"] = s3_key
+            processing_results[processing_id]["processing_info"]["s3_bucket"] = s3_service.bucket_name
+            processing_results[processing_id]["processing_info"]["s3_upload"] = "completed"
+    except Exception as e:
+        print(f"[API] ❌ Background S3 upload failed: {e} (ID: {processing_id})")
+        if processing_id in processing_results:
+            processing_results[processing_id]["processing_info"]["s3_upload"] = f"failed: {str(e)}"
