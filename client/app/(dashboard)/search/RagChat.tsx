@@ -111,7 +111,19 @@ export default function RagChat() {
   };
 
   // Function to call the actual backend API
-  const fetchChatResponse = async (message: string): Promise<{response: string}> => {
+  const fetchChatResponse = async (message: string): Promise<{
+    response: string;
+    sources?: Array<{
+      document_id: string;
+      filename: string;
+      classification: string;
+      target_department: string;
+      relevance_score: number;
+      s3_key: string;
+      s3_url?: string;
+    }>;
+    confidence?: number;
+  }> => {
     try {
       // Make API call to the backend - using the correct URL with port
       const response = await fetch('http://localhost:8001/api/chat/message', {
@@ -157,8 +169,12 @@ export default function RagChat() {
       // Call the actual API
       const response = await fetchChatResponse(query);
       
-      // Extract or generate sources based on the response
-      const sources = extractSources(response.response);
+      // Use REAL sources from API response, not fake ones
+      const sources = response.sources?.map(source => ({
+        title: source.filename || 'Unknown Document',
+        url: source.s3_url || '#',
+        snippet: `Classification: ${source.classification || 'Unknown'} | Department: ${source.target_department || 'General'} | Relevance: ${(source.relevance_score * 100).toFixed(0)}%`
+      })) || [];
       
       // Create the assistant message with the response and sources
       const responseMessage: Message = {
@@ -221,7 +237,6 @@ export default function RagChat() {
             >
               {message.role === 'assistant' && (
                 <Avatar className="h-8 w-8 mr-2 bg-gradient-to-br from-blue-500 via-purple-500 to-indigo-600 shadow-md">
-                  <AvatarImage src="/logos/kmrl-logo-square.png" alt="KMRL Assistant" />
                   <AvatarFallback className="text-xs font-medium bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
                     <svg 
                       xmlns="http://www.w3.org/2000/svg" 
@@ -314,7 +329,6 @@ export default function RagChat() {
           {isLoading && (
             <div className="flex mb-4 justify-start">
               <Avatar className="h-8 w-8 mr-2 bg-gradient-to-br from-blue-500 via-purple-500 to-indigo-600 shadow-md">
-                <AvatarImage src="/logos/kmrl-logo-square.png" alt="KMRL Assistant" />
                 <AvatarFallback className="text-xs font-medium bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
                   <svg 
                     xmlns="http://www.w3.org/2000/svg" 

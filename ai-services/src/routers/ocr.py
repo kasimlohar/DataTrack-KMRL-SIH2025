@@ -49,6 +49,11 @@ from routers.auth import get_current_user_optional
 # Import KMRL structure
 from config.kmrl_structure import DOCUMENT_TO_DEPARTMENT
 
+# Import RAG services
+from services.chunking_service import chunking_service
+from services.embeddings_service import embeddings_service
+from db.pinecone_client import pinecone_client
+
 # Gemini API key for video/audio analysis - load from environment
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
@@ -514,9 +519,9 @@ async def process_document(
         if translation_result and language_detection.get("language_code") != "en":
             final_translated_text = translation_result.get("translated_text")
         
-        # S3 upload and Supabase storage task (non-blocking - happens after response)
-        background_tasks.add_task(
-            upload_and_store_metadata_background,
+        # SYNCHRONOUS S3 + RAG processing (blocking - user waits for completion)
+        print(f"[API] 🔥 🔥 🔥 STARTING SYNCHRONOUS PROCESSING")
+        upload_and_store_metadata_synchronous(
             file_content=file_content,
             filename=file.filename,
             processing_id=processing_id,
@@ -530,6 +535,7 @@ async def process_document(
             target_department=target_department,
             current_user=current_user
         )
+        print(f"[API] ✅ ✅ ✅ SYNCHRONOUS PROCESSING COMPLETE")
         
         # Return processing results
         return {
@@ -1053,8 +1059,8 @@ async def prepare_classification_background(processing_id: str, text: str, trans
         except Exception as record_error:
             print(f"[API] ❌ Failed to record classification error: {str(record_error)}")
 
-# Background task for S3 upload and Supabase storage
-def upload_and_store_metadata_background(
+# SYNCHRONOUS task for S3 upload and Supabase storage
+def upload_and_store_metadata_synchronous(
     file_content: bytes,
     filename: str,
     processing_id: str,
@@ -1068,16 +1074,109 @@ def upload_and_store_metadata_background(
     target_department: str = None,
     current_user: dict = None
 ):
-    """Background task to upload file to S3 and store metadata in Supabase"""
+    """SYNCHRONOUS task to upload file to S3 and store metadata in Supabase"""
+    import time
+    bg_start = time.time()
     s3_key = None
     doc_id = None
+    
+    print(f"[API] 🚀 🚀 🚀 SYNC TASK STARTING for {filename} (ID: {processing_id})")
+    print(f"[API] 📊 Text length: {len(extracted_text)} chars")
+    print(f"[API] 📊 File size: {filesize} bytes")
     
     try:
         # Step 1: Upload to S3
         s3_key = s3_service.upload_file(file_content, filename)
         print(f"[API] ✅ Background S3 upload completed: {s3_key} (ID: {processing_id})")
         
-        # Step 2: Store metadata in Supabase (denormalized - includes user info)
+        # Step 2: RAG Processing FIRST - Chunk text and create embeddings
+        chunk_count = 0
+        vectors = []
+        
+        try:
+            # Use translated text for RAG if available, otherwise use extracted text
+            text_for_rag = translated_text if translated_text else extracted_text
+            
+            if text_for_rag and len(text_for_rag.strip()) > 50:  # Only process substantial text
+                print(f"[API] 🔄 🔄 🔄 STARTING RAG PROCESSING ({len(text_for_rag)} chars)")
+                print(f"[API] Step 1: Creating chunks...")
+                
+                # Create chunks
+                chunk_metadata = {
+                    "classification": classification or "Unknown",
+                    "target_department": target_department or "General",  # Pinecone doesn't accept null
+                    "original_language": original_language or "en",
+                    "s3_key": s3_key,
+                    "filename": filename,
+                }
+                
+                print(f"[API] 🔪 Calling chunking_service.chunk_text()...")
+                chunks = chunking_service.chunk_text(
+                    text=text_for_rag,
+                    document_id=processing_id,  # Use processing_id temporarily
+                    filename=filename,
+                    metadata=chunk_metadata
+                )
+                print(f"[API] ✅ Chunking completed, got {len(chunks) if chunks else 0} chunks")
+                
+                if chunks:
+                    chunk_count = len(chunks)
+                    print(f"[API] ✅ ✅ ✅ Created {chunk_count} chunks")
+                    print(f"[API] Step 2: Checking chunk limit...")
+                    
+                    # Limit chunks for optimal performance (Enterprise_RAG standard)
+                    if chunk_count > 15:
+                        print(f"[API] ⚠️  Document has {chunk_count} chunks, limiting to 15 for optimal performance")
+                        chunks = chunks[:15]
+                        chunk_count = 15
+                    
+                    # Generate embeddings for all chunks (batched API calls)
+                    print(f"[API] Step 3: Preparing chunk texts...")
+                    chunk_texts = [chunk["text"] for chunk in chunks]
+                    print(f"[API] ✅ Prepared {len(chunk_texts)} chunk texts")
+                    print(f"[API] 🧠 🧠 🧠 CALLING embeddings_service.generate_embeddings_batch()...")
+                    print(f"[API] 🧠 This calls Google API - WATCH FOR HANG HERE")
+                    
+                    try:
+                        embeddings = embeddings_service.generate_embeddings_batch(chunk_texts)
+                        print(f"[API] ✅ ✅ ✅ Embeddings API call SUCCEEDED ({len(embeddings)} vectors)")
+                    except Exception as embed_err:
+                        print(f"[API] ❌ ❌ ❌ EMBEDDINGS FAILED: {embed_err}")
+                        raise
+                    
+                    # Prepare vectors for Pinecone
+                    print(f"[API] Step 4: Preparing vectors for Pinecone...")
+                    print(f"[API] 📦 Creating {len(embeddings)} vector objects...")
+                    for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
+                        if i % 5 == 0:
+                            print(f"[API] 📦 Vector {i+1}/{len(embeddings)}...")
+                        vector_id = f"{processing_id}_chunk_{i}"  # Will update with doc_id later
+                        vectors.append({
+                            "id": vector_id,
+                            "values": embedding,
+                            "metadata": {
+                                **chunk["metadata"],
+                                "text": chunk["text"][:1000]  # Store preview (Pinecone metadata limit)
+                            }
+                        })
+                    print(f"[API] ✅ ✅ ✅ All {len(vectors)} vectors prepared")
+                    
+                    # Clear memory
+                    print(f"[API] 🧹 Clearing memory...")
+                    del chunk_texts
+                    del embeddings
+                    print(f"[API] ✅ Memory cleared")
+                else:
+                    print(f"[API] ⚠️ No chunks created")
+            else:
+                print(f"[API] ⚠️ Text too short for RAG processing")
+                
+        except Exception as rag_error:
+            print(f"[API] ⚠️ RAG processing failed: {rag_error}")
+            # Continue with upload even if RAG fails
+        
+        # Step 3: Store metadata in Supabase (ONE INSERT with final chunk_count)
+        print(f"[API] Step 5: Storing in Supabase...")
         doc_data = {
             "filename": filename,
             "filetype": filetype,
@@ -1090,7 +1189,7 @@ def upload_and_store_metadata_background(
             "classification_confidence": classification_confidence,
             "target_department": target_department,
             "processing_id": processing_id,
-            "chunk_count": 0,  # Will be updated later when RAG chunking happens
+            "chunk_count": chunk_count,  # ← Already calculated!
             # Denormalized user data (no join needed for display)
             "uploaded_by_id": str(current_user["id"]) if current_user else None,
             "uploaded_by_name": current_user.get("full_name") if current_user else None,
@@ -1098,8 +1197,32 @@ def upload_and_store_metadata_background(
             "uploaded_by_department": current_user.get("department") if current_user else None,
         }
         
-        doc_id = supabase_client.create_document(doc_data)
-        print(f"[API] ✅ Document metadata stored in Supabase: {doc_id} (ID: {processing_id})")
+        print(f"[API] 💾 💾 💾 Calling supabase_client.create_document()...")
+        try:
+            doc_id = supabase_client.create_document(doc_data)
+            print(f"[API] ✅ ✅ ✅ Supabase insert SUCCEEDED: {doc_id} with {chunk_count} chunks")
+        except Exception as supabase_err:
+            print(f"[API] ❌ ❌ ❌ SUPABASE FAILED: {supabase_err}")
+            raise
+        
+        # Step 4: Update vectors with actual doc_id and upsert to Pinecone
+        if vectors:
+            print(f"[API] Step 6: Updating vector IDs and uploading to Pinecone...")
+            print(f"[API] 🔄 Updating {len(vectors)} vector IDs with doc_id {doc_id}...")
+            for i, vector in enumerate(vectors):
+                if i % 5 == 0:
+                    print(f"[API] 🔄 Updating vector {i+1}/{len(vectors)}...")
+                # Update vector ID and metadata with actual doc_id
+                vector["id"] = vector["id"].replace(processing_id, doc_id)
+                vector["metadata"]["document_id"] = doc_id
+            
+            print(f"[API] ⬆️ ⬆️ ⬆️  Calling pinecone_client.upsert_vectors()...")
+            try:
+                pinecone_client.upsert_vectors(vectors)
+                print(f"[API] ✅ ✅ ✅ Pinecone upsert SUCCEEDED ({len(vectors)} vectors)")
+            except Exception as pinecone_err:
+                print(f"[API] ❌ ❌ ❌ PINECONE FAILED: {pinecone_err}")
+                raise
         
         # Update processing result
         if processing_id in processing_results:
@@ -1108,6 +1231,10 @@ def upload_and_store_metadata_background(
             processing_results[processing_id]["processing_info"]["s3_upload"] = "completed"
             processing_results[processing_id]["processing_info"]["supabase_doc_id"] = doc_id
             processing_results[processing_id]["processing_info"]["supabase_status"] = "completed"
+        
+        bg_time = (time.time() - bg_start) * 1000
+        print(f"[API] ✅ ✅ ✅ SYNC TASK COMPLETED in {bg_time:.2f}ms (ID: {processing_id})")
+        print(f"[API] 🎉 🎉 🎉 ALL DONE - DOCUMENT FULLY PROCESSED")
         
     except Exception as e:
         error_msg = str(e)

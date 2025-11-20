@@ -24,7 +24,7 @@ from services.classification_service import ClassificationService
 from models.ocr_models import KMRLDocumentProcessingResult, OCRResult, LanguageDetectionResult
 
 # Import routers
-from routers import classify, chat, document, extract, ocr, auth
+from routers import classify, chat, document, extract, ocr, auth, rag
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -37,6 +37,7 @@ app = FastAPI(
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(rag.router, prefix="/api/rag", tags=["RAG & Search"])
 app.include_router(classify.router)
 app.include_router(chat.router)
 app.include_router(document.router)

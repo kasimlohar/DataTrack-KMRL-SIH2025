@@ -4,8 +4,9 @@ Chat Router - Simple chat API endpoint using Gemini via LangChain
 
 from fastapi import APIRouter, Depends, HTTPException, Body
 from pydantic import BaseModel
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from services.gemini_client import GeminiClient
+from services.rag_service import rag_service
 import os
 
 # Create router
@@ -36,6 +37,8 @@ class ChatRequest(BaseModel):
     
 class ChatResponse(BaseModel):
     response: str
+    sources: Optional[List[Dict[str, Any]]] = None
+    confidence: Optional[float] = None
     
 class SystemPromptRequest(BaseModel):
     system_prompt: str
@@ -146,29 +149,39 @@ async def simple_chat(
         print(f"[CHAT] ❌ {error_msg}")
         raise HTTPException(status_code=500, detail=error_msg)
 
-# Simplified chat endpoint (no system prompt option)
+# Simplified chat endpoint with RAG integration
 @router.post("/message", response_model=ChatResponse)
 async def message_only_chat(
     request: SimpleMessageRequest
 ):
     """
-    Simplified chat endpoint with Gemini
+    Chat endpoint with RAG - retrieves relevant documents and generates informed answers
     
-    This endpoint uses the default system prompt - just send your message!
+    This endpoint:
+    1. Searches for relevant documents using semantic search
+    2. Builds context from retrieved chunks
+    3. Generates an answer using Gemini with document context
     
-    - **message**: Your message to Gemini
+    - **message**: Your question about the documents
     """
     try:
-        print(f"[CHAT] Processing simplified message: '{request.message[:30]}...'")
+        print(f"[CHAT] Processing RAG query: '{request.message[:50]}...'")
         
-        # Create Gemini client with default system prompt
-        gemini_client = get_gemini_client()
+        # Step 1: Search for relevant documents using RAG
+        rag_result = rag_service.query_rag(
+            query=request.message,
+            top_k=5
+        )
         
-        # Get response from Gemini
-        response = gemini_client.chat(request.message)
+        print(f"[CHAT] Found {len(rag_result.get('sources', []))} relevant sources")
+        print(f"[CHAT] Confidence: {rag_result.get('confidence', 0):.2f}")
         
-        print(f"[CHAT] Response generated successfully")
-        return ChatResponse(response=response)
+        # Step 2: Return the RAG-generated answer with sources
+        return ChatResponse(
+            response=rag_result["answer"],
+            sources=rag_result.get("sources", []),
+            confidence=rag_result.get("confidence")
+        )
         
     except Exception as e:
         error_msg = f"Chat processing failed: {str(e)}"
