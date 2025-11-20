@@ -7,6 +7,7 @@ import { SearchIcon, SendIcon, FileTextIcon, DatabaseIcon, AlertCircle } from "l
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import ReactMarkdown from 'react-markdown';
+import DocumentDetailDialog from '@/components/DocumentDetailDialog';
 
 interface Message {
   id: string;
@@ -21,6 +22,7 @@ interface Message {
     classification?: string;
     department?: string;
     relevance?: number;
+    document_id?: string;
   }[];
 }
 
@@ -35,6 +37,7 @@ export default function RagChat() {
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll disabled
@@ -186,7 +189,8 @@ export default function RagChat() {
         snippet: `Classification: ${source.classification || 'Unknown'} | Department: ${source.target_department || 'General'} | Relevance: ${(source.relevance_score * 100).toFixed(0)}%`,
         classification: source.classification || 'Unknown',
         department: source.target_department || 'General',
-        relevance: source.relevance_score
+        relevance: source.relevance_score,
+        document_id: source.document_id
       })) || [];
       
       // Create the assistant message with the response and sources
@@ -316,7 +320,7 @@ export default function RagChat() {
                         <div
                           key={idx}
                           className="p-2.5 rounded-md bg-muted/50 border border-border/50 hover:bg-muted/80 hover:border-primary/30 transition-all cursor-pointer"
-                          onClick={() => console.log('Open source:', source.title)}
+                          onClick={() => source.document_id && setSelectedDocumentId(source.document_id)}
                         >
                           <div className="flex items-start gap-2">
                             <FileTextIcon className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
@@ -416,6 +420,13 @@ export default function RagChat() {
           </Button>
         </form>
       </CardContent>
+
+      {/* Document Detail Dialog */}
+      <DocumentDetailDialog
+        documentId={selectedDocumentId}
+        open={!!selectedDocumentId}
+        onOpenChange={(open) => !open && setSelectedDocumentId(null)}
+      />
     </div>
   );
 }

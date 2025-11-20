@@ -61,45 +61,82 @@ class ChunkingService:
             text = text.strip()
             print(f"[CHUNKING] 🔄 Starting chunking loop...")
             
-            # Split into chunks with overlap
+            # If text is smaller than chunk_size, return single chunk
+            if len(text) <= self.chunk_size:
+                print(f"[CHUNKING] 📝 Text fits in single chunk ({len(text)} <= {self.chunk_size})")
+                single_chunk = {
+                    "text": text,
+                    "metadata": {
+                        "document_id": document_id,
+                        "filename": filename,
+                        "chunk_index": 0,
+                        "start_char": 0,
+                        "end_char": len(text),
+                        "chunk_size": len(text)
+                    }
+                }
+                if metadata:
+                    single_chunk["metadata"].update(metadata)
+                print(f"[CHUNKING] ✅ ✅ ✅ Created 1 chunk (single, no splitting needed)")
+                logger.info(f"✅ Created 1 chunk from text (length: {len(text)} - fits in single chunk)")
+                return [single_chunk]
+            
+            # Enterprise-grade chunking with proper boundaries
             start = 0
             chunk_index = 0
-            max_chunks = 100  # Hard safety limit to prevent infinite loops
+            text_len = len(text)
             
-            while start < len(text) and chunk_index < max_chunks:
-                print(f"[CHUNKING] 🔄 Chunk {chunk_index} at position {start}/{len(text)}")
+            while start < text_len:
+                print(f"[CHUNKING] 🔄 Chunk {chunk_index} at position {start}/{text_len}")
+                
                 # Calculate end position
-                end = start + self.chunk_size
-                print(f"[CHUNKING]   - End position: {end}")
+                end = min(start + self.chunk_size, text_len)
+                print(f"[CHUNKING]   - Initial end: {end}")
                 
-                # If not the last chunk, try to break at sentence/word boundary
-                if end < len(text):
-                    print(f"[CHUNKING]   - Looking for sentence boundary...")
-                    # Look for sentence end (. ! ?)
-                    sentence_end = max(
-                        text.rfind('. ', start, end),
-                        text.rfind('! ', start, end),
-                        text.rfind('? ', start, end)
-                    )
+                # Only look for boundaries if we're NOT at the end of text
+                # AND if we have reasonable chunk size already
+                if end < text_len and (end - start) >= (self.chunk_size * 0.5):
+                    print(f"[CHUNKING]   - Looking for optimal boundary...")
                     
-                    if sentence_end > start:
-                        end = sentence_end + 1
-                        print(f"[CHUNKING]   - Found sentence end at {end}")
+                    # Define search window for boundary (last 20% of chunk)
+                    search_start = start + int(self.chunk_size * 0.8)
+                    
+                    # Priority 1: Paragraph break (double newline)
+                    para_break = text.rfind('\n\n', search_start, end)
+                    if para_break > search_start:
+                        end = para_break + 2  # Include the newlines
+                        print(f"[CHUNKING]   ✓ Found paragraph boundary at {end}")
                     else:
-                        print(f"[CHUNKING]   - No sentence end, looking for word boundary...")
-                        # Look for word boundary (space)
-                        space = text.rfind(' ', start, end)
-                        if space > start:
-                            end = space
-                            print(f"[CHUNKING]   - Found word boundary at {end}")
+                        # Priority 2: Sentence end with space (. ! ? followed by space)
+                        for punct in ['. ', '! ', '? ', '.\n', '!\n', '?\n']:
+                            sentence_end = text.rfind(punct, search_start, end)
+                            if sentence_end > search_start:
+                                end = sentence_end + len(punct)
+                                print(f"[CHUNKING]   ✓ Found sentence boundary at {end}")
+                                break
+                        else:
+                            # Priority 3: Single newline
+                            newline = text.rfind('\n', search_start, end)
+                            if newline > search_start:
+                                end = newline + 1
+                                print(f"[CHUNKING]   ✓ Found newline boundary at {end}")
+                            else:
+                                # Priority 4: Word boundary (space)
+                                space = text.rfind(' ', search_start, end)
+                                if space > search_start:
+                                    end = space + 1
+                                    print(f"[CHUNKING]   ✓ Found word boundary at {end}")
+                                else:
+                                    print(f"[CHUNKING]   - Using hard cut at {end}")
+                else:
+                    print(f"[CHUNKING]   - Last chunk or full size, using end: {end}")
                 
-                # Extract chunk
-                print(f"[CHUNKING]   - Extracting text from {start} to {end}...")
+                # Extract chunk text
                 chunk_text = text[start:end].strip()
-                print(f"[CHUNKING]   - Chunk length: {len(chunk_text)}")
+                print(f"[CHUNKING]   - Extracted chunk: {len(chunk_text)} chars")
                 
-                if chunk_text:
-                    # Build chunk metadata
+                # Only add non-empty chunks
+                if chunk_text and len(chunk_text) >= 10:  # Minimum viable chunk size
                     chunk_metadata = {
                         "document_id": document_id,
                         "filename": filename,
@@ -109,7 +146,6 @@ class ChunkingService:
                         "chunk_size": len(chunk_text)
                     }
                     
-                    # Add custom metadata
                     if metadata:
                         chunk_metadata.update(metadata)
                     
@@ -117,18 +153,46 @@ class ChunkingService:
                         "text": chunk_text,
                         "metadata": chunk_metadata
                     })
-                    print(f"[CHUNKING]   ✅ Chunk {chunk_index} added")
-                    
+                    print(f"[CHUNKING]   ✅ Chunk {chunk_index} added (length: {len(chunk_text)})")
                     chunk_index += 1
+                else:
+                    print(f"[CHUNKING]   ⚠️ Skipping tiny/empty chunk")
                 
-                # Move start position with overlap
+                # Calculate next start with overlap
+                # Only apply overlap if we're not at the end
+                if end >= text_len:
+                    break  # Done - reached end of text
+                
+                # Move start with overlap, ensuring word boundary
                 new_start = end - self.chunk_overlap
-                print(f"[CHUNKING]   - Next start: {new_start} (overlap: {self.chunk_overlap})")
                 
-                # Ensure we make progress (prevent infinite loop)
+                # Make sure overlap doesn't break words - find space boundary
+                if new_start > start and new_start < text_len:
+                    # Look backward from new_start within a small window to find a space
+                    search_window_start = max(start, new_start - 50)  # Look back max 50 chars
+                    space_pos = text.rfind(' ', search_window_start, new_start)
+                    if space_pos > search_window_start:
+                        new_start = space_pos + 1  # Start after the space
+                        print(f"[CHUNKING]   - Next start (word-aligned): {new_start} (overlap: ~{end - new_start})")
+                    else:
+                        # No space found, check if we're mid-word
+                        if new_start > 0 and text[new_start - 1] != ' ' and text[new_start] != ' ':
+                            # We're mid-word, find next space forward
+                            next_space = text.find(' ', new_start)
+                            if next_space != -1 and next_space < end:
+                                new_start = next_space + 1
+                                print(f"[CHUNKING]   - Next start (forward-aligned): {new_start}")
+                            else:
+                                print(f"[CHUNKING]   - Next start (no alignment possible): {new_start}")
+                        else:
+                            print(f"[CHUNKING]   - Next start (at boundary): {new_start} (overlap: {self.chunk_overlap})")
+                else:
+                    print(f"[CHUNKING]   - Next start: {new_start}")
+                
+                # Safety check: ensure progress
                 if new_start <= start:
-                    print(f"[CHUNKING]   ⚠️ No progress made, forcing forward")
-                    new_start = end
+                    new_start = start + 1
+                    print(f"[CHUNKING]   ⚠️ Forced forward to prevent loop")
                 
                 start = new_start
             
