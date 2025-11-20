@@ -125,32 +125,30 @@ class RAGService:
                     "context_used": False
                 }
             
-            # Build context from chunks
+            # Build context from chunks (no document labels - natural context)
             context_parts = []
-            for i, chunk in enumerate(context_chunks):
-                context_parts.append(
-                    f"[Document {i+1}: {chunk['filename']}]\n"
-                    f"{chunk['text']}\n"
-                )
+            for chunk in context_chunks:
+                context_parts.append(chunk['text'])
             
-            context_text = "\n".join(context_parts)
+            context_text = "\n\n".join(context_parts)
             
-            # Build prompt
-            prompt = f"""You are a helpful assistant for Kochi Metro Rail Limited (KMRL) document management system.
+            # Build prompt - Natural conversational style
+            prompt = f"""You are a helpful AI assistant for Kochi Metro Rail Limited (KMRL) document management system.
 
-Based on the following document excerpts, answer the user's question accurately and concisely.
+Answer the user's question based on the information provided below. Give a natural, conversational response as if you're directly explaining the information you know.
 
-CONTEXT:
+INFORMATION:
 {context_text}
 
 QUESTION: {query}
 
 INSTRUCTIONS:
-- Provide a clear, direct answer based on the context
-- If the context doesn't fully answer the question, say so
-- Reference specific documents when relevant
-- Use bullet points for multiple items
-- Keep the answer professional and factual
+- Provide a clear, direct, and natural answer
+- Do NOT cite sources like "Document 1" or "According to the document"
+- Speak as if the information is your own knowledge
+- Use bullet points or formatting only when it makes the answer clearer
+- If the information doesn't fully answer the question, briefly mention what's missing
+- Keep it professional but conversational
 
 ANSWER:"""
             
