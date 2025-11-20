@@ -125,17 +125,30 @@ class RAGService:
                     "context_used": False
                 }
             
-            # Build context from chunks (no document labels - natural context)
+            # Build context from chunks with clear document boundaries
             context_parts = []
+            current_filename = None
+            
             for chunk in context_chunks:
+                # Add document separator when filename changes
+                if chunk['filename'] != current_filename:
+                    if current_filename is not None:
+                        context_parts.append("\n---END OF DOCUMENT---\n")
+                    context_parts.append(f"=== FROM: {chunk['filename']} ===")
+                    current_filename = chunk['filename']
+                
                 context_parts.append(chunk['text'])
+            
+            # Add final separator
+            if context_parts:
+                context_parts.append("\n---END OF DOCUMENT---\n")
             
             context_text = "\n\n".join(context_parts)
             
-            # Build prompt - Natural conversational style
+            # Build prompt - Natural conversational style with document awareness
             prompt = f"""You are a helpful AI assistant for Kochi Metro Rail Limited (KMRL) document management system.
 
-Answer the user's question based on the information provided below. Give a natural, conversational response as if you're directly explaining the information you know.
+Answer the user's question based on the information provided below. The information comes from multiple documents - CAREFULLY distinguish between different documents when answering.
 
 INFORMATION:
 {context_text}
@@ -145,8 +158,9 @@ QUESTION: {query}
 INSTRUCTIONS:
 - Provide a clear, direct, and natural answer
 - Do NOT cite sources like "Document 1" or "According to the document"
-- Speak as if the information is your own knowledge
-- Use bullet points or formatting only when it makes the answer clearer
+- If information comes from DIFFERENT documents about DIFFERENT people/topics, keep them SEPARATE
+- When multiple documents are relevant, clearly distinguish between them (e.g., "Regarding [topic/person]...")
+- Use bullet points or formatting when it makes the answer clearer
 - If the information doesn't fully answer the question, briefly mention what's missing
 - Keep it professional but conversational
 

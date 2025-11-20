@@ -13,10 +13,14 @@ interface Message {
   content: string;
   role: 'user' | 'assistant';
   timestamp: Date;
+  responseTime?: string;
   sources?: {
     title: string;
     url: string;
     snippet: string;
+    classification?: string;
+    department?: string;
+    relevance?: number;
   }[];
 }
 
@@ -166,14 +170,23 @@ export default function RagChat() {
     setQuery('');
     
     try {
+      // Track response time
+      const startTime = performance.now();
+      
       // Call the actual API
       const response = await fetchChatResponse(query);
+      
+      const endTime = performance.now();
+      const responseTime = ((endTime - startTime) / 1000).toFixed(2); // Convert to seconds
       
       // Use REAL sources from API response, not fake ones
       const sources = response.sources?.map(source => ({
         title: source.filename || 'Unknown Document',
         url: source.s3_url || '#',
-        snippet: `Classification: ${source.classification || 'Unknown'} | Department: ${source.target_department || 'General'} | Relevance: ${(source.relevance_score * 100).toFixed(0)}%`
+        snippet: `Classification: ${source.classification || 'Unknown'} | Department: ${source.target_department || 'General'} | Relevance: ${(source.relevance_score * 100).toFixed(0)}%`,
+        classification: source.classification || 'Unknown',
+        department: source.target_department || 'General',
+        relevance: source.relevance_score
       })) || [];
       
       // Create the assistant message with the response and sources
@@ -182,7 +195,8 @@ export default function RagChat() {
         content: response.response,
         role: 'assistant',
         timestamp: new Date(),
-        sources
+        sources,
+        responseTime
       };
       
       setMessages(prev => [...prev, responseMessage]);
@@ -270,46 +284,64 @@ export default function RagChat() {
                 </div>
                 
                 {message.sources && message.sources.length > 0 && (
-                  <div className="mt-3 pt-2 border-t border-gray-200 dark:border-gray-700">
-                    <p className="text-xs font-medium mb-2 flex items-center gap-1">
-                      <svg 
-                        xmlns="http://www.w3.org/2000/svg" 
-                        className="h-3 w-3" 
-                        viewBox="0 0 24 24" 
-                        fill="none" 
-                        stroke="currentColor" 
-                        strokeWidth="2" 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round"
-                      >
-                        <path d="M9 17h6"></path>
-                        <path d="M9 12h6"></path>
-                        <path d="M11.5 3h-5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"></path>
-                        <path d="M9 1v4"></path>
-                        <path d="M14 1v4"></path>
-                        <path d="M11.5 3a5.5 5.5 0 0 1 5.5 5.5V9"></path>
-                      </svg>
-                      Sources:
+                  <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+                    {/* Response time badge */}
+                    {message.responseTime && (
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20">
+                          <svg 
+                            xmlns="http://www.w3.org/2000/svg" 
+                            className="h-3 w-3 text-primary" 
+                            viewBox="0 0 24 24" 
+                            fill="none" 
+                            stroke="currentColor" 
+                            strokeWidth="2"
+                          >
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                          </svg>
+                          <span className="text-xs font-medium text-primary">
+                            {message.responseTime}s
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <p className="text-xs font-semibold mb-3 flex items-center gap-1.5 text-muted-foreground">
+                      <FileTextIcon className="h-3.5 w-3.5" />
+                      Sources ({message.sources.length})
                     </p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="space-y-2">
                       {message.sources.map((source, idx) => (
                         <div
                           key={idx}
-                          className="group relative"
+                          className="p-2.5 rounded-md bg-muted/50 border border-border/50 hover:bg-muted/80 hover:border-primary/30 transition-all cursor-pointer"
+                          onClick={() => console.log('Open source:', source.title)}
                         >
-                          <Badge 
-                            variant="outline" 
-                            className="text-xs flex items-center gap-1 hover:bg-primary/10 cursor-pointer transition-all"
-                            onClick={() => console.log('Open source:', source.title)}
-                          >
-                            <FileTextIcon className="h-3 w-3 text-primary" />
-                            {source.title}
-                          </Badge>
-                          
-                          {/* Tooltip */}
-                          <div className="absolute bottom-full left-0 mb-2 w-64 rounded bg-muted p-2 text-xs shadow opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
-                            <p className="font-medium text-primary/80">{source.title}</p>
-                            <p className="mt-1 text-muted-foreground">{source.snippet}</p>
+                          <div className="flex items-start gap-2">
+                            <FileTextIcon className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-medium text-foreground truncate mb-1">
+                                {source.title}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5 text-[10px]">
+                                {source.classification && (
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5">
+                                    {source.classification}
+                                  </Badge>
+                                )}
+                                {source.department && (
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
+                                    {source.department}
+                                  </Badge>
+                                )}
+                                {source.relevance !== undefined && (
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800">
+                                    {(source.relevance * 100).toFixed(0)}% match
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       ))}
