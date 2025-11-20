@@ -1,0 +1,80 @@
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- Users table
+CREATE TABLE users (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    email TEXT NOT NULL UNIQUE,
+    hashed_password TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    -- Roles based on KMRL hierarchy: Front-line staff, Managers, Directors, Admin
+    role TEXT NOT NULL DEFAULT 'staff',
+    -- Departments based on problem statement
+    department TEXT,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Documents table (denormalized for performance - no joins needed)
+CREATE TABLE documents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    filename TEXT NOT NULL,
+    filetype TEXT NOT NULL,
+    filesize BIGINT NOT NULL,
+    s3_key TEXT NOT NULL UNIQUE,
+    
+    -- Text content (only translated_text if language was translated, else NULL)
+    extracted_text TEXT,
+    original_language TEXT CHECK (original_language IN ('en', 'ml', 'mixed', 'unknown')),
+    translated_text TEXT,  -- NULL if original_language = 'en'
+    
+    -- Classification
+    classification TEXT,  -- e.g., "Engineering drawings", "Safety circulars"
+    classification_confidence FLOAT,
+    target_department TEXT,  -- Which department this doc is relevant to
+    
+    -- RAG metadata
+    chunk_count INTEGER DEFAULT 0,
+    
+    -- User info (denormalized - no join needed)
+    uploaded_by_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    uploaded_by_name TEXT,  -- Stored directly for easy display
+    uploaded_by_email TEXT,
+    uploaded_by_department TEXT,
+    
+    -- Tracking
+    processing_id TEXT UNIQUE,  -- For debugging/tracking upload session
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Chat history table
+CREATE TABLE chat_history (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL,
+    query TEXT NOT NULL,
+    response TEXT NOT NULL,
+    confidence FLOAT,
+    sources JSONB,
+    response_time_ms INTEGER,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Indexes for performance
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_users_role ON users(role);
+CREATE INDEX idx_users_department ON users(department);
+CREATE INDEX idx_documents_s3_key ON documents(s3_key);
+CREATE INDEX idx_documents_classification ON documents(classification);
+CREATE INDEX idx_documents_target_department ON documents(target_department);
+CREATE INDEX idx_documents_created_at ON documents(created_at DESC);
+CREATE INDEX idx_documents_uploaded_by_id ON documents(uploaded_by_id);
+CREATE INDEX idx_chat_user ON chat_history(user_id);
+CREATE INDEX idx_chat_session ON chat_history(session_id);
+CREATE INDEX idx_chat_created ON chat_history(created_at DESC);
+
+-- Comments for clarity
+COMMENT ON COLUMN documents.translated_text IS 'Only populated if original_language != en. Saves storage by avoiding duplicate English text.';
+COMMENT ON COLUMN documents.processing_id IS 'Unique ID for tracking the upload/processing session. Useful for debugging.';
+COMMENT ON COLUMN documents.target_department IS 'Which KMRL department this document is most relevant to, based on classification.';
+COMMENT ON COLUMN documents.uploaded_by_name IS 'Denormalized from users table for query performance. No joins needed for display.';

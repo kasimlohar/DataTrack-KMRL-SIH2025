@@ -1,5 +1,5 @@
 # DataTrack KMRL - OCR Endpoints
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, BackgroundTasks, Depends
 from fastapi.responses import JSONResponse
 from typing import Optional
 from datetime import datetime
@@ -20,6 +20,7 @@ import mimetypes
 
 # Add parent directories to path for imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from services.ocr_service import VisionService
 from services.classification_service import ClassificationService
@@ -38,8 +39,15 @@ vision_service = VisionService()
 classification_service = ClassificationService()
 extraction_service = EntityExtractionService()
 
-# Import S3 service
+# Import S3 and Supabase services
 from services.s3_service import s3_service
+from db.supabase_client import supabase_client
+
+# Import auth dependency
+from routers.auth import get_current_user_optional
+
+# Import KMRL structure
+from config.kmrl_structure import DOCUMENT_TO_DEPARTMENT
 
 # Gemini API key for video/audio analysis - load from environment
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
@@ -65,7 +73,8 @@ async def process_document(
     file: UploadFile = File(...),
     ocr_method: str = Form("document"),
     include_translation: bool = Form(False),
-    target_language: str = Form("en")
+    target_language: str = Form("en"),
+    current_user: dict = Depends(get_current_user_optional)
 ):
     """
     Process uploaded document for OCR text extraction
@@ -77,7 +86,11 @@ async def process_document(
     processing_id = generate_processing_id()
     temp_file_path = None
     
-    print(f"[API] Starting document processing (ID: {processing_id})")
+    # Extract user_id if authenticated
+    user_id = str(current_user["id"]) if current_user else None
+    user_info = f" (User: {current_user.get('email')})" if current_user else " (Anonymous)"
+    
+    print(f"[API] Starting document processing (ID: {processing_id}){user_info}")
     print(f"[API] File: {file.filename}, Method: {ocr_method}")
     print(f"[API] Translation requested: {include_translation}, Target: {target_language}")
     
@@ -469,24 +482,53 @@ async def process_document(
         if os.path.exists(temp_file_path):
             os.remove(temp_file_path)
         
+        # Run classification SYNCHRONOUSLY (it's fast ~1-2s)
+        classification_data = None
+        if cleaned_text:
+            try:
+                # Use translated text for better classification
+                classification_text = translation_result.get("translated_text") if translation_result else cleaned_text
+                
+                print(f"[API] Running document classification (ID: {processing_id})")
+                classification_data = classification_service.classify_document(classification_text)
+                print(f"[API] ✅ Classification completed: {classification_data.get('category', 'Unknown')}")
+                
+                # Add classification to result object
+                result["classification"] = classification_data
+                
+            except Exception as e:
+                print(f"[API] ⚠️ Classification failed: {e}")
+                classification_data = None
+        
+        processing_time = time.time() - start_time
         print(f"[API] ✅ Document processing completed in {processing_time:.2f} seconds (ID: {processing_id})")
         
-        # Start background tasks
-        if cleaned_text:
-            # Classification task
-            background_tasks.add_task(
-                prepare_classification_background,
-                processing_id=processing_id,
-                text=cleaned_text,
-                translation=translation_result["translated_text"] if translation_result else None
-            )
+        # Map classification category to department
+        target_department = None
+        if classification_data:
+            category = classification_data.get("category", "")
+            target_department = DOCUMENT_TO_DEPARTMENT.get(category)
         
-        # S3 upload task (non-blocking)
+        # Only include translated_text if document was actually translated (not English)
+        final_translated_text = None
+        if translation_result and language_detection.get("language_code") != "en":
+            final_translated_text = translation_result.get("translated_text")
+        
+        # S3 upload and Supabase storage task (non-blocking - happens after response)
         background_tasks.add_task(
-            upload_to_s3_background,
+            upload_and_store_metadata_background,
             file_content=file_content,
             filename=file.filename,
-            processing_id=processing_id
+            processing_id=processing_id,
+            filetype=file_ext.lstrip('.'),
+            filesize=len(file_content),
+            extracted_text=cleaned_text,
+            original_language=language_detection.get("language_code"),
+            translated_text=final_translated_text,
+            classification=classification_data.get("category") if classification_data else None,
+            classification_confidence=classification_data.get("confidence") if classification_data else None,
+            target_department=target_department,
+            current_user=current_user
         )
         
         # Return processing results
@@ -1011,19 +1053,72 @@ async def prepare_classification_background(processing_id: str, text: str, trans
         except Exception as record_error:
             print(f"[API] ❌ Failed to record classification error: {str(record_error)}")
 
-# Background task for S3 upload
-def upload_to_s3_background(file_content: bytes, filename: str, processing_id: str):
-    """Background task to upload file to S3 without blocking request"""
+# Background task for S3 upload and Supabase storage
+def upload_and_store_metadata_background(
+    file_content: bytes,
+    filename: str,
+    processing_id: str,
+    filetype: str,
+    filesize: int,
+    extracted_text: str,
+    original_language: str,
+    translated_text: str = None,
+    classification: str = None,
+    classification_confidence: float = None,
+    target_department: str = None,
+    current_user: dict = None
+):
+    """Background task to upload file to S3 and store metadata in Supabase"""
+    s3_key = None
+    doc_id = None
+    
     try:
+        # Step 1: Upload to S3
         s3_key = s3_service.upload_file(file_content, filename)
         print(f"[API] ✅ Background S3 upload completed: {s3_key} (ID: {processing_id})")
         
-        # Update processing result with S3 info
+        # Step 2: Store metadata in Supabase (denormalized - includes user info)
+        doc_data = {
+            "filename": filename,
+            "filetype": filetype,
+            "filesize": filesize,
+            "s3_key": s3_key,
+            "extracted_text": extracted_text,
+            "original_language": original_language,
+            "translated_text": translated_text,  # NULL if original_language == 'en'
+            "classification": classification,
+            "classification_confidence": classification_confidence,
+            "target_department": target_department,
+            "processing_id": processing_id,
+            "chunk_count": 0,  # Will be updated later when RAG chunking happens
+            # Denormalized user data (no join needed for display)
+            "uploaded_by_id": str(current_user["id"]) if current_user else None,
+            "uploaded_by_name": current_user.get("full_name") if current_user else None,
+            "uploaded_by_email": current_user.get("email") if current_user else None,
+            "uploaded_by_department": current_user.get("department") if current_user else None,
+        }
+        
+        doc_id = supabase_client.create_document(doc_data)
+        print(f"[API] ✅ Document metadata stored in Supabase: {doc_id} (ID: {processing_id})")
+        
+        # Update processing result
         if processing_id in processing_results:
             processing_results[processing_id]["processing_info"]["s3_key"] = s3_key
             processing_results[processing_id]["processing_info"]["s3_bucket"] = s3_service.bucket_name
             processing_results[processing_id]["processing_info"]["s3_upload"] = "completed"
+            processing_results[processing_id]["processing_info"]["supabase_doc_id"] = doc_id
+            processing_results[processing_id]["processing_info"]["supabase_status"] = "completed"
+        
     except Exception as e:
-        print(f"[API] ❌ Background S3 upload failed: {e} (ID: {processing_id})")
+        error_msg = str(e)
+        print(f"[API] ❌ Background storage failed: {error_msg} (ID: {processing_id})")
+        
+        # Update processing result with error
         if processing_id in processing_results:
-            processing_results[processing_id]["processing_info"]["s3_upload"] = f"failed: {str(e)}"
+            if s3_key:
+                processing_results[processing_id]["processing_info"]["s3_key"] = s3_key
+                processing_results[processing_id]["processing_info"]["s3_upload"] = "completed"
+                processing_results[processing_id]["processing_info"]["supabase_status"] = f"failed: {error_msg}"
+            else:
+                processing_results[processing_id]["processing_info"]["s3_upload"] = f"failed: {error_msg}"
+                processing_results[processing_id]["processing_info"]["supabase_status"] = "not_attempted"

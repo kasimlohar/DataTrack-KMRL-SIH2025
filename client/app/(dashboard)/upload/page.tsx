@@ -281,10 +281,18 @@ const DocumentUploadPage = () => {
           : file
       ));
 
+      // Get auth token if user is logged in
+      const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+      const headers: HeadersInit = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       // Call comprehensive DataTrack KMRL Document Processing API
       // This single endpoint handles OCR, language detection, and translation (classification will be async)
       const response = await fetch('http://localhost:8001/api/documents/process?ocr_method=document&include_translation=true&target_language=en', {
         method: 'POST',
+        headers,
         body: formData,
       });
 
