@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      String   @default("USER")
+  department String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  documents Document[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model Document {
+  id               String   @id @default(cuid())
+  title            String
+  originalFilename String
+  filePath         String
+  fileSize         Int
+  mimeType         String
+  category         String?
+  subcategory      String?
+  priority         Int      @default(5)
+  extractedText    String?
+  processingStatus String   @default("PENDING")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  createdBy String
+  user      User   @relation(fields: [createdBy], references: [id])
+  notifications Notification[]
+
+  @@map("documents")
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  message    String
+  type       String   @default("INFO")
+  readStatus Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  // Relations
+  userId     String
+  documentId String?
+  user       User      @relation(fields: [userId], references: [id])
+  document   Document? @relation(fields: [documentId], references: [id])
+
+  @@map("notifications")
+}
