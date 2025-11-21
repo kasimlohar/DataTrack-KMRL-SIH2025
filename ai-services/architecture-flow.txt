@@ -1,0 +1,95 @@
+┌────────────┐
+│   USER     │
+│  UPLOADS   │
+│  DOCUMENT  │
+└─────┬──────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 1: RECEIVE & VALIDATE                                   │
+│ ● File received at /api/documents/process                    │
+│ ● Check file type (PDF, Image, DOC, Video, Audio)           │
+│ ● Generate unique processing ID                              │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 2: OCR & TEXT EXTRACTION                                │
+│ ┌──────────────┐    ┌──────────────┐    ┌──────────────┐   │
+│ │   Image?     │───▶│  Vision API  │───▶│Extract Text  │   │
+│ └──────────────┘    └──────────────┘    └──────────────┘   │
+│ ┌──────────────┐    ┌──────────────┐                        │
+│ │    PDF?      │───▶│  PyPDF/OCR   │───▶│Extract Text  │   │
+│ └──────────────┘    └──────────────┘                        │
+│ ┌──────────────┐    ┌──────────────┐                        │
+│ │   Video?     │───▶│  Gemini API  │───▶│Analyze Video │   │
+│ └──────────────┘    └──────────────┘                        │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 3: LANGUAGE DETECTION & TRANSLATION                     │
+│ ● Detect language (English, Hindi, Malayalam, etc.)         │
+│ ● Translate to English if needed                            │
+│ ● Google Cloud Translation API                              │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 4: DOCUMENT CLASSIFICATION                              │
+│ ● Analyze content using Gemini AI                           │
+│ ● Classify into categories:                                 │
+│   - Financial Report, Safety Report, Maintenance, etc.      │
+│ ● Determine KMRL Department                                 │
+│ ● Extract confidence score                                  │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 5: ENTITY EXTRACTION                                    │
+│ ● Extract key information:                                  │
+│   - Dates, Names, Amounts, Locations                        │
+│   - Department names, Project IDs                           │
+│ ● Structure data for storage                                │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 6: FILE STORAGE                                         │
+│ ● Upload to AWS S3                                          │
+│ ● Generate secure URL                                       │
+│ ● Store file path and metadata                              │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 7: DATABASE STORAGE (Supabase)                         │
+│ ● Store document metadata:                                  │
+│   - File name, type, size                                   │
+│   - Classification, department                              │
+│   - S3 URL, extracted text                                  │
+│   - Timestamp, user ID                                      │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 8: RAG INDEXING (Pinecone)                             │
+│ ● Split text into chunks                                    │
+│ ● Generate embeddings (vector representations)              │
+│ ● Store in Pinecone vector database                         │
+│ ● Enable semantic search                                    │
+└─────┬────────────────────────────────────────────────────────┘
+      │
+      ▼
+┌──────────────────────────────────────────────────────────────┐
+│ STEP 9: RETURN RESPONSE                                      │
+│ {                                                            │
+│   "status": "success",                                       │
+│   "document_id": "abc123",                                   │
+│   "classification": "Financial Report",                      │
+│   "department": "Finance",                                   │
+│   "s3_url": "https://...",                                   │
+│   "extracted_text": "...",                                   │
+│   "entities": {...}                                          │
+│ }                                                            │
+└──────────────────────────────────────────────────────────────┘
