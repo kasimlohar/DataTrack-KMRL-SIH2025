@@ -3,11 +3,12 @@ Document processing router
 Handles endpoints for processing different document types
 """
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from services.document_processor import DocumentProcessor
 from services.s3_service import s3_service
 from db.supabase_client import supabase_client
 import logging
+from typing import Optional, List
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,137 @@ async def process_document(file: UploadFile = File(...)):
     except Exception as e:
         error_msg = f"Document processing failed: {str(e)}"
         print(f"[API] ❌ {error_msg}")
+        raise HTTPException(status_code=500, detail=error_msg)
+
+
+@router.get("/list")
+async def list_documents(
+    limit: int = Query(default=20, ge=1, le=100),
+    department: Optional[str] = None,
+    filetype: Optional[str] = None,
+    classification: Optional[str] = None
+):
+    """
+    List recent documents with optional filters
+    
+    Args:
+        limit: Maximum number of documents to return (1-100, default 20)
+        department: Filter by target department
+        filetype: Filter by file type (pdf, docx, etc.)
+        classification: Filter by classification type
+        
+    Returns:
+        List of documents sorted by created_at descending
+    """
+    try:
+        print(f"[API] Listing documents with limit={limit}, dept={department}, type={filetype}, class={classification}")
+        
+        # Start with base query
+        query = supabase_client.client.table('documents').select('*')
+        
+        # Apply filters if provided
+        if department:
+            query = query.eq('target_department', department)
+        
+        if filetype:
+            query = query.eq('filetype', filetype.lower())
+        
+        if classification:
+            query = query.eq('classification', classification)
+        
+        # Sort by created_at descending and limit results
+        response = query.order('created_at', desc=True).limit(limit).execute()
+        
+        documents = response.data if response.data else []
+        
+        # Add presigned URLs for each document
+        for doc in documents:
+            if doc.get('s3_key'):
+                try:
+                    doc['s3_url'] = s3_service.generate_presigned_url(
+                        doc['s3_key'],
+                        expiration=3600
+                    )
+                    doc['download_url'] = s3_service.generate_presigned_url(
+                        doc['s3_key'],
+                        expiration=3600
+                    )
+                except Exception as e:
+                    logger.warning(f"Failed to generate URL for {doc.get('id')}: {e}")
+                    doc['s3_url'] = None
+                    doc['download_url'] = None
+        
+        logger.info(f"✅ Retrieved {len(documents)} documents")
+        return {
+            "success": True,
+            "count": len(documents),
+            "documents": documents
+        }
+        
+    except Exception as e:
+        error_msg = f"Failed to list documents: {str(e)}"
+        logger.error(f"❌ {error_msg}")
+        raise HTTPException(status_code=500, detail=error_msg)
+
+
+@router.get("/search")
+async def search_documents_by_filename(
+    filename: str = Query(..., min_length=1),
+    limit: int = Query(default=20, ge=1, le=100)
+):
+    """
+    Search documents by filename (keyword search)
+    
+    Args:
+        filename: Search term for filename (partial match)
+        limit: Maximum number of results (1-100, default 20)
+        
+    Returns:
+        List of matching documents
+    """
+    try:
+        print(f"[API] Searching documents by filename: {filename}")
+        
+        # Use ilike for case-insensitive partial match
+        response = (
+            supabase_client.client.table('documents')
+            .select('*')
+            .ilike('filename', f'%{filename}%')
+            .order('created_at', desc=True)
+            .limit(limit)
+            .execute()
+        )
+        
+        documents = response.data if response.data else []
+        
+        # Add presigned URLs
+        for doc in documents:
+            if doc.get('s3_key'):
+                try:
+                    doc['s3_url'] = s3_service.generate_presigned_url(
+                        doc['s3_key'],
+                        expiration=3600
+                    )
+                    doc['download_url'] = s3_service.generate_presigned_url(
+                        doc['s3_key'],
+                        expiration=3600
+                    )
+                except Exception as e:
+                    logger.warning(f"Failed to generate URL for {doc.get('id')}: {e}")
+                    doc['s3_url'] = None
+                    doc['download_url'] = None
+        
+        logger.info(f"✅ Found {len(documents)} documents matching '{filename}'")
+        return {
+            "success": True,
+            "count": len(documents),
+            "query": filename,
+            "documents": documents
+        }
+        
+    except Exception as e:
+        error_msg = f"Failed to search documents: {str(e)}"
+        logger.error(f"❌ {error_msg}")
         raise HTTPException(status_code=500, detail=error_msg)
 
 
