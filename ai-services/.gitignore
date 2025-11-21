@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.production
+.env.development
 
 # Python
 __pycache__/
@@ -14,16 +15,20 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+*.pyc
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
 
 # OS
 .DS_Store
 Thumbs.db
+.DS_Store?
+._*
 
 # Logs
 *.log
@@ -32,3 +37,25 @@ logs/
 # Google Cloud credentials
 service-account-file.json
 credentials.json
+*.json
+!supabase_schema.txt
+
+# Uploads and temporary files
+uploads/
+*.tmp
+*.temp
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build
+dist/
+build/
+*.egg-info/

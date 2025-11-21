@@ -224,13 +224,19 @@ env.bak/
 venv.bak/
 
 # AI services specific
-# ai-services/models/  # Commented out to allow necessary model files to be tracked
 ai-services/weights/
-# ai-services/data/raw/  # Commented out to include sample data if needed
-# ai-services/data/processed/  # Commented out to include sample data if needed
-# Consider adding specific large files to ignore instead:
-# ai-services/data/raw/large-dataset.csv
-# ai-services/data/processed/full-dataset.parquet
+ai-services/uploads/
+ai-services/service-account-file.json
+ai-services/credentials.json
+ai-services/*.json
+!ai-services/package.json
+!ai-services/tsconfig.json
+
+# Sensitive files - NEVER COMMIT THESE
+**/service-account-file.json
+**/credentials.json
+**/*.pem
+**/*.key
 
 # Shared utilities build
 shared/dist/
