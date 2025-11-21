@@ -118,7 +118,7 @@ export const Navbar = () => {
       {/* Left: Logo */}
       <div className="flex items-center ml-8 cursor-pointer" onClick={() => router.push("/dashboard")}>
         <img 
-          src="https://i.ibb.co/Kc77pQGc/Logo.png" 
+          src="push " 
           alt="Logo" 
           className="h-14 w-auto"
         />
