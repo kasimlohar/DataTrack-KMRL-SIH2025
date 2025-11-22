@@ -16,12 +16,10 @@ export default function DashboardLayout({
     <QueryClientProvider client={queryClient}>
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="flex">
-          <Sidebar />
-          <main className="flex-1 p-6">
-            {children}
-          </main>
-        </div>
+        <Sidebar />
+        <main className="ml-64 transition-all duration-300 p-6 pt-28">
+          {children}
+        </main>
       </div>
     </QueryClientProvider>
   );

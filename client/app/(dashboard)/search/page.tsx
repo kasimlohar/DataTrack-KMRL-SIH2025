@@ -26,7 +26,9 @@ import {
   Brain,
   AlertTriangle,
   Users,
-  MessageSquare
+  MessageSquare,
+  Grid3x3,
+  List
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -48,10 +50,7 @@ interface Document {
 
 const DocumentSearchPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [semanticMode, setSemanticMode] = useState(false);
-  const [searchMode, setSearchMode] = useState<"documents" | "answer">("documents");
   const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
-  const [aiAnswer, setAiAnswer] = useState("");
   const router = useRouter();
 
   // Enhanced mock documents with semantic metadata and better search terms
@@ -237,33 +236,15 @@ const DocumentSearchPage = () => {
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
-    
-    if (semanticMode && value.length > 0) {
-      const detectedMode = isQuestion(value) ? "answer" : "documents";
-      setSearchMode(detectedMode);
-    }
   };
 
-  // Handle AI response generation when search mode or query changes
-  useEffect(() => {
-    if (semanticMode && searchMode === "answer" && searchQuery.length > 0) {
-      setAiAnswer(""); // Clear previous answer
-      const timer = setTimeout(() => {
-        setAiAnswer(generateAIResponse(searchQuery));
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [searchMode, searchQuery, semanticMode]);
-
-  // Enhanced filtering with semantic search
-  const filteredDocuments = semanticMode && searchQuery.length > 0 
-    ? performSemanticSearch(searchQuery)
-    : mockDocuments.filter(doc => 
-        doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.uploadedBy.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        doc.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
-      ).sort((a, b) => semanticMode ? (b.semanticScore || 0) - (a.semanticScore || 0) : 0);
+  // Enhanced filtering with regular search
+  const filteredDocuments = mockDocuments.filter(doc => 
+    doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    doc.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    doc.uploadedBy.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    doc.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -313,132 +294,88 @@ const DocumentSearchPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-8">
+      {/* Premium Header Section */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Document Search & Browse</h1>
-          <p className="text-muted-foreground">Find and manage your documents efficiently</p>
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Document Search & Browse
+          </h1>
+          <p className="text-muted-foreground text-lg">Find and manage your documents efficiently</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline">
+        <div className="flex gap-3">
+          <Button variant="outline" size="lg" className="shadow-sm hover:shadow-md transition-shadow">
             <Download className="h-4 w-4 mr-2" />
             Export Results
           </Button>
-          <Button>
+          <Button size="lg" className="shadow-lg hover:shadow-xl transition-all">
             <Filter className="h-4 w-4 mr-2" />
             Advanced Filter
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-4">
-        {/* Enhanced Filters Sidebar */}
-        <div className="space-y-4">
-          {/* Knowledge Discovery Card */}
-          {semanticMode && (
-            <Card className="border-primary/20 bg-primary/5">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Brain className="h-4 w-4 text-primary" />
-                  Knowledge Discovery
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">At Risk Knowledge</span>
-                  <span className="font-medium text-warning">
-                    {mockDocuments.filter(d => d.transferStatus === "at-risk").length}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Preserved</span>
-                  <span className="font-medium text-success">
-                    {mockDocuments.filter(d => d.transferStatus === "preserved").length}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Filters</CardTitle>
+      <div className="grid gap-8 lg:grid-cols-4">
+        {/* Premium Filters Sidebar */}
+        <div className="space-y-5">
+          <Card className="shadow-md border-border/50 hover:shadow-lg transition-all">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Filter className="h-4 w-4" />
+                Filters
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-5">
               {/* Department Filter */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Department</Label>
-                <div className="space-y-2">
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold text-foreground">Department</Label>
+                <div className="space-y-2.5">
                   {["Operations", "Finance", "HR", "Engineering", "Safety & Compliance"].map((dept) => (
-                    <div key={dept} className="flex items-center space-x-2">
-                      <Checkbox id={dept} />
-                      <Label htmlFor={dept} className="text-sm">{dept}</Label>
+                    <div key={dept} className="flex items-center space-x-3 p-2 rounded-md hover:bg-accent/50 transition-colors">
+                      <Checkbox id={dept} className="data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
+                      <Label htmlFor={dept} className="text-sm cursor-pointer flex-1">{dept}</Label>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <Separator />
-
-              {/* Knowledge Status Filter - Only show in semantic mode */}
-              {semanticMode && (
-                <>
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Knowledge Status</Label>
-                    <div className="space-y-2">
-                      {[
-                        { id: "at-risk", label: "At Risk", color: "text-warning" },
-                        { id: "transferred", label: "Transferred", color: "text-primary" },
-                        { id: "preserved", label: "Preserved", color: "text-success" }
-                      ].map((status) => (
-                        <div key={status.id} className="flex items-center space-x-2">
-                          <Checkbox id={status.id} />
-                          <Label htmlFor={status.id} className={`text-sm ${status.color}`}>
-                            {status.label}
-                          </Label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <Separator />
-                </>
-              )}
+              <Separator className="my-4" />
 
               {/* File Type Filter */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">File Type</Label>
-                <div className="space-y-2">
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold text-foreground">File Type</Label>
+                <div className="space-y-2.5">
                   {["PDF", "DOCX", "XLSX", "PPTX", "TXT"].map((type) => (
-                    <div key={type} className="flex items-center space-x-2">
-                      <Checkbox id={type} />
-                      <Label htmlFor={type} className="text-sm">{type}</Label>
+                    <div key={type} className="flex items-center space-x-3 p-2 rounded-md hover:bg-accent/50 transition-colors">
+                      <Checkbox id={type} className="data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
+                      <Label htmlFor={type} className="text-sm cursor-pointer flex-1">{type}</Label>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <Separator />
+              <Separator className="my-4" />
 
               {/* Status Filter */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Status</Label>
-                <div className="space-y-2">
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold text-foreground">Status</Label>
+                <div className="space-y-2.5">
                   {["Approved", "Draft", "Archived"].map((status) => (
-                    <div key={status} className="flex items-center space-x-2">
-                      <Checkbox id={status} />
-                      <Label htmlFor={status} className="text-sm">{status}</Label>
+                    <div key={status} className="flex items-center space-x-3 p-2 rounded-md hover:bg-accent/50 transition-colors">
+                      <Checkbox id={status} className="data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
+                      <Label htmlFor={status} className="text-sm cursor-pointer flex-1">{status}</Label>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <Separator />
+              <Separator className="my-4" />
 
               {/* Date Range */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Upload Date</Label>
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold text-foreground">Upload Date</Label>
                 <Select>
-                  <SelectTrigger>
+                  <SelectTrigger className="shadow-sm hover:shadow-md transition-shadow">
                     <SelectValue placeholder="Select range" />
                   </SelectTrigger>
                   <SelectContent>
@@ -453,272 +390,155 @@ const DocumentSearchPage = () => {
             </CardContent>
           </Card>
 
-          {/* Enhanced Quick Stats */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Quick Stats</CardTitle>
+          {/* Premium Quick Stats */}
+          <Card className="shadow-md border-border/50 hover:shadow-lg transition-all bg-gradient-to-br from-background to-muted/20">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-semibold">Quick Stats</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Total Documents</span>
-                <span className="text-sm font-medium">{mockDocuments.length}</span>
+            <CardContent className="space-y-4">
+              <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 backdrop-blur-sm border border-border/50">
+                <span className="text-sm text-muted-foreground font-medium">Total Documents</span>
+                <span className="text-base font-bold text-foreground">{mockDocuments.length}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Filtered Results</span>
-                <span className="text-sm font-medium">{filteredDocuments.length}</span>
+              <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 backdrop-blur-sm border border-border/50">
+                <span className="text-sm text-muted-foreground font-medium">Filtered Results</span>
+                <span className="text-base font-bold text-primary">{filteredDocuments.length}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Compliance Rate</span>
-                <span className="text-sm font-medium">
+              <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 backdrop-blur-sm border border-border/50">
+                <span className="text-sm text-muted-foreground font-medium">Compliance Rate</span>
+                <span className="text-base font-bold text-success">
                   {Math.round((mockDocuments.filter(d => d.compliance).length / mockDocuments.length) * 100)}%
                 </span>
               </div>
-              {semanticMode && (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">At Risk Knowledge</span>
-                    <span className="text-sm font-medium text-warning">
-                      {mockDocuments.filter(d => d.transferStatus === "at-risk").length}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Preserved Knowledge</span>
-                    <span className="text-sm font-medium text-success">
-                      {mockDocuments.filter(d => d.transferStatus === "preserved").length}
-                    </span>
-                  </div>
-                </>
-              )}
             </CardContent>
           </Card>
         </div>
 
         {/* Main Content */}
-        <div className="lg:col-span-3 space-y-4">
-          {/* Enhanced Search Bar */}
-          <Card>
-            <CardContent className="p-4 space-y-4">
-              {/* Semantic Search Toggle */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <Switch
-                    id="semantic-mode"
-                    checked={semanticMode}
-                    onCheckedChange={setSemanticMode}
-                  />
-                  <Label htmlFor="semantic-mode" className="flex items-center gap-2 text-sm font-medium">
-                    <Brain className="h-4 w-4 text-blue-600" />
-                    Semantic Search
-                  </Label>
-                </div>
-                {semanticMode && (
-                  <div className="flex gap-1">
-                    <Button
-                      variant={searchMode === "documents" ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => setSearchMode("documents")}
-                    >
-                      Documents
-                    </Button>
-                    <Button
-                      variant={searchMode === "answer" ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => setSearchMode("answer")}
-                    >
-                      <MessageSquare className="h-3 w-3 mr-1" />
-                      AI Answer
-                    </Button>
-                  </div>
-                )}
-              </div>
+        <div className="lg:col-span-3 space-y-6">
+          {/* Search Bar */}
+          <div className="flex gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search documents by title, department, or tags..."
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                className="pl-12 h-12 text-base shadow-sm focus:shadow-md transition-all"
+              />
+            </div>
+            <Select>
+              <SelectTrigger className="w-40 h-12 shadow-sm hover:shadow-md transition-shadow">
+                <SelectValue placeholder="Sort by" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="date">Date</SelectItem>
+                <SelectItem value="name">Name</SelectItem>
+                <SelectItem value="size">Size</SelectItem>
+                <SelectItem value="department">Department</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-              {/* Search Input */}
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder={
-                      semanticMode 
-                        ? "Ask DataTrack... e.g., 'safety protocols by John Kumar' or 'What are emergency procedures?'"
-                        : "Search documents by title, department, or tags..."
-                    }
-                    value={searchQuery}
-                    onChange={(e) => handleSearchChange(e.target.value)}
-                    className={`pl-10 ${semanticMode ? 'border-primary/20 bg-primary/5' : ''}`}
-                  />
-                </div>
-                <Select>
-                  <SelectTrigger className="w-32">
-                    <SelectValue placeholder="Sort by" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="date">Date</SelectItem>
-                    <SelectItem value="name">Name</SelectItem>
-                    <SelectItem value="size">Size</SelectItem>
-                    <SelectItem value="department">Department</SelectItem>
-                    {semanticMode && <SelectItem value="relevance">Relevance</SelectItem>}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Knowledge Suggestions */}
-              {semanticMode && searchQuery.length === 0 && (
-                <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">Try asking:</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {knowledgeSuggestions.map((suggestion, index) => (
-                      <Button
-                        key={index}
-                        variant="outline"
-                        size="sm"
-                        className="text-xs justify-start h-8"
-                        onClick={() => setSearchQuery(suggestion)}
-                      >
-                        {suggestion}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* AI Answer Section */}
-          {semanticMode && searchMode === "answer" && searchQuery.length > 0 && (
-            <Card className="border-l-4 border-l-primary">
-              <CardHeader>
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Brain className="h-4 w-4 text-primary" />
-                  AI Response
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {aiAnswer ? (
-                  <div className="space-y-3">
-                    <p className="text-sm leading-relaxed">{aiAnswer}</p>
-                    <div className="text-xs text-muted-foreground">
-                      Sources: {filteredDocuments.slice(0, 2).map(d => d.title).join(", ")}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-                    Generating response...
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Search Results */}
-          <Tabs defaultValue="grid" className="space-y-4">
+          {/* Premium Search Results */}
+          <Tabs defaultValue="grid" className="space-y-5">
             <div className="flex justify-between items-center">
-              <TabsList>
-                <TabsTrigger value="grid">Grid View</TabsTrigger>
-                <TabsTrigger value="list">List View</TabsTrigger>
+              <TabsList className="h-11 p-1 bg-background shadow-sm">
+                <TabsTrigger value="grid" className="data-[state=active]:shadow-md">
+                  <Grid3x3 className="h-4 w-4 mr-2" />
+                  Grid View
+                </TabsTrigger>
+                <TabsTrigger value="list" className="data-[state=active]:shadow-md">
+                  <List className="h-4 w-4 mr-2" />
+                  List View
+                </TabsTrigger>
               </TabsList>
-              <p className="text-sm text-muted-foreground">
-                Showing {filteredDocuments.length} of {mockDocuments.length} documents
-                {semanticMode && " (ranked by relevance)"}
+              <p className="text-sm text-muted-foreground font-medium">
+                Showing <span className="text-primary font-bold">{filteredDocuments.length}</span> of <span className="font-bold">{mockDocuments.length}</span> documents
               </p>
             </div>
 
-            <TabsContent value="grid">
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <TabsContent value="grid" className="mt-0">
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {filteredDocuments.map((document) => (
-                  <Card key={document.id} className="cursor-pointer hover:shadow-lg transition-all duration-200 flex flex-col h-[320px]">
-                    <CardHeader className="pb-3">
+                  <Card key={document.id} className="cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col border-border/50 group overflow-hidden">
+                    <CardHeader className="pb-3 space-y-3 shrink-0">
                       {/* Status and Semantic Score */}
-                      <div className="flex justify-between items-start mb-2">
+                      <div className="flex justify-between items-start gap-2">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                            <FileText className="h-4 w-4 text-primary" />
+                          <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow shrink-0">
+                            <FileText className="h-5 w-5 text-primary" />
                           </div>
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs font-medium shadow-sm shrink-0">
                             {document.type}
                           </Badge>
                         </div>
-                        <div className="flex flex-col gap-1 items-end">
+                        <div className="flex flex-col gap-1.5 items-end shrink-0">
                           {getStatusBadge(document.status)}
-                          {semanticMode && document.semanticScore && document.semanticScore > 0 && (
-                            <Badge variant="outline" className="text-xs bg-primary/5 text-primary border-primary/20">
-                              {document.semanticScore}% match
-                            </Badge>
-                          )}
                         </div>
                       </div>
                       
                       {/* Document Title */}
-                      <CardTitle className="text-sm font-medium line-clamp-2 leading-snug">
+                      <CardTitle className="text-sm font-semibold line-clamp-2 leading-tight group-hover:text-primary transition-colors min-h-[2.5rem]">
                         {document.title}
                       </CardTitle>
                     </CardHeader>
 
-                    <CardContent className="flex-1 flex flex-col justify-between p-4 pt-0">
-                      <div className="space-y-3">
+                    <CardContent className="flex-1 flex flex-col p-4 pt-0 min-h-0">
+                      <div className="space-y-3 flex-1">
                         {/* Department and Uploader */}
-                        <div className="space-y-1 text-xs text-muted-foreground">
-                          <div className="flex items-center gap-2">
-                            <FolderOpen className="h-3 w-3" />
-                            <span className="truncate">{document.department}</span>
+                        <div className="space-y-2 text-xs">
+                          <div className="flex items-center gap-2 p-2 rounded-md bg-muted/30 group-hover:bg-muted/50 transition-colors">
+                            <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+                            <span className="truncate font-medium">{document.department}</span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <User className="h-3 w-3" />
-                            <span className="truncate">{document.uploadedBy}</span>
+                          <div className="flex items-center gap-2 p-2 rounded-md bg-muted/30 group-hover:bg-muted/50 transition-colors">
+                            <User className="h-3.5 w-3.5 text-primary shrink-0" />
+                            <span className="truncate font-medium">{document.uploadedBy}</span>
                           </div>
-                        </div>
-
-                        {/* Knowledge Context - Always show space to maintain consistent height */}
-                        <div className="flex flex-wrap gap-1 min-h-[20px]">
-                          {semanticMode && (
-                            <>
-                              {getExpertiseBadge(document.expertise)}
-                              {getTransferStatusBadge(document.transferStatus)}
-                            </>
-                          )}
                         </div>
 
                         {/* Date and Size */}
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            <span>{document.uploadDate}</span>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground p-2 rounded-md bg-muted/20">
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 shrink-0" />
+                            <span className="font-medium">{document.uploadDate}</span>
                           </div>
-                          <span>{document.size}</span>
+                          <span className="font-semibold shrink-0">{document.size}</span>
                         </div>
 
                         {/* Tags */}
-                        <div className="flex flex-wrap gap-1">
-                          {document.tags.slice(0, 2).map((tag) => (
-                            <Badge key={tag} variant="secondary" className="text-xs">
+                        <div className="flex flex-wrap gap-1.5">
+                          {document.tags.slice(0, 3).map((tag) => (
+                            <Badge key={tag} variant="secondary" className="text-xs font-medium shadow-sm">
                               {tag}
                             </Badge>
                           ))}
-                          {document.tags.length > 2 && (
-                            <Badge variant="secondary" className="text-xs">
-                              +{document.tags.length - 2}
+                          {document.tags.length > 3 && (
+                            <Badge variant="secondary" className="text-xs font-medium shadow-sm">
+                              +{document.tags.length - 3}
                             </Badge>
                           )}
                         </div>
                       </div>
 
                       {/* Action Buttons */}
-                      <div className="flex gap-1 mt-4">
+                      <div className="flex gap-2 mt-4 pt-3 border-t border-border/50 shrink-0">
                         <Button 
                           variant="ghost" 
                           size="sm"
-                          className="flex-1 text-xs h-8"
+                          className="flex-1 text-xs h-9 hover:bg-primary/10 hover:text-primary transition-all shadow-sm hover:shadow-md"
                           onClick={() => router.push(`/document/${document.id}`)}
                         >
-                          <Eye className="h-3 w-3 mr-1" />
+                          <Eye className="h-3.5 w-3.5 mr-1.5" />
                           View
                         </Button>
-                        <Button variant="ghost" size="sm" className="flex-1 text-xs h-8">
-                          <Download className="h-3 w-3 mr-1" />
+                        <Button variant="ghost" size="sm" className="flex-1 text-xs h-9 hover:bg-primary/10 hover:text-primary transition-all shadow-sm hover:shadow-md">
+                          <Download className="h-3.5 w-3.5 mr-1.5" />
                           Download
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                          <Share2 className="h-3 w-3" />
+                        <Button variant="ghost" size="sm" className="h-9 w-9 p-0 hover:bg-primary/10 hover:text-primary transition-all shadow-sm hover:shadow-md shrink-0">
+                          <Share2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </CardContent>
@@ -727,61 +547,52 @@ const DocumentSearchPage = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="list">
-              <Card>
-                <div className="space-y-0">
+            <TabsContent value="list" className="mt-0">
+              <Card className="shadow-lg border-border/50">
+                <div className="divide-y divide-border/50">
                   {filteredDocuments.map((document, index) => (
-                    <div key={document.id}>
-                      <div className="flex items-center justify-between p-4 hover:bg-muted/50">
-                        <div className="flex items-center gap-4 flex-1">
-                          <FileText className="h-5 w-5 text-primary" />
+                    <div key={document.id} className="p-5 hover:bg-muted/30 transition-all duration-200 group">
+                      <div className="flex items-center justify-between gap-6">
+                        <div className="flex items-center gap-5 flex-1 min-w-0">
+                          <div className="p-3 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl shadow-sm group-hover:shadow-md transition-shadow">
+                            <FileText className="h-6 w-6 text-primary" />
+                          </div>
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-medium truncate">{document.title}</h3>
-                            <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                              <span>{document.department}</span>
-                              <span>•</span>
+                            <h3 className="font-semibold text-base truncate group-hover:text-primary transition-colors">{document.title}</h3>
+                            <div className="flex items-center gap-3 text-sm text-muted-foreground mt-2 flex-wrap">
+                              <span className="font-medium">{document.department}</span>
+                              <span className="text-border">•</span>
                               <span>{document.uploadedBy}</span>
-                              <span>•</span>
+                              <span className="text-border">•</span>
                               <span>{document.uploadDate}</span>
-                              <span>{document.size}</span>
-                              {semanticMode && document.semanticScore && (
-                                <>
-                                  <span>•</span>
-                                  <span className="text-primary">{document.semanticScore}% match</span>
-                                </>
-                              )}
+                              <span className="text-border">•</span>
+                              <span className="font-semibold">{document.size}</span>
                             </div>
-                            {semanticMode && (
-                              <div className="flex items-center gap-2 mt-1">
-                                {getExpertiseBadge(document.expertise)}
-                                {getTransferStatusBadge(document.transferStatus)}
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="text-xs">
-                              {document.type}
-                            </Badge>
-                            {getStatusBadge(document.status)}
-                          </div>
-                          <div className="flex gap-1">
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => router.push(`/document/${document.id}`)}
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm">
-                              <Download className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm">
-                              <Share2 className="h-4 w-4" />
-                            </Button>
                           </div>
                         </div>
+                        <div className="flex items-center gap-3">
+                          <Badge variant="outline" className="text-xs font-medium shadow-sm">
+                            {document.type}
+                          </Badge>
+                          {getStatusBadge(document.status)}
+                        </div>
+                        <div className="flex gap-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            className="hover:bg-primary/10 hover:text-primary transition-all shadow-sm hover:shadow-md"
+                            onClick={() => router.push(`/document/${document.id}`)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-all shadow-sm hover:shadow-md">
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-all shadow-sm hover:shadow-md">
+                            <Share2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                      {index < filteredDocuments.length - 1 && <Separator />}
                     </div>
                   ))}
                 </div>
@@ -789,14 +600,14 @@ const DocumentSearchPage = () => {
             </TabsContent>
           </Tabs>
 
-          {/* Pagination */}
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              Page 1 of 1
+          {/* Premium Pagination */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-muted/20 border border-border/50">
+            <p className="text-sm text-muted-foreground font-medium">
+              Page <span className="font-bold text-foreground">1</span> of <span className="font-bold">1</span>
             </p>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled>Previous</Button>
-              <Button variant="outline" size="sm" disabled>Next</Button>
+              <Button variant="outline" size="sm" disabled className="shadow-sm">Previous</Button>
+              <Button variant="outline" size="sm" disabled className="shadow-sm">Next</Button>
             </div>
           </div>
         </div>

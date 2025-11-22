@@ -31,7 +31,9 @@ import {
   IndianRupee,
   Users,
   Settings,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Sparkles,
+  ArrowRight
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -706,98 +708,131 @@ const DocumentUploadPage = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Document Upload</h1>
-          <p className="text-muted-foreground">Upload and process documents for the DataTrack system</p>
+    <div className="space-y-8 pb-8">
+      {/* Premium Header */}
+      <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+        <div className="space-y-2">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight">Document Upload</h1>
+            <p className="text-muted-foreground text-sm mt-1">Upload, process, and manage your documents with AI-powered OCR</p>
+          </div>
         </div>
         {files.length > 0 && (
-          <Button variant="outline" onClick={clearAllFiles}>
+          <Button 
+            variant="outline" 
+            onClick={clearAllFiles}
+            className="h-11 px-6 rounded-xl border-2 hover:bg-destructive/10 hover:text-destructive hover:border-destructive transition-all"
+          >
+            <X className="h-4 w-4 mr-2" />
             Clear All ({files.length})
           </Button>
         )}
       </div>
 
-      <Tabs defaultValue="upload" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="upload">Upload Files</TabsTrigger>
-          <TabsTrigger value="batch">Batch Processing</TabsTrigger>
-          <TabsTrigger value="settings">Upload Settings</TabsTrigger>
+      <Tabs defaultValue="upload" className="space-y-6">
+        <TabsList className="bg-muted/50 p-1 rounded-xl border-0 h-12">
+          <TabsTrigger value="upload" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md px-6 h-10 font-medium transition-all">
+            <Upload className="h-4 w-4 mr-2" />
+            Upload Files
+          </TabsTrigger>
+          <TabsTrigger value="batch" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md px-6 h-10 font-medium transition-all">
+            <FileText className="h-4 w-4 mr-2" />
+            Batch Processing
+          </TabsTrigger>
+          <TabsTrigger value="settings" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md px-6 h-10 font-medium transition-all">
+            <Settings className="h-4 w-4 mr-2" />
+            Settings
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="upload" className="space-y-6">
-          {/* Enhanced Upload Area */}
-          <Card>
-            <CardContent className="p-6">
+          {/* Premium Upload Area */}
+          <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+            <CardContent className="p-0">
               <div
-                className={`border-2 border-dashed rounded-lg p-8 text-center transition-all duration-200 ${
+                className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 ${
                   dragActive 
-                    ? "border-primary bg-primary/5 scale-105" 
-                    : "border-border hover:border-primary/50 hover:bg-primary/5"
+                    ? "border-primary bg-gradient-to-br from-primary/10 via-primary/5 to-transparent scale-[1.02] shadow-xl" 
+                    : "border-border/50 hover:border-primary/50 hover:bg-muted/30"
                 }`}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
               >
-                <Upload className={`h-12 w-12 mx-auto mb-4 transition-colors ${
-                  dragActive ? "text-primary" : "text-muted-foreground"
-                }`} />
-                <h3 className="text-lg font-semibold mb-2">Drag and drop files here</h3>
-                <p className="text-muted-foreground mb-4">
-                  or click to browse and select files
+                <div className={`inline-flex items-center justify-center w-20 h-20 rounded-2xl mb-6 transition-all duration-300 ${
+                  dragActive ? "bg-primary/20 scale-110" : "bg-primary/10"
+                }`}>
+                  <Upload className={`h-10 w-10 transition-colors ${
+                    dragActive ? "text-primary" : "text-primary/70"
+                  }`} />
+                </div>
+                <h3 className="text-2xl font-bold mb-2">Drop your files here</h3>
+                <p className="text-muted-foreground mb-6 text-sm">
+                  or click the button below to browse and select files
                 </p>
                 <Button 
                   onClick={handleUploadButtonClick}
+                  className="h-11 px-8 rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30"
+                  size="lg"
                 >
-                  <Plus className="h-4 w-4 mr-2" />
+                  <Plus className="h-5 w-5 mr-2" />
                   Select Files
                 </Button>
-                <p className="text-xs text-muted-foreground mt-4">
-                  <strong>Supported formats:</strong> PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, JPG, PNG<br/>
-                  <strong>Maximum file size:</strong> 50 MB per file
-                </p>
+                <div className="mt-8 pt-6 border-t border-border/50">
+                  <div className="flex items-center justify-center gap-8 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4" />
+                      <span><strong>Formats:</strong> PDF, DOC, XLS, PPT, Images</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4" />
+                      <span><strong>Max size:</strong> 50 MB</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Enhanced Sample Documents */}
-          <Card>
-            <CardHeader>
+          {/* Premium Sample Documents */}
+          <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+            <CardHeader className="pb-4 bg-gradient-to-r from-primary/5 via-primary/3 to-transparent">
               <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Try with Sample Documents
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-xl font-bold">
+                    <FileText className="h-5 w-5 text-primary" />
+                    Try Sample Documents
                   </CardTitle>
-                  <CardDescription>
-                    Test the system with realistic KMRL documents (Demo Mode)
+                  <CardDescription className="text-sm">
+                    Test the AI-powered OCR with pre-loaded KMRL documents
                   </CardDescription>
                 </div>
-                <Badge variant="secondary" className="bg-primary/10 text-primary">
-                  Demo Data
+                <Badge variant="secondary" className="bg-primary/10 text-primary border-0 font-semibold rounded-lg px-3 py-1.5">
+                  <Sparkles className="h-3 w-3 mr-1" />
+                  Demo Mode
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <CardContent className="pt-6">
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {sampleDocuments.map((doc, index) => {
                   const IconComponent = doc.icon;
                   return (
                     <Card
                       key={index}
-                      className="transition-all duration-200 hover:shadow-md hover:scale-105 cursor-pointer border-2"
+                      className="group relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:scale-[1.02] cursor-pointer border-0 shadow-lg rounded-xl bg-gradient-to-br from-background via-background to-muted/20"
                       onClick={() => handleSampleUpload(doc)}
                     >
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3 mb-3">
-                          <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <IconComponent className="h-5 w-5 text-primary" />
+                      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                      <CardContent className="p-5 relative">
+                        <div className="flex items-start gap-3 mb-4">
+                          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:bg-primary/20 transition-colors ring-1 ring-primary/20">
+                            <IconComponent className="h-6 w-6 text-primary" />
                           </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-medium leading-tight mb-1">{doc.name}</p>
-                            <p className="text-xs text-muted-foreground">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold leading-tight mb-1 line-clamp-2 group-hover:text-primary transition-colors">{doc.name}</p>
+                            <p className="text-xs text-muted-foreground line-clamp-1">
                               {formatFileSize(doc.size)} • {doc.confidence}% OCR accuracy
                             </p>
                           </div>
@@ -832,33 +867,72 @@ const DocumentUploadPage = () => {
             </CardContent>
           </Card>
 
-          {/* Enhanced File Processing Queue */}
+          {/* Premium File Processing Queue */}
           {files.length > 0 && (
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Processing Queue</CardTitle>
-                    <CardDescription>
-                      {files.filter(f => f.status === "completed").length} of {files.length} files processed
-                    </CardDescription>
+            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+              <CardHeader className="pb-4 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-transparent">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                      files.some(f => f.status !== "completed" && f.status !== "error") 
+                        ? "bg-blue-500/10" 
+                        : files.some(f => f.status === "error")
+                        ? "bg-red-500/10"
+                        : "bg-green-500/10"
+                    }`}>
+                      <Loader2 className={`h-6 w-6 ${
+                        files.some(f => f.status !== "completed" && f.status !== "error") 
+                          ? "animate-spin text-blue-500" 
+                          : files.some(f => f.status === "error")
+                          ? "text-red-500"
+                          : "text-green-500"
+                      }`} />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-bold">Processing Queue</CardTitle>
+                      <CardDescription className="text-sm mt-0.5">
+                        {files.filter(f => f.status === "completed").length} of {files.length} files completed
+                      </CardDescription>
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Badge variant="outline">
-                      {files.filter(f => f.status !== "completed" && f.status !== "error").length} processing
-                    </Badge>
-                    <Badge variant="outline" className="bg-success/10 text-success">
-                      {files.filter(f => f.status === "completed").length} completed
-                    </Badge>
+                  <div className="flex flex-wrap gap-2">
+                    {files.filter(f => f.status !== "completed" && f.status !== "error").length > 0 && (
+                      <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-500 font-medium rounded-lg px-3 py-1.5">
+                        <Clock className="h-3 w-3 mr-1" />
+                        {files.filter(f => f.status !== "completed" && f.status !== "error").length} processing
+                      </Badge>
+                    )}
+                    {files.filter(f => f.status === "completed").length > 0 && (
+                      <Badge variant="outline" className="border-green-500/30 bg-green-500/10 text-green-500 font-medium rounded-lg px-3 py-1.5">
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        {files.filter(f => f.status === "completed").length} completed
+                      </Badge>
+                    )}
                     {files.filter(f => f.status === "error").length > 0 && (
-                      <Badge variant="destructive">
+                      <Badge variant="destructive" className="font-medium rounded-lg px-3 py-1.5">
+                        <AlertCircle className="h-3 w-3 mr-1" />
                         {files.filter(f => f.status === "error").length} errors
                       </Badge>
                     )}
                   </div>
                 </div>
+                {/* Overall Progress Bar */}
+                <div className="mt-4">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
+                    <span>Overall Progress</span>
+                    <span className="font-semibold">
+                      {Math.round((files.filter(f => f.status === "completed").length / files.length) * 100)}%
+                    </span>
+                  </div>
+                  <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
+                    <div 
+                      className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-green-500 transition-all duration-500 ease-out"
+                      style={{ width: `${(files.filter(f => f.status === "completed").length / files.length) * 100}%` }}
+                    />
+                  </div>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 pt-6">
                 {files.map((file) => (
                   <FileProcessingCard key={file.id} file={file} onRemove={removeFile} />
                 ))}
@@ -867,21 +941,28 @@ const DocumentUploadPage = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="batch" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Batch Processing Configuration</CardTitle>
-              <CardDescription>Set default properties for batch document uploads</CardDescription>
+        <TabsContent value="batch" className="space-y-6">
+          <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <FileSpreadsheet className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <CardTitle className="text-xl font-bold">Batch Processing</CardTitle>
+                  <CardDescription className="text-sm mt-0.5">Configure default properties for bulk document uploads</CardDescription>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-2">
+            <CardContent className="space-y-6 pt-6">
+              <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="department">Default Department</Label>
+                  <Label htmlFor="department" className="text-sm font-semibold">Default Department</Label>
                   <Select>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
                       <SelectValue placeholder="Select department" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="rounded-xl">
                       <SelectItem value="operations">Operations</SelectItem>
                       <SelectItem value="finance">Finance</SelectItem>
                       <SelectItem value="hr">Human Resources</SelectItem>
@@ -891,12 +972,12 @@ const DocumentUploadPage = () => {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="priority">Default Priority</Label>
+                  <Label htmlFor="priority" className="text-sm font-semibold">Default Priority</Label>
                   <Select>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
                       <SelectValue placeholder="Select priority" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="rounded-xl">
                       <SelectItem value="high">High</SelectItem>
                       <SelectItem value="medium">Medium</SelectItem>
                       <SelectItem value="low">Low</SelectItem>
@@ -905,81 +986,106 @@ const DocumentUploadPage = () => {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tags">Default Tags (comma-separated)</Label>
+                <Label htmlFor="tags" className="text-sm font-semibold">Default Tags</Label>
                 <Input 
                   id="tags"
                   placeholder="e.g., quarterly-report, review-required, confidential"
+                  className="h-11 rounded-xl border-border/50 focus:border-primary/50 transition-colors"
                 />
+                <p className="text-xs text-muted-foreground">Separate multiple tags with commas</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description">Batch Description</Label>
+                <Label htmlFor="description" className="text-sm font-semibold">Batch Description</Label>
                 <Textarea 
                   id="description"
                   placeholder="Describe this batch of documents..."
                   rows={3}
+                  className="rounded-xl border-border/50 focus:border-primary/50 transition-colors resize-none"
                 />
               </div>
-              <Button className="w-full">
+              <Button className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 font-semibold">
+                <CheckCircle className="h-4 w-4 mr-2" />
                 Apply Batch Settings
               </Button>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="settings" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Upload & Processing Settings</CardTitle>
-              <CardDescription>Configure system-wide document processing preferences</CardDescription>
+        <TabsContent value="settings" className="space-y-6">
+          <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-primary/5 via-primary/3 to-transparent pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Settings className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <CardTitle className="text-xl font-bold">Upload & Processing Settings</CardTitle>
+                  <CardDescription className="text-sm mt-0.5">Configure system-wide document processing preferences</CardDescription>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-6 pt-6">
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Auto-processing Mode</Label>
+                    <Label className="text-sm font-semibold">Auto-processing Mode</Label>
                     <Select defaultValue="enabled">
-                      <SelectTrigger>
+                      <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="rounded-xl">
                         <SelectItem value="enabled">Fully Automatic</SelectItem>
                         <SelectItem value="manual">Manual Review Required</SelectItem>
                         <SelectItem value="conditional">Conditional (based on confidence)</SelectItem>
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-muted-foreground">Control how documents are processed after upload</p>
                   </div>
                   <div className="space-y-2">
-                    <Label>OCR Processing</Label>
+                    <Label className="text-sm font-semibold">OCR Processing</Label>
                     <Select defaultValue="auto">
-                      <SelectTrigger>
+                      <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="rounded-xl">
                         <SelectItem value="auto">All Documents</SelectItem>
                         <SelectItem value="images-only">Images & Scanned PDFs Only</SelectItem>
                         <SelectItem value="disabled">Disabled</SelectItem>
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-muted-foreground">Choose which files undergo OCR analysis</p>
                   </div>
                 </div>
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label>File Size Limit (MB)</Label>
-                    <Input type="number" defaultValue="50" />
+                    <Label className="text-sm font-semibold">File Size Limit (MB)</Label>
+                    <Input 
+                      type="number" 
+                      defaultValue="50" 
+                      className="h-11 rounded-xl border-border/50 focus:border-primary/50 transition-colors"
+                    />
+                    <p className="text-xs text-muted-foreground">Maximum allowed file size per upload</p>
                   </div>
                   <div className="space-y-2">
-                    <Label>Confidence Threshold (%)</Label>
-                    <Input type="number" defaultValue="70" min="1" max="100" />
+                    <Label className="text-sm font-semibold">Confidence Threshold (%)</Label>
+                    <Input 
+                      type="number" 
+                      defaultValue="70" 
+                      min="1" 
+                      max="100" 
+                      className="h-11 rounded-xl border-border/50 focus:border-primary/50 transition-colors"
+                    />
+                    <p className="text-xs text-muted-foreground">Minimum confidence score for auto-approval</p>
                   </div>
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Document Retention Policy</Label>
+                <Label className="text-sm font-semibold">Document Retention Policy</Label>
                 <Select defaultValue="permanent">
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="rounded-xl">
                     <SelectItem value="permanent">Permanent Storage</SelectItem>
                     <SelectItem value="5-years">5 Years</SelectItem>
                     <SelectItem value="7-years">7 Years (Compliance Default)</SelectItem>
@@ -987,8 +1093,10 @@ const DocumentUploadPage = () => {
                     <SelectItem value="custom">Custom Period</SelectItem>
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground">Set how long documents are retained in the system</p>
               </div>
-              <Button className="w-full">
+              <Button className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 font-semibold">
+                <CheckCircle className="h-4 w-4 mr-2" />
                 Save Settings
               </Button>
             </CardContent>

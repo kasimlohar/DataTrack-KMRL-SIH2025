@@ -34,10 +34,19 @@ import {
   EyeOff,
   GripVertical,
   Download,
-  Save
+  Save,
+  User,
+  CreditCard,
+  FileText,
+  Smartphone,
+  Monitor,
+  Info,
+  Sparkles,
+  ChevronRight
 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -146,252 +155,393 @@ export default function SettingsPage() {
     });
   };
 
+  // Active section state for sidebar navigation
+  const [activeSection, setActiveSection] = useState("general");
+
+  // Navigation items with enhanced metadata
+  const navigationItems = [
+    { id: "general", label: "General", icon: SettingsIcon, description: "Organization & preferences" },
+    { id: "notifications", label: "Notifications", icon: Bell, description: "Alerts & communications" },
+    { id: "security", label: "Security", icon: Shield, description: "Access & authentication" },
+    { id: "processing", label: "Processing", icon: FileText, description: "File & document settings" },
+    { id: "ai", label: "AI & ML", icon: Brain, description: "Machine learning config" },
+    { id: "backup", label: "Backup", icon: HardDrive, description: "Data recovery settings" },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">System Settings</h1>
-          <p className="text-muted-foreground">Configure system preferences and operational parameters</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExportConfig}>
-            <Copy className="h-4 w-4 mr-2" />
-            Export Config
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline">
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Reset All
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Reset All Settings</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will reset all settings to their default values. This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleResetSettings}>Reset</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+    <div className="min-h-screen pb-12">
+      {/* Premium Header */}
+      <div className="mb-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-2">
+            <h1 className="text-4xl font-bold tracking-tight">Settings</h1>
+            <p className="text-muted-foreground text-sm">
+              Manage your system preferences, security, and operational parameters
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button 
+              variant="outline" 
+              onClick={handleExportConfig}
+              className="h-11 px-6 rounded-xl border-2 hover:bg-muted/50 transition-all"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Export Config
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button 
+                  variant="outline"
+                  className="h-11 px-6 rounded-xl border-2 hover:bg-destructive/10 hover:text-destructive hover:border-destructive transition-all"
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Reset All
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="rounded-2xl">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="text-2xl font-bold">Reset All Settings</AlertDialogTitle>
+                  <AlertDialogDescription className="text-base pt-2">
+                    This will reset all settings to their default values. This action cannot be undone and may affect system behavior.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleResetSettings} className="rounded-xl bg-destructive hover:bg-destructive/90">
+                    Reset Settings
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
       </div>
 
-      <Tabs defaultValue="general" className="space-y-6">
-        <TabsList className="grid grid-cols-3 lg:grid-cols-6 w-full">
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-          <TabsTrigger value="processing">Processing</TabsTrigger>
-          <TabsTrigger value="ai">AI & ML</TabsTrigger>
-          <TabsTrigger value="backup">Backup</TabsTrigger>
-        </TabsList>
+      {/* Premium Layout with Sidebar Navigation */}
+      <div className="flex flex-col lg:flex-row gap-8">
+        {/* Sidebar Navigation */}
+        <aside className="lg:w-64 shrink-0">
+          <Card className="border-0 shadow-lg rounded-2xl overflow-hidden sticky top-6">
+            <CardContent className="p-2">
+              <nav className="space-y-1">
+                {navigationItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveSection(item.id)}
+                      className={cn(
+                        "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all duration-200",
+                        isActive 
+                          ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25" 
+                          : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-primary-foreground" : "")} />
+                      <div className="flex-1 min-w-0">
+                        <div className={cn("font-semibold text-sm", isActive ? "text-primary-foreground" : "")}>
+                          {item.label}
+                        </div>
+                        <div className={cn(
+                          "text-xs truncate",
+                          isActive ? "text-primary-foreground/80" : "text-muted-foreground"
+                        )}>
+                          {item.description}
+                        </div>
+                      </div>
+                      {isActive && <ChevronRight className="h-4 w-4 text-primary-foreground" />}
+                    </button>
+                  );
+                })}
+              </nav>
+            </CardContent>
+          </Card>
+        </aside>
 
-        <TabsContent value="general" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Organization Settings */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <SettingsIcon className="h-5 w-5" />
-                  Organization Settings
-                </CardTitle>
-                <CardDescription>
-                  Configure basic organization information
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="orgName">Organization Name</Label>
-                  <Input
-                    id="orgName"
-                    value={generalSettings.organizationName}
-                    onChange={(e) => setGeneralSettings({
-                      ...generalSettings,
-                      organizationName: e.target.value
-                    })}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="timezone">Timezone</Label>
-                  <Select 
-                    value={generalSettings.timezone}
-                    onValueChange={(value) => setGeneralSettings({
-                      ...generalSettings,
-                      timezone: value
-                    })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Asia/Kolkata">Asia/Kolkata (IST)</SelectItem>
-                      <SelectItem value="UTC">UTC</SelectItem>
-                      <SelectItem value="US/Eastern">US/Eastern</SelectItem>
-                      <SelectItem value="Europe/London">Europe/London</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="language">Language</Label>
-                  <Select 
-                    value={generalSettings.language}
-                    onValueChange={(value) => setGeneralSettings({
-                      ...generalSettings,
-                      language: value
-                    })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="English">English</SelectItem>
-                      <SelectItem value="Hindi">Hindi</SelectItem>
-                      <SelectItem value="Malayalam">Malayalam</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="dateFormat">Date Format</Label>
-                  <Select 
-                    value={generalSettings.dateFormat}
-                    onValueChange={(value) => setGeneralSettings({
-                      ...generalSettings,
-                      dateFormat: value
-                    })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
-                      <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
-                      <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button onClick={() => handleSaveSettings("General")} className="w-full">
-                  <Save className="h-4 w-4 mr-2" />
-                  Save General Settings
-                </Button>
-              </CardContent>
-            </Card>
+        {/* Main Content Area */}
+        <div className="flex-1 min-w-0">
+          <Tabs value={activeSection} onValueChange={setActiveSection} className="space-y-8">
+            <TabsList className="hidden">
+              {navigationItems.map(item => (
+                <TabsTrigger key={item.id} value={item.id}>{item.label}</TabsTrigger>
+              ))}
+            </TabsList>
 
-            {/* System Preferences */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Zap className="h-5 w-5" />
-                  System Preferences
-                </CardTitle>
-                <CardDescription>
-                  Configure system behavior and features
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Auto Save</p>
-                    <p className="text-sm text-muted-foreground">
-                      Automatically save changes
-                    </p>
-                  </div>
-                  <Switch
-                    checked={generalSettings.autoSave}
-                    onCheckedChange={(checked) => setGeneralSettings({
-                      ...generalSettings,
-                      autoSave: checked
-                    })}
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Debug Mode</p>
-                    <p className="text-sm text-muted-foreground">
-                      Enable detailed logging
-                    </p>
-                  </div>
-                  <Switch
-                    checked={generalSettings.debugMode}
-                    onCheckedChange={(checked) => setGeneralSettings({
-                      ...generalSettings,
-                      debugMode: checked
-                    })}
-                  />
-                </div>
-                <div className="pt-4">
-                  <Button variant="outline" onClick={handleTestConnection} className="w-full">
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    Test System Connection
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="notifications" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bell className="h-5 w-5" />
-                Notification Settings
-              </CardTitle>
-              <CardDescription>
-                Configure how the system sends notifications
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Global Settings */}
-              <div className="space-y-4">
-                <h4 className="font-medium">Global Notification Settings</h4>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Email Notifications</p>
-                    <p className="text-sm text-muted-foreground">Enable email notifications</p>
-                  </div>
-                  <Switch
-                    checked={notificationSettings.emailNotifications}
-                    onCheckedChange={(checked) => setNotificationSettings({
-                      ...notificationSettings,
-                      emailNotifications: checked
-                    })}
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">SMS Notifications</p>
-                    <p className="text-sm text-muted-foreground">Enable SMS notifications</p>
-                  </div>
-                  <Switch
-                    checked={notificationSettings.smsNotifications}
-                    onCheckedChange={(checked) => setNotificationSettings({
-                      ...notificationSettings,
-                      smsNotifications: checked
-                    })}
-                  />
-                </div>
+            <TabsContent value="general" className="space-y-6 mt-0">
+              {/* Section Header */}
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold mb-1">General Settings</h2>
+                <p className="text-muted-foreground text-sm">Configure organization details and system preferences</p>
               </div>
 
-              {/* Specific Notification Types */}
-              <div className="space-y-4">
-                <h4 className="font-medium">Notification Types</h4>
-                <div className="grid gap-4">
+              {/* Organization Settings */}
+              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+                <CardHeader className="pb-4 bg-gradient-to-r from-blue-500/5 via-blue-500/3 to-transparent">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                      <Globe className="h-6 w-6 text-blue-500" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-bold">Organization</CardTitle>
+                      <CardDescription className="text-sm mt-0.5">Basic organization information and localization</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6 pt-6">
+                  <div className="grid gap-6 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="orgName" className="text-sm font-semibold flex items-center gap-2">
+                        Organization Name
+                        <Badge variant="secondary" className="text-xs border-0 rounded-md">Required</Badge>
+                      </Label>
+                      <Input
+                        id="orgName"
+                        value={generalSettings.organizationName}
+                        onChange={(e) => setGeneralSettings({
+                          ...generalSettings,
+                          organizationName: e.target.value
+                        })}
+                        className="h-11 rounded-xl border-border/50 focus:border-primary/50 transition-colors"
+                        placeholder="Enter organization name"
+                      />
+                      <p className="text-xs text-muted-foreground">This name appears across the system</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="timezone" className="text-sm font-semibold">Timezone</Label>
+                      <Select 
+                        value={generalSettings.timezone}
+                        onValueChange={(value) => setGeneralSettings({
+                          ...generalSettings,
+                          timezone: value
+                        })}
+                      >
+                        <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="Asia/Kolkata">🇮🇳 Asia/Kolkata (IST)</SelectItem>
+                          <SelectItem value="UTC">🌍 UTC</SelectItem>
+                          <SelectItem value="US/Eastern">🇺🇸 US/Eastern (EST)</SelectItem>
+                          <SelectItem value="Europe/London">🇬🇧 Europe/London (GMT)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">Used for timestamps and scheduling</p>
+                    </div>
+                  </div>
+                  <div className="grid gap-6 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="language" className="text-sm font-semibold">Language</Label>
+                      <Select 
+                        value={generalSettings.language}
+                        onValueChange={(value) => setGeneralSettings({
+                          ...generalSettings,
+                          language: value
+                        })}
+                      >
+                        <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="English">English</SelectItem>
+                          <SelectItem value="Hindi">हिन्दी (Hindi)</SelectItem>
+                          <SelectItem value="Malayalam">മലയാളം (Malayalam)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">Interface display language</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="dateFormat" className="text-sm font-semibold">Date Format</Label>
+                      <Select 
+                        value={generalSettings.dateFormat}
+                        onValueChange={(value) => setGeneralSettings({
+                          ...generalSettings,
+                          dateFormat: value
+                        })}
+                      >
+                        <SelectTrigger className="h-11 rounded-xl border-border/50 hover:border-primary/50 transition-colors">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="rounded-xl">
+                          <SelectItem value="DD/MM/YYYY">DD/MM/YYYY (19/11/2025)</SelectItem>
+                          <SelectItem value="MM/DD/YYYY">MM/DD/YYYY (11/19/2025)</SelectItem>
+                          <SelectItem value="YYYY-MM-DD">YYYY-MM-DD (2025-11-19)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">How dates are displayed</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* System Preferences */}
+              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+                <CardHeader className="pb-4 bg-gradient-to-r from-purple-500/5 via-purple-500/3 to-transparent">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center">
+                      <Zap className="h-6 w-6 text-purple-500" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-bold">System Behavior</CardTitle>
+                      <CardDescription className="text-sm mt-0.5">Control how the system operates and responds</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-5 pt-6">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-background flex items-center justify-center">
+                        <Save className="h-5 w-5 text-purple-500" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">Auto Save</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Automatically save changes without manual confirmation
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={generalSettings.autoSave}
+                      onCheckedChange={(checked) => setGeneralSettings({
+                        ...generalSettings,
+                        autoSave: checked
+                      })}
+                      className="data-[state=checked]:bg-purple-500"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-background flex items-center justify-center">
+                        <AlertTriangle className="h-5 w-5 text-amber-500" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">Debug Mode</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Enable detailed system logging for troubleshooting
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={generalSettings.debugMode}
+                      onCheckedChange={(checked) => setGeneralSettings({
+                        ...generalSettings,
+                        debugMode: checked
+                      })}
+                      className="data-[state=checked]:bg-amber-500"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Save Button */}
+              <div className="flex items-center justify-between p-6 rounded-2xl bg-gradient-to-r from-primary/5 to-transparent border border-primary/10">
+                <div className="flex items-center gap-3">
+                  <Info className="h-5 w-5 text-primary" />
+                  <div>
+                    <p className="font-semibold text-sm">Save your changes</p>
+                    <p className="text-xs text-muted-foreground">Changes will take effect immediately</p>
+                  </div>
+                </div>
+                <Button 
+                  onClick={() => handleSaveSettings("General")}
+                  className="h-11 px-8 rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 font-semibold"
+                >
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Changes
+                </Button>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="notifications" className="space-y-6 mt-0">
+              {/* Section Header */}
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold mb-1">Notifications</h2>
+                <p className="text-muted-foreground text-sm">Manage how you receive alerts and updates</p>
+              </div>
+
+              {/* Global Notification Controls */}
+              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+                <CardHeader className="pb-4 bg-gradient-to-r from-amber-500/5 via-amber-500/3 to-transparent">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center">
+                      <Bell className="h-6 w-6 text-amber-500" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-bold">Notification Channels</CardTitle>
+                      <CardDescription className="text-sm mt-0.5">Choose how you want to receive notifications</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-5 pt-6">
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-background flex items-center justify-center">
+                        <Mail className="h-5 w-5 text-amber-500" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">Email Notifications</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Receive notifications via email
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={notificationSettings.emailNotifications}
+                      onCheckedChange={(checked) => setNotificationSettings({
+                        ...notificationSettings,
+                        emailNotifications: checked
+                      })}
+                      className="data-[state=checked]:bg-amber-500"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-background flex items-center justify-center">
+                        <Smartphone className="h-5 w-5 text-green-500" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">SMS Notifications</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Receive notifications via text message
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={notificationSettings.smsNotifications}
+                      onCheckedChange={(checked) => setNotificationSettings({
+                        ...notificationSettings,
+                        smsNotifications: checked
+                      })}
+                      className="data-[state=checked]:bg-green-500"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Notification Types */}
+              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+                <CardHeader className="pb-4 bg-gradient-to-r from-blue-500/5 via-blue-500/3 to-transparent">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                      <MessageSquare className="h-6 w-6 text-blue-500" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-bold">Notification Preferences</CardTitle>
+                      <CardDescription className="text-sm mt-0.5">Configure alerts for specific events</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4 pt-6">
                   {Object.entries(notificationSettings).filter(([key]) => 
                     typeof notificationSettings[key as keyof typeof notificationSettings] === 'object' &&
                     notificationSettings[key as keyof typeof notificationSettings] !== null
                   ).map(([key, setting]) => (
-                    <div key={key} className="p-4 border rounded-lg">
-                      <h5 className="font-medium capitalize mb-3">
+                    <div key={key} className="p-5 rounded-xl bg-muted/30 hover:bg-muted/40 transition-colors border border-border/50">
+                      <h5 className="font-semibold mb-4 capitalize text-sm">
                         {key.replace(/([A-Z])/g, ' $1').trim()}
                       </h5>
-                      <div className="grid grid-cols-3 gap-4">
-                        <div className="flex items-center space-x-2">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="flex items-center space-x-3">
                           <Checkbox
                             id={`${key}-email`}
                             checked={(setting as any).email}
@@ -401,10 +551,14 @@ export default function SettingsPage() {
                                 [key]: { ...(setting as any), email: checked }
                               });
                             }}
+                            className="rounded-md data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
                           />
-                          <Label htmlFor={`${key}-email`} className="text-sm">Email</Label>
+                          <Label htmlFor={`${key}-email`} className="text-sm font-medium cursor-pointer">
+                            <Mail className="h-3.5 w-3.5 inline mr-1.5" />
+                            Email
+                          </Label>
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-3">
                           <Checkbox
                             id={`${key}-sms`}
                             checked={(setting as any).sms}
@@ -414,58 +568,88 @@ export default function SettingsPage() {
                                 [key]: { ...(setting as any), sms: checked }
                               });
                             }}
+                            className="rounded-md data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500"
                           />
-                          <Label htmlFor={`${key}-sms`} className="text-sm">SMS</Label>
+                          <Label htmlFor={`${key}-sms`} className="text-sm font-medium cursor-pointer">
+                            <Smartphone className="h-3.5 w-3.5 inline mr-1.5" />
+                            SMS
+                          </Label>
                         </div>
-                        <Select 
-                          value={(setting as any).frequency}
-                          onValueChange={(value) => {
-                            setNotificationSettings({
-                              ...notificationSettings,
-                              [key]: { ...(setting as any), frequency: value }
-                            });
-                          }}
-                        >
-                          <SelectTrigger className="h-8">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="immediate">Immediate</SelectItem>
-                            <SelectItem value="hourly">Hourly</SelectItem>
-                            <SelectItem value="daily">Daily</SelectItem>
-                            <SelectItem value="weekly">Weekly</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-muted-foreground">Frequency</Label>
+                          <Select 
+                            value={(setting as any).frequency}
+                            onValueChange={(value) => {
+                              setNotificationSettings({
+                                ...notificationSettings,
+                                [key]: { ...(setting as any), frequency: value }
+                              });
+                            }}
+                          >
+                            <SelectTrigger className="h-9 rounded-lg border-border/50">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                              <SelectItem value="immediate">⚡ Immediate</SelectItem>
+                              <SelectItem value="hourly">🕐 Hourly</SelectItem>
+                              <SelectItem value="daily">📅 Daily</SelectItem>
+                              <SelectItem value="weekly">📊 Weekly</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
-              <Button onClick={() => handleSaveSettings("Notification")} className="w-full">
-                <Save className="h-4 w-4 mr-2" />
-                Save Notification Settings
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
+                </CardContent>
+              </Card>
 
-        <TabsContent value="security" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Authentication */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="h-5 w-5" />
-                  Authentication & Access
-                </CardTitle>
-                <CardDescription>
-                  Configure security and access controls
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label>Minimum Password Length</Label>
-                  <div className="mt-2">
+              {/* Save Button */}
+              <div className="flex items-center justify-between p-6 rounded-2xl bg-gradient-to-r from-amber-500/5 to-transparent border border-amber-500/10">
+                <div className="flex items-center gap-3">
+                  <Info className="h-5 w-5 text-amber-500" />
+                  <div>
+                    <p className="font-semibold text-sm">Update notification preferences</p>
+                    <p className="text-xs text-muted-foreground">Changes apply to all future notifications</p>
+                  </div>
+                </div>
+                <Button 
+                  onClick={() => handleSaveSettings("Notification")}
+                  className="h-11 px-8 rounded-xl bg-amber-500 hover:bg-amber-600 shadow-lg shadow-amber-500/25 font-semibold"
+                >
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Changes
+                </Button>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="security" className="space-y-6 mt-0">
+              {/* Section Header */}
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold mb-1">Security</h2>
+                <p className="text-muted-foreground text-sm">Manage authentication, access control, and data protection</p>
+              </div>
+
+              {/* Authentication Settings */}
+              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+                <CardHeader className="pb-4 bg-gradient-to-r from-red-500/5 via-red-500/3 to-transparent">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center">
+                      <Shield className="h-6 w-6 text-red-500" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-bold">Authentication & Access</CardTitle>
+                      <CardDescription className="text-sm mt-0.5">Configure password and login security policies</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6 pt-6">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-semibold">Minimum Password Length</Label>
+                      <Badge variant="secondary" className="border-0 rounded-lg font-semibold">
+                        {securitySettings.passwordMinLength[0]} characters
+                      </Badge>
+                    </div>
                     <Slider
                       value={securitySettings.passwordMinLength}
                       onValueChange={(value) => setSecuritySettings({
@@ -477,29 +661,41 @@ export default function SettingsPage() {
                       step={1}
                       className="w-full"
                     />
-                    <div className="flex justify-between text-sm text-muted-foreground mt-1">
-                      <span>6 chars</span>
-                      <span>{securitySettings.passwordMinLength[0]} characters</span>
-                      <span>20 chars</span>
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>Minimum (6 chars)</span>
+                      <span>Maximum (20 chars)</span>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Two-Factor Authentication</p>
-                    <p className="text-sm text-muted-foreground">Require 2FA for all users</p>
+
+                  <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-background flex items-center justify-center">
+                        <Key className="h-5 w-5 text-red-500" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm">Two-Factor Authentication</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Require 2FA for all user accounts
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={securitySettings.requireTwoFactor}
+                      onCheckedChange={(checked) => setSecuritySettings({
+                        ...securitySettings,
+                        requireTwoFactor: checked
+                      })}
+                      className="data-[state=checked]:bg-red-500"
+                    />
                   </div>
-                  <Switch
-                    checked={securitySettings.requireTwoFactor}
-                    onCheckedChange={(checked) => setSecuritySettings({
-                      ...securitySettings,
-                      requireTwoFactor: checked
-                    })}
-                  />
-                </div>
-                <div>
-                  <Label>Session Timeout (minutes)</Label>
-                  <div className="mt-2">
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-semibold">Session Timeout</Label>
+                      <Badge variant="secondary" className="border-0 rounded-lg font-semibold">
+                        {securitySettings.sessionTimeout[0]} minutes
+                      </Badge>
+                    </div>
                     <Slider
                       value={securitySettings.sessionTimeout}
                       onValueChange={(value) => setSecuritySettings({
@@ -511,16 +707,19 @@ export default function SettingsPage() {
                       step={15}
                       className="w-full"
                     />
-                    <div className="flex justify-between text-sm text-muted-foreground mt-1">
+                    <div className="flex justify-between text-xs text-muted-foreground">
                       <span>15 min</span>
-                      <span>{securitySettings.sessionTimeout[0]} minutes</span>
                       <span>8 hours</span>
                     </div>
                   </div>
-                </div>
-                <div>
-                  <Label>Max Login Attempts</Label>
-                  <div className="mt-2">
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-semibold">Max Login Attempts</Label>
+                      <Badge variant="secondary" className="border-0 rounded-lg font-semibold">
+                        {securitySettings.maxLoginAttempts[0]} attempts
+                      </Badge>
+                    </div>
                     <Slider
                       value={securitySettings.maxLoginAttempts}
                       onValueChange={(value) => setSecuritySettings({
@@ -532,27 +731,27 @@ export default function SettingsPage() {
                       step={1}
                       className="w-full"
                     />
-                    <div className="flex justify-between text-sm text-muted-foreground mt-1">
+                    <div className="flex justify-between text-xs text-muted-foreground">
                       <span>2 attempts</span>
-                      <span>{securitySettings.maxLoginAttempts[0]} attempts</span>
                       <span>10 attempts</span>
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
 
-            {/* Data Security */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Key className="h-5 w-5" />
-                  Data Security
-                </CardTitle>
-                <CardDescription>
-                  Configure data protection and monitoring
-                </CardDescription>
-              </CardHeader>
+              {/* Data Security & Encryption */}
+              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
+                <CardHeader className="pb-4 bg-gradient-to-r from-green-500/5 via-green-500/3 to-transparent">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center">
+                      <Database className="h-6 w-6 text-green-500" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-bold">Data Protection</CardTitle>
+                      <CardDescription className="text-sm mt-0.5">Configure encryption and audit logging</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
@@ -609,12 +808,25 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
-          </div>
-          <Button onClick={() => handleSaveSettings("Security")} className="w-full">
-            <Save className="h-4 w-4 mr-2" />
-            Save Security Settings
-          </Button>
-        </TabsContent>
+
+              {/* Save Button */}
+              <div className="flex items-center justify-between p-6 rounded-2xl bg-gradient-to-r from-red-500/5 to-transparent border border-red-500/10">
+                <div className="flex items-center gap-3">
+                  <Info className="h-5 w-5 text-red-500" />
+                  <div>
+                    <p className="font-semibold text-sm">Save security changes</p>
+                    <p className="text-xs text-muted-foreground">Changes will take effect after save</p>
+                  </div>
+                </div>
+                <Button 
+                  onClick={() => handleSaveSettings("Security")}
+                  className="h-11 px-8 rounded-xl bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/25 font-semibold"
+                >
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Changes
+                </Button>
+              </div>
+            </TabsContent>
 
         <TabsContent value="processing" className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
@@ -934,6 +1146,7 @@ export default function SettingsPage() {
               </div>
 
               {backupSettings.autoBackupEnabled && (
+                <>
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="backupFreq">Backup Frequency</Label>
@@ -1006,6 +1219,7 @@ export default function SettingsPage() {
                     />
                   </div>
                 </div>
+                </>
               )}
 
               <div className="flex gap-2 pt-4">
@@ -1026,7 +1240,9 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </TabsContent>
-      </Tabs>
+          </Tabs>
+        </div>
+      </div>
     </div>
   );
 }

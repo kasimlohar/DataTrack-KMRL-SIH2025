@@ -299,38 +299,47 @@ export default function UserManagementPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-6 pb-8">
+      {/* Premium Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">User Management</h1>
-          <p className="text-muted-foreground">Manage user accounts, roles, and permissions</p>
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            User Management
+          </h1>
+          <p className="text-muted-foreground text-lg">Manage user accounts, roles, and permissions</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleBulkExport} disabled={selectedUsers.length === 0}>
+        <div className="flex gap-3">
+          <Button 
+            variant="outline" 
+            size="lg"
+            onClick={handleBulkExport} 
+            disabled={selectedUsers.length === 0}
+            className="shadow-sm hover:shadow-md transition-shadow"
+          >
             <Download className="h-4 w-4 mr-2" />
             Export ({selectedUsers.length})
           </Button>
-          <Button onClick={() => setIsAddUserOpen(true)}>
+          <Button onClick={() => setIsAddUserOpen(true)} size="lg" className="shadow-lg hover:shadow-xl transition-all">
             <Plus className="h-4 w-4 mr-2" />
             Add User
           </Button>
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Premium Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {departmentStats.map((dept) => (
-          <Card key={dept.name}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+          <Card key={dept.name} className="shadow-md border-border/50 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300 group">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold text-muted-foreground flex items-center justify-between">
                 {dept.name}
+                <Users className="h-4 w-4 text-primary opacity-50 group-hover:opacity-100 transition-opacity" />
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{dept.active}</div>
-              <p className="text-xs text-muted-foreground">
-                of {dept.count} total
+              <div className="text-3xl font-bold text-foreground mb-1">{dept.active}</div>
+              <p className="text-xs text-muted-foreground font-medium">
+                of <span className="font-bold">{dept.count}</span> total
               </p>
             </CardContent>
           </Card>
@@ -338,22 +347,25 @@ export default function UserManagementPage() {
       </div>
 
       <Tabs defaultValue="users" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="roles">Roles & Permissions</TabsTrigger>
-          <TabsTrigger value="audit">Audit Log</TabsTrigger>
+        <TabsList className="h-12 p-1 bg-muted/30 shadow-sm">
+          <TabsTrigger value="users" className="data-[state=active]:shadow-md">Users</TabsTrigger>
+          <TabsTrigger value="roles" className="data-[state=active]:shadow-md">Roles & Permissions</TabsTrigger>
+          <TabsTrigger value="audit" className="data-[state=active]:shadow-md">Audit Log</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="users" className="space-y-6">
-          {/* Filters */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Filters</CardTitle>
+        <TabsContent value="users" className="space-y-6 mt-8">
+          {/* Premium Filters */}
+          <Card className="shadow-lg border-border/50">
+            <CardHeader className="pb-5">
+              <CardTitle className="text-xl font-bold flex items-center gap-2">
+                <Filter className="h-5 w-5 text-primary" />
+                Filters
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
                 <div>
-                  <Label htmlFor="search">Search</Label>
+                  <Label htmlFor="search" className="font-semibold text-sm mb-2 block">Search</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -361,14 +373,14 @@ export default function UserManagementPage() {
                       placeholder="Search users..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
+                      className="pl-10 h-11 shadow-sm hover:shadow-md transition-shadow"
                     />
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="role-filter">Role</Label>
+                  <Label htmlFor="role-filter" className="font-semibold text-sm mb-2 block">Role</Label>
                   <Select value={roleFilter} onValueChange={setRoleFilter}>
-                    <SelectTrigger id="role-filter">
+                    <SelectTrigger id="role-filter" className="h-11 shadow-sm hover:shadow-md transition-shadow">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -380,9 +392,9 @@ export default function UserManagementPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="dept-filter">Department</Label>
+                  <Label htmlFor="dept-filter" className="font-semibold text-sm mb-2 block">Department</Label>
                   <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-                    <SelectTrigger id="dept-filter">
+                    <SelectTrigger id="dept-filter" className="h-11 shadow-sm hover:shadow-md transition-shadow">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -394,9 +406,9 @@ export default function UserManagementPage() {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="status-filter">Status</Label>
+                  <Label htmlFor="status-filter" className="font-semibold text-sm mb-2 block">Status</Label>
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger id="status-filter">
+                    <SelectTrigger id="status-filter" className="h-11 shadow-sm hover:shadow-md transition-shadow">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -410,20 +422,23 @@ export default function UserManagementPage() {
             </CardContent>
           </Card>
 
-          {/* Users Table */}
-          <Card>
-            <CardHeader>
+          {/* Premium Users Table */}
+          <Card className="shadow-lg border-border/50">
+            <CardHeader className="pb-5">
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  Users ({filteredUsers.length})
+                <CardTitle className="flex items-center gap-2.5 text-xl font-bold">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Users className="h-5 w-5 text-primary" />
+                  </div>
+                  Users <Badge className="ml-2 font-bold shadow-sm">{filteredUsers.length}</Badge>
                 </CardTitle>
                 <div className="flex gap-2">
                   <Button 
-                    variant="outline" 
-                    size="sm"
+                    variant="outline"
+                    size="lg"
                     onClick={handleSendInvitations}
                     disabled={selectedUsers.length === 0}
+                    className="shadow-sm hover:shadow-md transition-shadow"
                   >
                     <Mail className="h-4 w-4 mr-2" />
                     Send Invites ({selectedUsers.length})
@@ -432,196 +447,246 @@ export default function UserManagementPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Checkbox
-                        checked={selectedUsers.length === filteredUsers.length && filteredUsers.length > 0}
-                        onCheckedChange={handleSelectAll}
-                      />
-                    </TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Last Login</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredUsers.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell>
+              <div className="rounded-lg border border-border/50 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/30 hover:bg-muted/50">
+                      <TableHead className="w-12">
                         <Checkbox
-                          checked={selectedUsers.includes(user.id)}
-                          onCheckedChange={() => handleSelectUser(user.id)}
+                          checked={selectedUsers.length === filteredUsers.length && filteredUsers.length > 0}
+                          onCheckedChange={handleSelectAll}
+                          className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                         />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8">
-                            <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <div className="font-medium">{user.name}</div>
-                            <div className="text-sm text-muted-foreground">{user.email}</div>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}>
-                          {user.role}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{user.department}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={user.status === "Active"}
-                            onCheckedChange={() => toggleUserStatus(user.id)}
+                      </TableHead>
+                      <TableHead className="font-bold">User</TableHead>
+                      <TableHead className="font-bold">Role</TableHead>
+                      <TableHead className="font-bold">Department</TableHead>
+                      <TableHead className="font-bold">Status</TableHead>
+                      <TableHead className="font-bold">Last Login</TableHead>
+                      <TableHead className="text-right font-bold">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredUsers.map((user) => (
+                      <TableRow key={user.id} className="hover:bg-muted/20 transition-colors">
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedUsers.includes(user.id)}
+                            onCheckedChange={() => handleSelectUser(user.id)}
+                            className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                           />
-                          <Badge variant={user.status === 'Active' ? 'default' : 'secondary'}>
-                            {user.status}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {user.lastLogin}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center gap-2 justify-end">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setEditingUser(user)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-10 w-10 shadow-sm ring-2 ring-background">
+                              <AvatarImage src={user.avatar} alt={user.name} />
+                              <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                                {user.name.split(' ').map(n => n[0]).join('')}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <div className="font-semibold text-sm">{user.name}</div>
+                              <div className="text-xs text-muted-foreground">{user.email}</div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant={user.role === 'Admin' ? 'default' : 'secondary'}
+                            className="shadow-sm font-semibold"
                           >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="outline" size="sm">
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete User</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Are you sure you want to delete {user.name}? This action cannot be undone.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction>Delete</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                            {user.role}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-medium">{user.department}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Switch
+                              checked={user.status === "Active"}
+                              onCheckedChange={() => toggleUserStatus(user.id)}
+                              className="data-[state=checked]:bg-primary"
+                            />
+                            <Badge 
+                              variant={user.status === 'Active' ? 'default' : 'secondary'}
+                              className="shadow-sm font-semibold"
+                            >
+                              {user.status}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground font-medium">
+                          {user.lastLogin}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center gap-2 justify-end">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEditingUser(user)}
+                              className="shadow-sm hover:shadow-md hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-all"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="outline" size="sm" className="shadow-sm hover:shadow-md hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-all">
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent className="shadow-xl">
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle className="text-xl">Delete User</AlertDialogTitle>
+                                  <AlertDialogDescription className="text-base">
+                                    Are you sure you want to delete <span className="font-semibold">{user.name}</span>? This action cannot be undone.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel className="shadow-sm">Cancel</AlertDialogCancel>
+                                  <AlertDialogAction className="bg-destructive hover:bg-destructive/90 shadow-md">Delete</AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="roles" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
-                Permission Matrix
-              </CardTitle>
-              <CardDescription>
-                Document access permissions by role
-              </CardDescription>
+        <TabsContent value="roles" className="space-y-6 mt-8">
+          <Card className="shadow-lg border-border/50">
+            <CardHeader className="pb-5">
+              <div>
+                <CardTitle className="flex items-center gap-2.5 text-xl font-bold">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <Shield className="h-5 w-5 text-primary" />
+                  </div>
+                  Permission Matrix
+                </CardTitle>
+                <CardDescription className="text-base mt-2">
+                  Document access permissions by role
+                </CardDescription>
+              </div>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Document Type</TableHead>
-                    <TableHead>Admin</TableHead>
-                    <TableHead>Manager</TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead>Viewer</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {permissionMatrix.map((permission) => (
-                    <TableRow key={permission.category}>
-                      <TableCell className="font-medium">{permission.category}</TableCell>
-                      <TableCell>
-                        {permission.admin ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {permission.manager ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {permission.user ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {permission.viewer ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
-                        ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
-                        )}
-                      </TableCell>
+              <div className="rounded-lg border border-border/50 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/30 hover:bg-muted/50">
+                      <TableHead className="font-bold">Document Type</TableHead>
+                      <TableHead className="font-bold">Admin</TableHead>
+                      <TableHead className="font-bold">Manager</TableHead>
+                      <TableHead className="font-bold">User</TableHead>
+                      <TableHead className="font-bold">Viewer</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {permissionMatrix.map((permission) => (
+                      <TableRow key={permission.category} className="hover:bg-muted/20 transition-colors">
+                        <TableCell className="font-semibold">{permission.category}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center">
+                            {permission.admin ? (
+                              <div className="p-1.5 rounded-lg bg-success/10">
+                                <UserCheck className="h-5 w-5 text-success" />
+                              </div>
+                            ) : (
+                              <div className="p-1.5 rounded-lg bg-destructive/10">
+                                <UserX className="h-5 w-5 text-destructive" />
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center">
+                            {permission.manager ? (
+                              <div className="p-1.5 rounded-lg bg-success/10">
+                                <UserCheck className="h-5 w-5 text-success" />
+                              </div>
+                            ) : (
+                              <div className="p-1.5 rounded-lg bg-destructive/10">
+                                <UserX className="h-5 w-5 text-destructive" />
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center">
+                            {permission.user ? (
+                              <div className="p-1.5 rounded-lg bg-success/10">
+                                <UserCheck className="h-5 w-5 text-success" />
+                              </div>
+                            ) : (
+                              <div className="p-1.5 rounded-lg bg-destructive/10">
+                                <UserX className="h-5 w-5 text-destructive" />
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center">
+                            {permission.viewer ? (
+                              <div className="p-1.5 rounded-lg bg-success/10">
+                                <UserCheck className="h-5 w-5 text-success" />
+                              </div>
+                            ) : (
+                              <div className="p-1.5 rounded-lg bg-destructive/10">
+                                <UserX className="h-5 w-5 text-destructive" />
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="audit" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <History className="h-5 w-5" />
-                Audit Log
-              </CardTitle>
-              <CardDescription>
-                User actions and system changes
-              </CardDescription>
+        <TabsContent value="audit" className="space-y-6 mt-8">
+          <Card className="shadow-lg border-border/50">
+            <CardHeader className="pb-5">
+              <div>
+                <CardTitle className="flex items-center gap-2.5 text-xl font-bold">
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <History className="h-5 w-5 text-primary" />
+                  </div>
+                  Audit Log
+                </CardTitle>
+                <CardDescription className="text-base mt-2">
+                  User actions and system changes
+                </CardDescription>
+              </div>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>User</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Target</TableHead>
-                    <TableHead>Timestamp</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {auditLogs.map((log) => (
-                    <TableRow key={log.id}>
-                      <TableCell className="font-medium">{log.user}</TableCell>
-                      <TableCell>{log.action}</TableCell>
-                      <TableCell>{log.target}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{log.timestamp}</TableCell>
+              <div className="rounded-lg border border-border/50 overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/30 hover:bg-muted/50">
+                      <TableHead className="font-bold">User</TableHead>
+                      <TableHead className="font-bold">Action</TableHead>
+                      <TableHead className="font-bold">Target</TableHead>
+                      <TableHead className="font-bold">Timestamp</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {auditLogs.map((log) => (
+                      <TableRow key={log.id} className="hover:bg-muted/20 transition-colors">
+                        <TableCell className="font-semibold">{log.user}</TableCell>
+                        <TableCell className="font-medium">{log.action}</TableCell>
+                        <TableCell className="font-medium">{log.target}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground font-medium">{log.timestamp}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

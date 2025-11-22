@@ -19,7 +19,7 @@ import {
   Filter,
   Download
 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
 
 const ComplianceDashboardPage = () => {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
@@ -128,118 +128,175 @@ const ComplianceDashboardPage = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-6 pb-8">
+      {/* Premium Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Compliance Dashboard</h1>
-          <p className="text-muted-foreground">Monitor regulatory compliance and risk management</p>
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Compliance Dashboard
+          </h1>
+          <p className="text-muted-foreground text-lg">Monitor regulatory compliance and risk management</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline">
+        <div className="flex gap-3">
+          <Button variant="outline" size="lg" className="shadow-sm hover:shadow-md transition-shadow">
             <Filter className="h-4 w-4 mr-2" />
             Filter
           </Button>
-          <Button>
+          <Button size="lg" className="shadow-lg hover:shadow-xl transition-all">
             <Download className="h-4 w-4 mr-2" />
             Export Report
           </Button>
         </div>
       </div>
 
-      {/* Metrics Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {/* Premium Metrics Cards */}
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
         {complianceMetrics.map((metric) => {
           const Icon = metric.icon;
           const TrendIcon = metric.trend === "up" ? TrendingUp : TrendingDown;
           return (
-            <Card key={metric.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{metric.title}</CardTitle>
-                <Icon className={`h-4 w-4 ${metric.color}`} />
+            <Card key={metric.title} className="relative overflow-hidden shadow-lg border-border/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 relative z-10">
+                <CardTitle className="text-sm font-semibold text-muted-foreground">{metric.title}</CardTitle>
+                <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 shadow-sm group-hover:shadow-md transition-shadow">
+                  <Icon className={`h-5 w-5 ${metric.color}`} />
+                </div>
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{metric.value}</div>
-                <p className={`text-xs flex items-center gap-1 ${
+              <CardContent className="relative z-10">
+                <div className="text-3xl font-bold text-foreground mb-2">{metric.value}</div>
+                <div className={`text-sm flex items-center gap-1.5 font-medium ${
                   metric.trend === "up" ? "text-green-600" : "text-red-600"
                 }`}>
-                  <TrendIcon className="h-3 w-3" />
+                  <TrendIcon className="h-4 w-4" />
                   {metric.change} from last month
-                </p>
+                </div>
               </CardContent>
             </Card>
           );
         })}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-8 lg:grid-cols-3">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Compliance Trends */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Compliance Trends</CardTitle>
-              <CardDescription>Monthly compliance performance overview</CardDescription>
+          {/* Premium Compliance Trends */}
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+            <CardHeader className="pb-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <CardTitle className="text-xl font-bold">Compliance Trends</CardTitle>
+                  <CardDescription className="text-base mt-1">Monthly compliance performance overview</CardDescription>
+                </div>
+                <Badge className="bg-success/10 text-success border-success/30 shadow-sm">
+                  ↑ Trending Up
+                </Badge>
+              </div>
             </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
+            <CardContent className="pt-2">
+              <ResponsiveContainer width="100%" height={320}>
                 <LineChart data={complianceData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
+                  <defs>
+                    <linearGradient id="complianceGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
+                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                  <XAxis 
+                    dataKey="month" 
+                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tickLine={false}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                  />
+                  <YAxis 
+                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tickLine={false}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                  />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--background))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                    }}
+                  />
                   <Line 
                     type="monotone" 
                     dataKey="compliant" 
                     stroke="hsl(var(--primary))" 
-                    strokeWidth={2}
+                    strokeWidth={3}
                     name="Compliant %"
+                    dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2, r: 5 }}
+                    activeDot={{ r: 7, strokeWidth: 0 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
 
-          {/* Department Performance */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Department Compliance</CardTitle>
-              <CardDescription>Compliance rates by department</CardDescription>
+          {/* Premium Department Performance */}
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-xl font-bold">Department Compliance</CardTitle>
+              <CardDescription className="text-base mt-1">Compliance rates by department</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {departmentCompliance.map((dept) => (
-                  <div key={dept.department} className="space-y-2">
+                  <div key={dept.department} className="space-y-3 p-4 rounded-xl bg-gradient-to-r from-muted/30 to-transparent hover:from-muted/50 transition-all">
                     <div className="flex justify-between items-center">
-                      <span className="text-sm font-medium">{dept.department}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {dept.compliance}% ({dept.total} documents)
-                      </span>
+                      <span className="text-sm font-bold text-foreground">{dept.department}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-semibold text-muted-foreground">
+                          ({dept.total} docs)
+                        </span>
+                        <Badge className={`${
+                          dept.compliance >= 95 ? 'bg-success/10 text-success border-success/30' :
+                          dept.compliance >= 90 ? 'bg-primary/10 text-primary border-primary/30' :
+                          'bg-warning/10 text-warning border-warning/30'
+                        } font-bold shadow-sm`}>
+                          {dept.compliance}%
+                        </Badge>
+                      </div>
                     </div>
-                    <Progress value={dept.compliance} className="h-2" />
+                    <Progress value={dept.compliance} className="h-3 shadow-inner" />
                   </div>
                 ))}
               </div>
             </CardContent>
           </Card>
 
-          {/* Recent Alerts */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Alerts</CardTitle>
-              <CardDescription>Latest compliance notifications and warnings</CardDescription>
+          {/* Premium Recent Alerts */}
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg font-bold">Recent Alerts</CardTitle>
+              <CardDescription className="text-sm mt-0.5">Latest compliance notifications</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-2.5">
                 {recentAlerts.map((alert) => {
                   const AlertIcon = getAlertIcon(alert.type);
                   return (
-                    <div key={alert.id} className="flex items-start gap-3 p-4 rounded-lg border">
-                      <AlertIcon className={`h-5 w-5 mt-0.5 ${getAlertColor(alert.type)}`} />
-                      <div className="flex-1">
-                        <p className="font-medium">{alert.message}</p>
-                        <div className="flex items-center justify-between mt-2">
-                          <p className="text-xs text-muted-foreground">{alert.timestamp}</p>
-                          <Badge variant="outline">{alert.action}</Badge>
+                    <div key={alert.id} className={`flex items-start gap-3 p-3 rounded-lg border shadow-sm hover:shadow-md transition-all ${
+                      alert.type === 'critical' ? 'border-red-200 bg-red-50/50 dark:bg-red-950/20 dark:border-red-900/30' :
+                      alert.type === 'warning' ? 'border-yellow-200 bg-yellow-50/50 dark:bg-yellow-950/20 dark:border-yellow-900/30' :
+                      'border-blue-200 bg-blue-50/50 dark:bg-blue-950/20 dark:border-blue-900/30'
+                    }`}>
+                      <div className={`p-1.5 rounded-md shadow-sm ${
+                        alert.type === 'critical' ? 'bg-red-100 dark:bg-red-900/30' :
+                        alert.type === 'warning' ? 'bg-yellow-100 dark:bg-yellow-900/30' :
+                        'bg-blue-100 dark:bg-blue-900/30'
+                      }`}>
+                        <AlertIcon className={`h-4 w-4 ${getAlertColor(alert.type)}`} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm mb-0.5 line-clamp-1">{alert.message}</p>
+                        <p className="text-xs text-muted-foreground mb-1.5">{alert.department}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs text-muted-foreground font-medium">{alert.timestamp}</p>
+                          <Badge variant="outline" className="shadow-sm text-xs h-5">{alert.action}</Badge>
                         </div>
                       </div>
                     </div>
@@ -250,30 +307,36 @@ const ComplianceDashboardPage = () => {
           </Card>
         </div>
 
-        {/* Sidebar */}
+        {/* Premium Sidebar */}
         <div className="space-y-6">
-          {/* Calendar */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Compliance Calendar</CardTitle>
+          {/* Premium Calendar */}
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <CalendarIcon className="h-5 w-5 text-primary" />
+                Compliance Calendar
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <Calendar
                 mode="single"
                 selected={selectedDate}
                 onSelect={setSelectedDate}
-                className="rounded-md border-0"
+                className="rounded-lg border-0"
               />
             </CardContent>
           </Card>
 
-          {/* Risk Distribution */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Risk Distribution</CardTitle>
+          {/* Premium Risk Distribution */}
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all bg-gradient-to-br from-background to-muted/20">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <Shield className="h-5 w-5 text-primary" />
+                Risk Distribution
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={200}>
+            <CardContent className="space-y-4">
+              <ResponsiveContainer width="100%" height={220}>
                 <PieChart>
                   <Pie
                     data={riskDistribution}
@@ -281,38 +344,60 @@ const ComplianceDashboardPage = () => {
                     nameKey="name"
                     cx="50%"
                     cy="50%"
-                    outerRadius={60}
-                    label={({ name, value }) => `${name}: ${value}%`}
+                    outerRadius={70}
+                    strokeWidth={3}
+                    stroke="hsl(var(--background))"
                   >
                     {riskDistribution.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--background))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                    }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
+              <div className="space-y-2">
+                {riskDistribution.map((risk, index) => (
+                  <div key={index} className="flex items-center justify-between p-2.5 rounded-lg bg-background/80 border border-border/50">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded-full shadow-sm" style={{ backgroundColor: risk.color }} />
+                      <span className="text-sm font-medium">{risk.name}</span>
+                    </div>
+                    <Badge className="font-bold shadow-sm" style={{ backgroundColor: risk.color, color: 'white', borderColor: risk.color }}>
+                      {risk.value}%
+                    </Badge>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
 
-          {/* Quick Actions */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Quick Actions</CardTitle>
+          {/* Premium Quick Actions */}
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-bold">Quick Actions</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <Button variant="outline" className="w-full justify-start">
-                <FileText className="h-4 w-4 mr-2" />
+            <CardContent className="space-y-2.5">
+              <Button variant="outline" className="w-full justify-start h-11 shadow-sm hover:shadow-md hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all">
+                <FileText className="h-4 w-4 mr-3" />
                 Generate Report
               </Button>
-              <Button variant="outline" className="w-full justify-start">
-                <Shield className="h-4 w-4 mr-2" />
+              <Button variant="outline" className="w-full justify-start h-11 shadow-sm hover:shadow-md hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all">
+                <Shield className="h-4 w-4 mr-3" />
                 Review Policies
               </Button>
-              <Button variant="outline" className="w-full justify-start">
-                <CalendarIcon className="h-4 w-4 mr-2" />
+              <Button variant="outline" className="w-full justify-start h-11 shadow-sm hover:shadow-md hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all">
+                <CalendarIcon className="h-4 w-4 mr-3" />
                 Schedule Audit
               </Button>
-              <Button variant="outline" className="w-full justify-start">
-                <AlertTriangle className="h-4 w-4 mr-2" />
+              <Button variant="outline" className="w-full justify-start h-11 shadow-sm hover:shadow-md hover:bg-primary/5 hover:text-primary hover:border-primary/30 transition-all">
+                <AlertTriangle className="h-4 w-4 mr-3" />
                 View Violations
               </Button>
             </CardContent>

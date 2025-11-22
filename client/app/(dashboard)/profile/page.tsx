@@ -108,27 +108,29 @@ export default function UserProfilePage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-6 pb-8">
+      {/* Premium Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Profile Settings</h1>
-          <p className="text-muted-foreground">Manage your account settings and preferences</p>
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Profile Settings
+          </h1>
+          <p className="text-muted-foreground text-lg">Manage your account settings and preferences</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           {isEditingProfile ? (
             <>
-              <Button variant="outline" onClick={() => setIsEditingProfile(false)}>
+              <Button variant="outline" size="lg" onClick={() => setIsEditingProfile(false)} className="shadow-sm hover:shadow-md transition-shadow">
                 <X className="h-4 w-4 mr-2" />
                 Cancel
               </Button>
-              <Button onClick={handleSaveProfile}>
+              <Button onClick={handleSaveProfile} size="lg" className="shadow-lg hover:shadow-xl transition-all">
                 <Save className="h-4 w-4 mr-2" />
                 Save Changes
               </Button>
             </>
           ) : (
-            <Button onClick={() => setIsEditingProfile(true)}>
+            <Button onClick={() => setIsEditingProfile(true)} size="lg" className="shadow-lg hover:shadow-xl transition-all">
               <Edit2 className="h-4 w-4 mr-2" />
               Edit Profile
             </Button>
@@ -137,178 +139,186 @@ export default function UserProfilePage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid grid-cols-4 w-full max-w-md">
-          <TabsTrigger value="personal">Personal</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
+        <TabsList className="grid grid-cols-4 w-full max-w-lg h-12 p-1 bg-muted/30 shadow-sm">
+          <TabsTrigger value="personal" className="data-[state=active]:shadow-md">Personal</TabsTrigger>
+          <TabsTrigger value="security" className="data-[state=active]:shadow-md">Security</TabsTrigger>
+          <TabsTrigger value="notifications" className="data-[state=active]:shadow-md">Notifications</TabsTrigger>
+          <TabsTrigger value="activity" className="data-[state=active]:shadow-md">Activity</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="personal" className="space-y-6">
+        <TabsContent value="personal" className="space-y-6 mt-8">
           <div className="grid gap-6 lg:grid-cols-3">
-            {/* Profile Card */}
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <User className="h-5 w-5" />
-                  Personal Information
-                </CardTitle>
-                <CardDescription>
-                  Update your personal details and job information
-                </CardDescription>
+            {/* Premium Profile Card */}
+            <Card className="lg:col-span-2 shadow-lg border-border/50 hover:shadow-xl transition-all">
+              <CardHeader className="pb-6">
+                <div>
+                  <CardTitle className="flex items-center gap-2.5 text-xl font-bold">
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <User className="h-5 w-5 text-primary" />
+                    </div>
+                    Personal Information
+                  </CardTitle>
+                  <CardDescription className="text-base mt-2">
+                    Update your personal details and job information
+                  </CardDescription>
+                </div>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Avatar Section */}
-                <div className="flex items-center gap-6">
+                {/* Premium Avatar Section */}
+                <div className="flex items-center gap-6 p-5 rounded-xl bg-gradient-to-r from-muted/30 to-transparent">
                   <div className="relative">
-                    <Avatar className="h-20 w-20">
-                      <AvatarImage src="/api/placeholder/80/80" alt={userData.name} />
-                      <AvatarFallback className="text-lg">
+                    <Avatar className="h-24 w-24 shadow-lg ring-4 ring-background">
+                      <AvatarImage src="/api/placeholder/96/96" alt={userData.name} />
+                      <AvatarFallback className="text-xl font-bold bg-primary/10 text-primary">
                         {userData.name.split(' ').map(n => n[0]).join('')}
                       </AvatarFallback>
                     </Avatar>
                     {isEditingProfile && (
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full p-0"
+                        variant="default"
+                        className="absolute -bottom-2 -right-2 h-10 w-10 rounded-full p-0 shadow-lg"
                       >
                         <Camera className="h-4 w-4" />
                       </Button>
                     )}
                   </div>
-                  <div>
-                    <h3 className="text-lg font-semibold">{userData.name}</h3>
-                    <p className="text-muted-foreground">{userData.title}</p>
-                    <Badge className={getRoleBadgeColor(userData.role)}>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-bold">{userData.name}</h3>
+                    <p className="text-muted-foreground font-medium">{userData.title}</p>
+                    <Badge className={`${getRoleBadgeColor(userData.role)} shadow-sm font-semibold`}>
                       {userData.role}
                     </Badge>
                   </div>
                 </div>
 
-                <Separator />
+                <Separator className="my-6" />
 
-                {/* Form Fields */}
-                <div className="grid gap-4">
-                  <div className="grid grid-cols-2 gap-4">
+                {/* Premium Form Fields */}
+                <div className="grid gap-5">
+                  <div className="grid grid-cols-2 gap-5">
                     <div>
-                      <Label htmlFor="name">Full Name</Label>
+                      <Label htmlFor="name" className="font-semibold text-sm mb-2 block">Full Name</Label>
                       <Input
                         id="name"
                         value={userData.name}
                         disabled={!isEditingProfile}
                         onChange={(e) => setUserData({...userData, name: e.target.value})}
+                        className="h-11 shadow-sm hover:shadow-md transition-shadow"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="employeeId">Employee ID</Label>
+                      <Label htmlFor="employeeId" className="font-semibold text-sm mb-2 block">Employee ID</Label>
                       <Input
                         id="employeeId"
                         value={userData.employeeId}
                         disabled
-                        className="bg-muted"
+                        className="bg-muted/50 h-11 shadow-sm"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-5">
                     <div>
-                      <Label htmlFor="email">Email</Label>
+                      <Label htmlFor="email" className="font-semibold text-sm mb-2 block">Email</Label>
                       <Input
                         id="email"
                         type="email"
                         value={userData.email}
                         disabled={!isEditingProfile}
                         onChange={(e) => setUserData({...userData, email: e.target.value})}
+                        className="h-11 shadow-sm hover:shadow-md transition-shadow"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="phone">Phone</Label>
+                      <Label htmlFor="phone" className="font-semibold text-sm mb-2 block">Phone</Label>
                       <Input
                         id="phone"
                         value={userData.phone}
                         disabled={!isEditingProfile}
                         onChange={(e) => setUserData({...userData, phone: e.target.value})}
+                        className="h-11 shadow-sm hover:shadow-md transition-shadow"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-5">
                     <div>
-                      <Label htmlFor="department">Department</Label>
+                      <Label htmlFor="department" className="font-semibold text-sm mb-2 block">Department</Label>
                       <Input
                         id="department"
                         value={userData.department}
                         disabled
-                        className="bg-muted"
+                        className="bg-muted/50 h-11 shadow-sm"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="manager">Reporting Manager</Label>
+                      <Label htmlFor="manager" className="font-semibold text-sm mb-2 block">Reporting Manager</Label>
                       <Input
                         id="manager"
                         value={userData.manager}
                         disabled
-                        className="bg-muted"
+                        className="bg-muted/50 h-11 shadow-sm"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <Label htmlFor="bio">Bio</Label>
+                    <Label htmlFor="bio" className="font-semibold text-sm mb-2 block">Bio</Label>
                     <Textarea
                       id="bio"
                       value={userData.bio}
                       disabled={!isEditingProfile}
                       onChange={(e) => setUserData({...userData, bio: e.target.value})}
-                      rows={3}
+                      rows={4}
+                      className="shadow-sm hover:shadow-md transition-shadow resize-none"
                     />
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Quick Stats */}
+            {/* Premium Quick Stats */}
             <div className="space-y-6">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Account Status</CardTitle>
+              <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all bg-gradient-to-br from-background to-muted/20">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-base font-bold">Account Status</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Status</span>
-                      <Badge variant="default">{userData.status}</Badge>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 border border-border/50">
+                      <span className="text-sm text-muted-foreground font-medium">Status</span>
+                      <Badge variant="default" className="shadow-sm font-bold">{userData.status}</Badge>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Last Login</span>
-                      <span className="text-sm font-medium">{userData.lastLogin}</span>
+                    <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 border border-border/50">
+                      <span className="text-sm text-muted-foreground font-medium">Last Login</span>
+                      <span className="text-sm font-bold">{userData.lastLogin}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Member Since</span>
-                      <span className="text-sm font-medium">Jan 2019</span>
+                    <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 border border-border/50">
+                      <span className="text-sm text-muted-foreground font-medium">Member Since</span>
+                      <span className="text-sm font-bold">Jan 2019</span>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Documents</CardTitle>
+              <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all bg-gradient-to-br from-background to-muted/20">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-base font-bold">Documents</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Uploaded</span>
-                      <span className="font-medium">247</span>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 border border-border/50">
+                      <span className="text-sm text-muted-foreground font-medium">Uploaded</span>
+                      <span className="font-bold text-primary text-lg">247</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Processed</span>
-                      <span className="font-medium">189</span>
+                    <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 border border-border/50">
+                      <span className="text-sm text-muted-foreground font-medium">Processed</span>
+                      <span className="font-bold text-success text-lg">189</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">Shared</span>
-                      <span className="font-medium">45</span>
+                    <div className="flex justify-between items-center p-3 rounded-lg bg-background/80 border border-border/50">
+                      <span className="text-sm text-muted-foreground font-medium">Shared</span>
+                      <span className="font-bold text-lg">45</span>
                     </div>
                   </div>
                 </CardContent>

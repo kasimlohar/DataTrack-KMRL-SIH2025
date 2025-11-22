@@ -118,16 +118,18 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-6 pb-8">
+      {/* Premium Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Analytics Dashboard</h1>
-          <p className="text-muted-foreground">Comprehensive insights into document processing performance</p>
+        <div className="space-y-2">
+          <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+            Analytics Dashboard
+          </h1>
+          <p className="text-muted-foreground text-lg">Comprehensive insights into document processing performance</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-3 flex-wrap">
           <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-44 h-11 shadow-sm hover:shadow-md transition-shadow">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -137,99 +139,146 @@ export default function AnalyticsPage() {
               <SelectItem value="1-year">Last 1 year</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={() => exportData("pdf")}>
+          <Button variant="outline" size="lg" onClick={() => exportData("pdf")} className="shadow-sm hover:shadow-md transition-shadow">
             <Download className="h-4 w-4 mr-2" />
             Export PDF
           </Button>
-          <Button variant="outline" onClick={() => exportData("excel")}>
+          <Button variant="outline" size="lg" onClick={() => exportData("excel")} className="shadow-sm hover:shadow-md transition-shadow">
             <Download className="h-4 w-4 mr-2" />
             Export Excel
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Premium KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {kpiData.map((kpi, index) => (
-          <Card key={index} className="relative overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+          <Card key={index} className="relative overflow-hidden shadow-lg border-border/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform" />
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 relative z-10">
+              <CardTitle className="text-sm font-semibold text-muted-foreground">
                 {kpi.title}
               </CardTitle>
-              <kpi.icon className="h-5 w-5 text-primary" />
+              <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 shadow-sm group-hover:shadow-md transition-shadow">
+                <kpi.icon className="h-5 w-5 text-primary" />
+              </div>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-foreground">{kpi.value}</div>
-              <p className={`text-xs flex items-center gap-1 ${
+            <CardContent className="relative z-10">
+              <div className="text-3xl font-bold text-foreground mb-2">{kpi.value}</div>
+              <div className={`text-sm flex items-center gap-1.5 font-medium ${
                 kpi.trend === "up" ? "text-green-600" : "text-red-600"
               }`}>
+                <TrendingUp className={`h-4 w-4 ${kpi.trend === "down" ? "rotate-180" : ""}`} />
                 {kpi.change} from last period
-              </p>
+              </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Tabs */}
+      {/* Premium Tabs */}
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-          <TabsTrigger value="departments">Departments</TabsTrigger>
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="predictions">Predictions</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-5 h-12 p-1 bg-muted/30 shadow-sm">
+          <TabsTrigger value="overview" className="data-[state=active]:shadow-md">Overview</TabsTrigger>
+          <TabsTrigger value="performance" className="data-[state=active]:shadow-md">Performance</TabsTrigger>
+          <TabsTrigger value="departments" className="data-[state=active]:shadow-md">Departments</TabsTrigger>
+          <TabsTrigger value="users" className="data-[state=active]:shadow-md">Users</TabsTrigger>
+          <TabsTrigger value="predictions" className="data-[state=active]:shadow-md">Predictions</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" className="space-y-6 mt-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Document Processing Trend */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Document Processing Trend</CardTitle>
-                <CardDescription>Monthly document processing volume</CardDescription>
+            {/* Premium Document Processing Trend */}
+            <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+              <CardHeader className="pb-6">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-xl font-bold">Document Processing Trend</CardTitle>
+                    <CardDescription className="text-base mt-1">Monthly document processing volume</CardDescription>
+                  </div>
+                  <Badge className="bg-primary/10 text-primary border-primary/30 shadow-sm">
+                    +18% Growth
+                  </Badge>
+                </div>
               </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+              <CardContent className="pt-2">
+                <ResponsiveContainer width="100%" height={320}>
                   <AreaChart data={documentData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
+                    <defs>
+                      <linearGradient id="processedGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                    <XAxis 
+                      dataKey="month" 
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                    />
+                    <YAxis 
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                    />
+                    <Tooltip 
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--background))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                      }}
+                    />
                     <Area 
                       type="monotone" 
                       dataKey="processed" 
                       stroke="hsl(var(--primary))" 
-                      fill="hsl(var(--primary) / 0.2)" 
+                      strokeWidth={3}
+                      fill="url(#processedGradient)" 
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            {/* Document Categories */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Document Categories</CardTitle>
-                <CardDescription>Distribution by document type</CardDescription>
+            {/* Premium Document Categories */}
+            <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-xl font-bold">Document Categories</CardTitle>
+                <CardDescription className="text-base mt-1">Distribution by document type</CardDescription>
               </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+              <CardContent className="pt-2">
+                <ResponsiveContainer width="100%" height={320}>
                   <PieChart>
                     <Pie
                       data={categoryData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={60}
+                      innerRadius={70}
                       outerRadius={120}
-                      paddingAngle={5}
+                      paddingAngle={4}
                       dataKey="value"
+                      strokeWidth={3}
+                      stroke="hsl(var(--background))"
                     >
                       {categoryData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip />
-                    <Legend />
+                    <Tooltip 
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--background))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                      }}
+                    />
+                    <Legend 
+                      wrapperStyle={{
+                        paddingTop: '20px'
+                      }}
+                    />
                   </PieChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -237,19 +286,49 @@ export default function AnalyticsPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="performance" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Processing Accuracy Over Time</CardTitle>
-              <CardDescription>Monthly accuracy rate trends</CardDescription>
+        <TabsContent value="performance" className="space-y-6 mt-8">
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+            <CardHeader className="pb-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <CardTitle className="text-xl font-bold">Processing Accuracy Over Time</CardTitle>
+                  <CardDescription className="text-base mt-1">Monthly accuracy rate trends</CardDescription>
+                </div>
+                <Badge className="bg-success/10 text-success border-success/30 shadow-sm">
+                  96.5% Avg
+                </Badge>
+              </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-2">
               <ResponsiveContainer width="100%" height={400}>
                 <LineChart data={documentData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis domain={[90, 100]} />
-                  <Tooltip />
+                  <defs>
+                    <linearGradient id="accuracyGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
+                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                  <XAxis 
+                    dataKey="month" 
+                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tickLine={false}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                  />
+                  <YAxis 
+                    domain={[90, 100]} 
+                    tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                    tickLine={false}
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                  />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--background))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                    }}
+                  />
                   <Legend />
                   <Line 
                     type="monotone" 
@@ -257,6 +336,7 @@ export default function AnalyticsPage() {
                     stroke="hsl(var(--primary))" 
                     strokeWidth={3}
                     dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 6 }}
+                    activeDot={{ r: 8, strokeWidth: 0 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -264,84 +344,118 @@ export default function AnalyticsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="departments" className="space-y-6">
+        <TabsContent value="departments" className="space-y-6 mt-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Department Performance Chart */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Department Performance</CardTitle>
-                <CardDescription>Processing volume by department</CardDescription>
+            {/* Premium Department Performance Chart */}
+            <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-xl font-bold">Department Performance</CardTitle>
+                <CardDescription className="text-base mt-1">Processing volume by department</CardDescription>
               </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+              <CardContent className="pt-2">
+                <ResponsiveContainer width="100%" height={320}>
                   <BarChart data={departmentData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="documents" fill="hsl(var(--primary))" />
+                    <defs>
+                      <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.9}/>
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.4}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                    <XAxis 
+                      dataKey="name" 
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                    />
+                    <YAxis 
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                    />
+                    <Tooltip 
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--background))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                      }}
+                    />
+                    <Bar 
+                      dataKey="documents" 
+                      fill="url(#barGradient)" 
+                      radius={[8, 8, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            {/* Department Details Table */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Department Details</CardTitle>
-                <CardDescription>Detailed performance metrics</CardDescription>
+            {/* Premium Department Details Table */}
+            <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-xl font-bold">Department Details</CardTitle>
+                <CardDescription className="text-base mt-1">Detailed performance metrics</CardDescription>
               </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Department</TableHead>
-                      <TableHead>Accuracy</TableHead>
-                      <TableHead>Efficiency</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {departmentData.map((dept) => (
-                      <TableRow key={dept.name}>
-                        <TableCell className="font-medium">{dept.name}</TableCell>
-                        <TableCell>
-                          <Badge variant={dept.accuracy > 96 ? "default" : "secondary"}>
-                            {dept.accuracy}%
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={dept.efficiency > 90 ? "default" : "secondary"}>
-                            {dept.efficiency}%
-                          </Badge>
-                        </TableCell>
+              <CardContent className="pt-2">
+                <div className="rounded-lg border border-border/50 overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/30 hover:bg-muted/50">
+                        <TableHead className="font-bold">Department</TableHead>
+                        <TableHead className="font-bold">Accuracy</TableHead>
+                        <TableHead className="font-bold">Efficiency</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {departmentData.map((dept) => (
+                        <TableRow key={dept.name} className="hover:bg-muted/20 transition-colors">
+                          <TableCell className="font-semibold">{dept.name}</TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant={dept.accuracy > 96 ? "default" : "secondary"}
+                              className="shadow-sm font-bold"
+                            >
+                              {dept.accuracy}%
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge 
+                              variant={dept.efficiency > 90 ? "default" : "secondary"}
+                              className="shadow-sm font-bold"
+                            >
+                              {dept.efficiency}%
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
-        <TabsContent value="users" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>User Activity Heatmap</CardTitle>
-              <CardDescription>Peak processing hours throughout the week</CardDescription>
+        <TabsContent value="users" className="space-y-6 mt-8">
+          <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+            <CardHeader className="pb-6">
+              <CardTitle className="text-xl font-bold">User Activity Heatmap</CardTitle>
+              <CardDescription className="text-base mt-1">Peak processing hours throughout the week</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-2">
               <div className="space-y-4">
                 {heatmapData.map((row) => (
-                  <div key={row.hour} className="flex items-center gap-2">
-                    <span className="w-8 text-sm text-muted-foreground">{row.hour}:00</span>
-                    <div className="flex gap-1">
+                  <div key={row.hour} className="flex items-center gap-3">
+                    <span className="w-12 text-sm font-semibold text-muted-foreground">{row.hour}:00</span>
+                    <div className="flex gap-2 flex-1">
                       {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => {
                         const value = row[day as keyof typeof row] as number;
                         const intensity = Math.min(value / 100, 1);
                         return (
                           <div
                             key={day}
-                            className="w-8 h-6 rounded text-xs flex items-center justify-center text-white"
+                            className="flex-1 h-10 rounded-lg text-xs font-bold flex items-center justify-center text-white shadow-sm hover:shadow-md transition-all cursor-pointer"
                             style={{
                               backgroundColor: `hsl(var(--primary) / ${intensity * 0.8 + 0.2})`
                             }}
@@ -354,76 +468,105 @@ export default function AnalyticsPage() {
                     </div>
                   </div>
                 ))}
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-4">
-                  <span>Low</span>
-                  <div className="flex gap-1">
+                <div className="flex items-center justify-center gap-3 text-sm text-muted-foreground mt-6 p-4 rounded-lg bg-muted/20">
+                  <span className="font-medium">Low Activity</span>
+                  <div className="flex gap-1.5">
                     {[0.2, 0.4, 0.6, 0.8, 1.0].map((opacity) => (
                       <div
                         key={opacity}
-                        className="w-4 h-4 rounded"
+                        className="w-6 h-6 rounded-md shadow-sm"
                         style={{ backgroundColor: `hsl(var(--primary) / ${opacity})` }}
                       />
                     ))}
                   </div>
-                  <span>High</span>
+                  <span className="font-medium">High Activity</span>
                 </div>
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="predictions" className="space-y-6">
+        <TabsContent value="predictions" className="space-y-6 mt-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Prediction Chart */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Volume Predictions</CardTitle>
-                <CardDescription>Forecasted document processing volume</CardDescription>
+            {/* Premium Prediction Chart */}
+            <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-xl font-bold">Volume Predictions</CardTitle>
+                <CardDescription className="text-base mt-1">Forecasted document processing volume</CardDescription>
               </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+              <CardContent className="pt-2">
+                <ResponsiveContainer width="100%" height={320}>
                   <AreaChart data={predictionData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
+                    <defs>
+                      <linearGradient id="predictionGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
+                    <XAxis 
+                      dataKey="month" 
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                    />
+                    <YAxis 
+                      tick={{ fill: 'hsl(var(--muted-foreground))' }}
+                      tickLine={false}
+                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                    />
+                    <Tooltip 
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--background))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                      }}
+                    />
                     <Area 
                       type="monotone" 
                       dataKey="predicted" 
                       stroke="hsl(var(--chart-2))" 
-                      fill="hsl(var(--chart-2) / 0.2)" 
+                      strokeWidth={3}
+                      fill="url(#predictionGradient)" 
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            {/* Maintenance Forecast */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Maintenance Forecast</CardTitle>
-                <CardDescription>Predicted system maintenance needs</CardDescription>
+            {/* Premium Maintenance Forecast */}
+            <Card className="shadow-lg border-border/50 hover:shadow-xl transition-all">
+              <CardHeader className="pb-6">
+                <CardTitle className="text-xl font-bold">Maintenance Forecast</CardTitle>
+                <CardDescription className="text-base mt-1">Predicted system maintenance needs</CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
+              <CardContent className="pt-2">
+                <div className="space-y-3">
                   {predictionData.map((prediction) => (
-                    <div key={prediction.month} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">{prediction.month}</span>
+                    <div key={prediction.month} className="flex items-center justify-between p-4 border-2 rounded-xl shadow-sm hover:shadow-md hover:border-primary/30 transition-all">
+                      <div className="flex items-center gap-4">
+                        <div className="p-2.5 rounded-lg bg-primary/10 shadow-sm">
+                          <Calendar className="h-5 w-5 text-primary" />
+                        </div>
+                        <span className="font-bold text-base">{prediction.month}</span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3">
                         <Badge 
                           variant={
                             prediction.maintenance === "Low" ? "default" :
                             prediction.maintenance === "Medium" ? "secondary" : "destructive"
                           }
+                          className="shadow-sm font-bold px-3 py-1"
                         >
                           {prediction.maintenance} Risk
                         </Badge>
-                        <span className="text-sm text-muted-foreground">
-                          {prediction.confidence}% confidence
-                        </span>
+                        <div className="text-right">
+                          <div className="text-xs text-muted-foreground font-medium">Confidence</div>
+                          <div className="text-sm font-bold text-foreground">
+                            {prediction.confidence}%
+                          </div>
+                        </div>
                       </div>
                     </div>
                   ))}
