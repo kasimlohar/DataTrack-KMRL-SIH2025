@@ -49,6 +49,7 @@
     "embla-carousel-react": "^8.6.0",
     "eslint-config-next": "^15.5.3",
     "input-otp": "^1.4.2",
+    "jose": "^6.1.2",
     "lucide-react": "^0.462.0",
     "next": "^16.0.3",
     "next-themes": "^0.3.0",
