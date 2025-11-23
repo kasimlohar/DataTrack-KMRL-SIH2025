@@ -2,6 +2,7 @@
 
 import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { AlertCountdown } from "@/components/alerts/AlertCountdown";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -22,6 +23,7 @@ export default function DashboardLayout({
             {children}
           </main>
         </div>
+        <AlertCountdown />
       </div>
     </QueryClientProvider>
   );

@@ -519,6 +519,60 @@ async def process_document(
         if translation_result and language_detection.get("language_code") != "en":
             final_translated_text = translation_result.get("translated_text")
         
+        # ALERT SYSTEM - Calculate priority and trigger alerts if needed (NON-BLOCKING)
+        alert_id = None
+        if classification_data and current_user:
+            try:
+                from email_alerts.priority_scorer import calculate_priority
+                from email_alerts.department_router import get_target_departments
+                
+                # Calculate priority score (fast, ~0.1s)
+                priority_result = calculate_priority(
+                    classification=classification_data.get("category"),
+                    sender_department=current_user.get("department")
+                )
+                
+                # If HIGH priority, schedule alert with 10-second countdown
+                if priority_result["priority_level"] == "HIGH":
+                    print(f"[API] 🚨 HIGH PRIORITY ALERT detected (score={priority_result['priority_score']})")
+                    
+                    # Get target departments
+                    target_departments = get_target_departments(classification_data.get("category"))
+                    
+                    # Generate alert ID
+                    alert_id = processing_id
+                    
+                    # Schedule alert with countdown in background (non-blocking)
+                    background_tasks.add_task(
+                        schedule_alert_with_countdown,
+                        alert_id=alert_id,
+                        classification=classification_data.get("category"),
+                        priority_score=priority_result["priority_score"],
+                        target_departments=target_departments,
+                        extracted_text=cleaned_text,
+                        translated_text=final_translated_text,
+                        filename=file.filename,
+                        file_content=file_content,
+                        filesize=len(file_content),
+                        uploaded_by=current_user.get("email"),
+                        uploaded_by_department=current_user.get("department"),
+                    )
+                    print(f"[API] ✅ Alert scheduled with 10-second countdown (ID: {alert_id})")
+                else:
+                    print(f"[API] ℹ️ Priority level {priority_result['priority_level']} - no alert needed")
+                    
+            except Exception as alert_error:
+                print(f"[API] ⚠️ Alert system error (non-critical): {alert_error}")
+                # Don't fail the upload if alerts fail
+        
+        # Add alert info to result if HIGH priority
+        if alert_id:
+            result["alert"] = {
+                "alert_id": alert_id,
+                "countdown_seconds": 10,
+                "message": "High priority alert scheduled. You have 10 seconds to cancel."
+            }
+        
         # SYNCHRONOUS S3 + RAG processing (blocking - user waits for completion)
         print(f"[API] 🔥 🔥 🔥 STARTING SYNCHRONOUS PROCESSING")
         upload_and_store_metadata_synchronous(
@@ -1249,3 +1303,118 @@ def upload_and_store_metadata_synchronous(
             else:
                 processing_results[processing_id]["processing_info"]["s3_upload"] = f"failed: {error_msg}"
                 processing_results[processing_id]["processing_info"]["supabase_status"] = "not_attempted"
+
+
+# Background task for alert with 10-second countdown
+def schedule_alert_with_countdown(
+    alert_id: str,
+    classification: str,
+    priority_score: int,
+    target_departments: list,
+    extracted_text: str,
+    translated_text: str,
+    filename: str,
+    file_content: bytes,
+    filesize: int,
+    uploaded_by: str,
+    uploaded_by_department: str,
+):
+    """Schedule alert email with 10-second countdown (non-blocking)"""
+    import time
+    
+    print(f"[ALERT] 🚨 ALERT COUNTDOWN STARTED (ID: {alert_id})")
+    
+    try:
+        # Import alert services and storage
+        from email_alerts.content_generator import generate_email_content
+        from email_alerts.alert_sender import send_alert_email, get_department_emails
+        from routers.alerts import pending_alerts, cancelled_alerts
+        
+        # Step 0: IMMEDIATELY store placeholder with expiry AFTER we start the countdown
+        # We'll update expires_at after AI generation to maintain the full 10 seconds
+        start_time = time.time()
+        pending_alerts[alert_id] = {
+            "priority_score": priority_score,
+            "classification": classification,
+            "filename": filename,
+            "uploaded_by": uploaded_by,
+            "target_departments": target_departments,
+            "ai_subject": "Generating...",
+            "ai_summary": "AI is generating email content...",
+            "recipient_count": 0,
+            "expires_at": start_time + 15,  # Extra time for AI generation
+            "file_content": file_content,
+            "file_size": filesize,
+            "uploaded_by_department": uploaded_by_department,
+        }
+        print(f"[ALERT] ✅ Alert stored immediately (placeholder)")
+        
+        # Step 1: Generate email content in background (frontend already showing countdown)
+        print(f"[ALERT] Step 1: Generating email content...")
+        text_for_summary = translated_text if translated_text else extracted_text
+        email_content = generate_email_content(
+            classification=classification,
+            text=text_for_summary,
+            priority_score=priority_score,
+            filename=filename
+        )
+        print(f"[ALERT] ✅ Content generated: {email_content['subject'][:50]}...")
+        
+        # Step 2: Get recipients
+        recipients = get_department_emails(target_departments, use_test_mode=True)
+        
+        # Step 3: Update pending_alerts with real content AND reset expires_at to NOW + 10s
+        if alert_id in pending_alerts:  # Check it wasn't cancelled during generation
+            countdown_start = time.time()
+            pending_alerts[alert_id].update({
+                "ai_subject": email_content["subject"],
+                "ai_summary": email_content["summary"],
+                "recipient_count": len(recipients),
+                "expires_at": countdown_start + 10,  # Reset to 10 seconds from NOW
+            })
+            print(f"[ALERT] ✅ Alert updated with AI content, countdown reset to 10s")
+        
+        print(f"[ALERT] ⏳ Countdown: 10 seconds...")
+        
+        # Step 4: Wait 10 seconds (non-blocking for main app)
+        for i in range(10, 0, -1):
+            if alert_id in cancelled_alerts:
+                print(f"[ALERT] ❌ Alert {alert_id} CANCELLED by user")
+                pending_alerts.pop(alert_id, None)
+                cancelled_alerts.discard(alert_id)
+                return
+            time.sleep(1)
+            if i % 3 == 0:  # Log every 3 seconds
+                print(f"[ALERT] ⏳ {i} seconds remaining...")
+        
+        # Step 5: Check one more time before sending
+        if alert_id in cancelled_alerts:
+            print(f"[ALERT] ❌ Alert {alert_id} CANCELLED at last moment")
+            pending_alerts.pop(alert_id, None)
+            cancelled_alerts.discard(alert_id)
+            return
+        
+        # Step 6: Send email
+        print(f"[ALERT] 📧 Countdown complete. Sending email...")
+        response = send_alert_email(
+            recipients=recipients,
+            subject=email_content["subject"],
+            summary=email_content["summary"],
+            classification=classification,
+            filename=filename,
+            uploaded_by=uploaded_by,
+            uploaded_by_department=uploaded_by_department or "Unknown",
+            priority_score=priority_score,
+            file_content=file_content,
+            file_size=filesize,
+            s3_url=None
+        )
+        
+        print(f"[ALERT] ✅ ✅ ✅ EMAIL SENT for alert {alert_id}")
+        
+        # Cleanup
+        pending_alerts.pop(alert_id, None)
+        
+    except Exception as alert_error:
+        print(f"[ALERT] ❌ Alert failed: {alert_error}")
+        pending_alerts.pop(alert_id, None)

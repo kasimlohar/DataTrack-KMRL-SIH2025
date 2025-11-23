@@ -28,6 +28,13 @@
 - **Vector Database:** Pinecone for semantic search
 - **Real-time Updates:** Live document status and processing feedback
 
+### Intelligent Alert System (NEW)
+- **Priority Scoring:** Automatic document prioritization (0-100 points)
+- **Smart Routing:** Alerts sent only to relevant departments
+- **AI-Generated Emails:** Gemini creates subject lines and summaries
+- **10-Second Countdown:** User confirmation before sending
+- **Non-Blocking:** Zero performance impact on uploads
+
 ### Analytics & Compliance
 - **Real-time Analytics:** Document processing metrics, classification accuracy, department stats
 - **Department Insights:** Track document flow across Operations, Finance, HR, Engineering, Safety
@@ -75,6 +82,7 @@
 - **Vector DB:** Pinecone (Semantic Search)
 - **Database:** Supabase (PostgreSQL)
 - **Storage:** AWS S3
+- **Email Service:** Resend API (Alert System)
 - **Language:** Python 3.10+
 
 ### Frontend

@@ -12,7 +12,14 @@
     "start": "npm run start --workspace=client",
     "lint": "npm run lint --workspace=client"
   },
-  "keywords": ["sih2025", "kmrl", "document-management"],
+  "keywords": [
+    "sih2025",
+    "kmrl",
+    "document-management"
+  ],
   "author": "DataTrack Team",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "resend": "^6.5.2"
+  }
 }

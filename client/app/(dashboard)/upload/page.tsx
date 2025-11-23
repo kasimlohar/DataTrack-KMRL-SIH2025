@@ -309,6 +309,19 @@ const DocumentUploadPage = () => {
 
       const apiResult = await response.json();
       console.log(`[UPLOAD] Document processing API Response:`, apiResult);
+      console.log('[UPLOAD] Checking for alert in response...', apiResult.data);
+
+      // Check if HIGH priority alert was triggered
+      if (apiResult.data && apiResult.data.alert) {
+        console.log('[ALERT] ✅ High priority alert detected!', apiResult.data.alert);
+        console.log('[ALERT] 🚀 Dispatching alert-created event...');
+        // Dispatch custom event to trigger AlertCountdown component
+        const event = new CustomEvent('alert-created', { detail: apiResult.data.alert });
+        window.dispatchEvent(event);
+        console.log('[ALERT] ✅ Event dispatched successfully');
+      } else {
+        console.log('[ALERT] ℹ️ No alert in response (LOW/MEDIUM priority)');
+      }
 
       // Update progress
       setFiles(prev => prev.map(file => 
@@ -370,11 +383,6 @@ const DocumentUploadPage = () => {
       ));
 
       console.log(`[UPLOAD] ✅ OCR processing completed for: ${fileData.name}`);
-      
-      toast({
-        title: "OCR Processing Complete",
-        description: `Successfully processed ${fileData.name}. ${ocr.text.length} characters extracted.`,
-      });
       
       // Now request classification asynchronously
       // This doesn't block the UI since OCR results are already displayed
@@ -452,12 +460,6 @@ const DocumentUploadPage = () => {
           
           console.log(`[UPLOAD] ✅ Classification completed for file ID: ${fileId}`);
           return updatedFiles;
-        });
-        
-        // Display toast notification when classification completes
-        toast({
-          title: "Classification Complete",
-          description: `Document identified as: ${classificationResult.data.classification.category}`,
         });
       } else {
         throw new Error(classificationResult.data?.error || 'Classification failed');

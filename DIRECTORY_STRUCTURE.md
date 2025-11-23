@@ -68,6 +68,9 @@ DataTrack-KMRL-SIH2025/
 │   ├── components/
 │   │   ├── DocumentDetailDialog.tsx  # Document detail popup
 │   │   │
+│   │   ├── alerts/
+│   │   │   └── AlertCountdown.tsx # Alert confirmation dialog
+│   │   │
 │   │   ├── ui/                    # Shadcn/ui components
 │   │   │   ├── button.tsx
 │   │   │   ├── input.tsx
@@ -107,6 +110,15 @@ DataTrack-KMRL-SIH2025/
 │   │   ├── supabase_client.py    # Supabase PostgreSQL client
 │   │   ├── pinecone_client.py    # Pinecone vector DB client
 │   │   └── supabase_schema.txt   # Database schema SQL
+│   │
+│   ├── email_alerts/              # Intelligent Alert System
+│   │   ├── __init__.py
+│   │   ├── ALERT_SYSTEM_OVERVIEW.md  # System documentation
+│   │   ├── priority_scorer.py    # Document priority calculation
+│   │   ├── department_router.py  # Smart department routing
+│   │   ├── content_generator.py  # AI email generation (Gemini)
+│   │   ├── alert_sender.py       # Email sending (Resend API)
+│   │   └── test_alert_system.py  # Comprehensive test suite
 │   │
 │   ├── src/
 │   │   ├── __init__.py
@@ -155,7 +167,8 @@ DataTrack-KMRL-SIH2025/
 │   │       ├── extract.py        # Entity extraction
 │   │       ├── document.py       # Document CRUD (list, search, details)
 │   │       ├── chat.py           # Chat endpoints
-│   │       └── rag.py            # RAG query endpoints
+│   │       ├── rag.py            # RAG query endpoints
+│   │       └── alerts.py         # Alert countdown API
 │   │
 │   └── uploads/                  # Temporary file storage (GITIGNORED)
 │

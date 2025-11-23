@@ -38,6 +38,8 @@ app = FastAPI(
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(rag.router, prefix="/api/rag", tags=["RAG & Search"])
+from routers import alerts
+app.include_router(alerts.router)
 app.include_router(classify.router)
 app.include_router(chat.router)
 app.include_router(document.router)
