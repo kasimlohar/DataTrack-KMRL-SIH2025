@@ -1,6 +1,3 @@
-Need to install the following packages:
-supabase@2.58.5
-Ok to proceed? (y) 
 export type Json =
   | string
   | number
@@ -83,8 +80,8 @@ export type Database = {
           classification_confidence: number | null
           compliance_required: boolean | null
           compliance_status:
-            | Database["public"]["Enums"]["compliance_status"]
-            | null
+          | Database["public"]["Enums"]["compliance_status"]
+          | null
           created_at: string | null
           created_by: string
           deleted_at: string | null
@@ -102,8 +99,8 @@ export type Database = {
           processing_metadata: Json | null
           processing_started_at: string | null
           processing_status:
-            | Database["public"]["Enums"]["document_status"]
-            | null
+          | Database["public"]["Enums"]["document_status"]
+          | null
           retention_period: string | null
           search_vector: unknown
           source_metadata: Json | null
@@ -120,8 +117,8 @@ export type Database = {
           classification_confidence?: number | null
           compliance_required?: boolean | null
           compliance_status?:
-            | Database["public"]["Enums"]["compliance_status"]
-            | null
+          | Database["public"]["Enums"]["compliance_status"]
+          | null
           created_at?: string | null
           created_by: string
           deleted_at?: string | null
@@ -139,8 +136,8 @@ export type Database = {
           processing_metadata?: Json | null
           processing_started_at?: string | null
           processing_status?:
-            | Database["public"]["Enums"]["document_status"]
-            | null
+          | Database["public"]["Enums"]["document_status"]
+          | null
           retention_period?: string | null
           search_vector?: unknown
           source_metadata?: Json | null
@@ -157,8 +154,8 @@ export type Database = {
           classification_confidence?: number | null
           compliance_required?: boolean | null
           compliance_status?:
-            | Database["public"]["Enums"]["compliance_status"]
-            | null
+          | Database["public"]["Enums"]["compliance_status"]
+          | null
           created_at?: string | null
           created_by?: string
           deleted_at?: string | null
@@ -176,8 +173,8 @@ export type Database = {
           processing_metadata?: Json | null
           processing_started_at?: string | null
           processing_status?:
-            | Database["public"]["Enums"]["document_status"]
-            | null
+          | Database["public"]["Enums"]["document_status"]
+          | null
           retention_period?: string | null
           search_vector?: unknown
           source_metadata?: Json | null
@@ -409,8 +406,8 @@ export type Database = {
           completion_date: string | null
           compliance_evidence: Json | null
           compliance_status:
-            | Database["public"]["Enums"]["compliance_status"]
-            | null
+          | Database["public"]["Enums"]["compliance_status"]
+          | null
           compliance_type: string
           created_at: string | null
           created_by: string
@@ -428,8 +425,8 @@ export type Database = {
           completion_date?: string | null
           compliance_evidence?: Json | null
           compliance_status?:
-            | Database["public"]["Enums"]["compliance_status"]
-            | null
+          | Database["public"]["Enums"]["compliance_status"]
+          | null
           compliance_type: string
           created_at?: string | null
           created_by: string
@@ -447,8 +444,8 @@ export type Database = {
           completion_date?: string | null
           compliance_evidence?: Json | null
           compliance_status?:
-            | Database["public"]["Enums"]["compliance_status"]
-            | null
+          | Database["public"]["Enums"]["compliance_status"]
+          | null
           compliance_type?: string
           created_at?: string | null
           created_by?: string
@@ -683,8 +680,8 @@ export type Database = {
           is_read: boolean | null
           message: string
           notification_type:
-            | Database["public"]["Enums"]["notification_type"]
-            | null
+          | Database["public"]["Enums"]["notification_type"]
+          | null
           read_at: string | null
           related_entity_id: string | null
           related_entity_type: string | null
@@ -705,8 +702,8 @@ export type Database = {
           is_read?: boolean | null
           message: string
           notification_type?:
-            | Database["public"]["Enums"]["notification_type"]
-            | null
+          | Database["public"]["Enums"]["notification_type"]
+          | null
           read_at?: string | null
           related_entity_id?: string | null
           related_entity_type?: string | null
@@ -727,8 +724,8 @@ export type Database = {
           is_read?: boolean | null
           message?: string
           notification_type?:
-            | Database["public"]["Enums"]["notification_type"]
-            | null
+          | Database["public"]["Enums"]["notification_type"]
+          | null
           read_at?: string | null
           related_entity_id?: string | null
           related_entity_type?: string | null
@@ -1010,8 +1007,8 @@ export type Database = {
           classification_confidence: number | null
           compliance_required: boolean | null
           compliance_status:
-            | Database["public"]["Enums"]["compliance_status"]
-            | null
+          | Database["public"]["Enums"]["compliance_status"]
+          | null
           created_at: string | null
           created_by: string | null
           created_by_email: string | null
@@ -1032,8 +1029,8 @@ export type Database = {
           processing_metadata: Json | null
           processing_started_at: string | null
           processing_status:
-            | Database["public"]["Enums"]["document_status"]
-            | null
+          | Database["public"]["Enums"]["document_status"]
+          | null
           retention_period: string | null
           search_vector: unknown
           source_metadata: Json | null
@@ -1097,67 +1094,67 @@ export type Database = {
     }
     Enums: {
       activity_type:
-        | "CREATE"
-        | "READ"
-        | "UPDATE"
-        | "DELETE"
-        | "APPROVE"
-        | "REJECT"
-        | "SHARE"
-        | "DOWNLOAD"
-        | "COMMENT"
+      | "CREATE"
+      | "READ"
+      | "UPDATE"
+      | "DELETE"
+      | "APPROVE"
+      | "REJECT"
+      | "SHARE"
+      | "DOWNLOAD"
+      | "COMMENT"
       compliance_status:
-        | "PENDING"
-        | "COMPLIANT"
-        | "NON_COMPLIANT"
-        | "OVERDUE"
-        | "NEEDS_REVIEW"
+      | "PENDING"
+      | "COMPLIANT"
+      | "NON_COMPLIANT"
+      | "OVERDUE"
+      | "NEEDS_REVIEW"
       department_type:
-        | "OPERATIONS"
-        | "ENGINEERING"
-        | "MAINTENANCE"
-        | "SAFETY"
-        | "FINANCE"
-        | "HR"
-        | "LEGAL"
-        | "IT"
-        | "PROCUREMENT"
-        | "CUSTOMER_RELATIONS"
+      | "OPERATIONS"
+      | "ENGINEERING"
+      | "MAINTENANCE"
+      | "SAFETY"
+      | "FINANCE"
+      | "HR"
+      | "LEGAL"
+      | "IT"
+      | "PROCUREMENT"
+      | "CUSTOMER_RELATIONS"
       document_category:
-        | "ENGINEERING"
-        | "MAINTENANCE"
-        | "SAFETY"
-        | "FINANCIAL"
-        | "REGULATORY"
-        | "HR"
-        | "LEGAL"
-        | "OPERATIONAL"
+      | "ENGINEERING"
+      | "MAINTENANCE"
+      | "SAFETY"
+      | "FINANCIAL"
+      | "REGULATORY"
+      | "HR"
+      | "LEGAL"
+      | "OPERATIONAL"
       document_status:
-        | "PENDING"
-        | "PROCESSING"
-        | "COMPLETED"
-        | "APPROVED"
-        | "REJECTED"
-        | "DRAFT"
-        | "FAILED"
+      | "PENDING"
+      | "PROCESSING"
+      | "COMPLETED"
+      | "APPROVED"
+      | "REJECTED"
+      | "DRAFT"
+      | "FAILED"
       notification_type:
-        | "INFO"
-        | "WARNING"
-        | "ERROR"
-        | "SUCCESS"
-        | "URGENT"
-        | "DEADLINE_REMINDER"
+      | "INFO"
+      | "WARNING"
+      | "ERROR"
+      | "SUCCESS"
+      | "URGENT"
+      | "DEADLINE_REMINDER"
       user_role:
-        | "ADMIN"
-        | "MD"
-        | "DIRECTOR"
-        | "MANAGER"
-        | "SUPERVISOR"
-        | "ENGINEER"
-        | "OFFICER"
-        | "STAFF"
-        | "CONTRACTOR"
-        | "VIEWER"
+      | "ADMIN"
+      | "MD"
+      | "DIRECTOR"
+      | "MANAGER"
+      | "SUPERVISOR"
+      | "ENGINEER"
+      | "OFFICER"
+      | "STAFF"
+      | "CONTRACTOR"
+      | "VIEWER"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1171,116 +1168,116 @@ type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+  ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
-    ? R
-    : never
+  ? R
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
-    : never
+    DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] &
+    DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+  ? R
+  : never
+  : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
+    Insert: infer I
+  }
+  ? I
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
-    : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Insert: infer I
+  }
+  ? I
+  : never
+  : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
-    }
-    ? U
-    : never
+    Update: infer U
+  }
+  ? U
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
-    : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Update: infer U
+  }
+  ? U
+  : never
+  : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Enums"]
+  | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+  : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["CompositeTypes"]
+  | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+  : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
 
 export const Constants = {
   public: {
