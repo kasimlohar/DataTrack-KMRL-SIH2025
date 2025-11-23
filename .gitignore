@@ -268,3 +268,5 @@ public/demo-documents/*.doc*
 
 # Performance monitoring
 .next/trace
+
+.env2
