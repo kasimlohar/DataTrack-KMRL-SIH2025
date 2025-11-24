@@ -1,67 +1,273 @@
-import express from 'express';
-import { PrismaClient } from '@prisma/client';
-import { generateToken } from '../middleware/auth';
+import express, { Request, Response } from 'express';
+import { z } from 'zod';
+import { SignJWT, jwtVerify } from 'jose';
+import { createClient } from '../config/database.ts';
 
 const router = express.Router();
-const prisma = new PrismaClient();
 
-// Demo login - simplified for hackathon
-router.post('/login', async (req, res) => {
+// Base auth info endpoint
+router.get('/', (req: Request, res: Response) => {
+  res.json({
+    service: 'DataTrack Authentication Service',
+    version: '1.0.0',
+    status: 'Active',
+    endpoints: {
+      'GET /health': 'Service health check',
+      'POST /login': 'User authentication',
+      'POST /logout': 'User logout',
+      'POST /register': 'User registration',
+      'GET /me': 'Get current user info (requires token)'
+    },
+    documentation: '/api/auth/health',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Type for authenticated requests
+interface AuthenticatedRequest extends Request {
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    department: string;
+    avatar_url?: string;
+  };
+}
+
+// Middleware to validate JWT tokens
+export async function validateAuth(req: Request, res: Response, next: Function) {
   try {
-    const { email } = req.body;
-    
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, error: 'No token provided', code: 'NO_TOKEN' });
     }
 
-    // Find or create user (simplified for demo)
-    let user = await prisma.user.findUnique({
-      where: { email }
-    });
+    const token = authHeader.substring(7);
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET!);
+    const { payload } = await jwtVerify(token, secret);
 
-    if (!user) {
-      // Auto-create demo users
-      const department = email.includes('engineer') ? 'ENGINEERING' :
-                        email.includes('safety') ? 'SAFETY' :
-                        email.includes('admin') ? 'ADMINISTRATION' : 'GENERAL';
-      
-      const role = email.includes('admin') ? 'ADMIN' :
-                   email.includes('manager') ? 'MANAGER' :
-                   email.includes('officer') ? 'OFFICER' : 'USER';
+    const supabase = createClient();
+    const { data: user, error } = await supabase
+      .from('user')
+      .select('id, email, name, role, department, avatar_url')
+      .eq('id', payload.id as string)
+      .single();
 
-      user = await prisma.user.create({
-        data: {
-          email,
-          name: email.split('@')[0].replace('.', ' ').toUpperCase(),
-          role,
-          department
-        }
+    if (error || !user) {
+      return res.status(401).json({ success: false, error: 'User not found', code: 'USER_NOT_FOUND' });
+    }
+
+    // Add user to request object with proper typing
+    (req as AuthenticatedRequest).user = user;
+    next();
+  } catch (error) {
+    console.error('Auth validation error:', error);
+    if (error?.constructor.name === 'JWTExpired') {
+      return res.status(401).json({ success: false, error: 'Token expired', code: 'TOKEN_EXPIRED' });
+    }
+    return res.status(401).json({ success: false, error: 'Invalid token', code: 'INVALID_TOKEN' });
+  }
+}
+
+const loginSchema = z.object({
+  email: z.string().email('Invalid email format'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+const registerSchema = z.object({
+  email: z.string().email('Invalid email format'),
+  password: z.string().min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+    .regex(/[0-9]/, 'Password must contain at least one number'),
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  department: z.enum([
+    'OPERATIONS','ENGINEERING','MAINTENANCE','SAFETY','FINANCE','HR','LEGAL','IT','PROCUREMENT','CUSTOMER_RELATIONS'
+  ]),
+  role: z.enum(['STAFF','ENGINEER','OFFICER','SUPERVISOR']).optional(),
+});
+
+// Health check endpoint
+router.get('/health', (req: Request, res: Response) => {
+  res.json({
+    status: 'OK',
+    service: 'Auth Service',
+    endpoints: {
+      'POST /login': 'User login',
+      'POST /logout': 'User logout',
+      'POST /register': 'User registration',
+      'GET /me': 'Get current user (requires auth)',
+      'GET /health': 'Service health check'
+    },
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Login endpoint
+router.post('/login', async (req: Request, res: Response) => {
+  try {
+    console.log('🔐 Login attempt for:', req.body?.email);
+    const body = req.body;
+    const validation = loginSchema.safeParse(body);
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: validation.error.errors
       });
     }
 
-    const token = generateToken({
-      id: user.id,
-      email: user.email,
-      role: user.role
+    const { email, password } = validation.data;
+
+    const supabase = createClient();
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
     });
 
-    res.json({
+    if (authError || !authData.user) {
+      console.log('❌ Login failed for:', email, 'Error:', authError?.message);
+      return res.status(401).json({ success: false, error: 'Invalid credentials', code: 'INVALID_CREDENTIALS' });
+    }
+
+    const { data: user, error: userError } = await supabase
+      .from('user')
+      .select('id, email, name, role, department, avatar_url')
+      .eq('id', authData.user.id)
+      .single();
+
+    if (userError || !user) {
+      return res.status(401).json({ success: false, error: 'User not found', code: 'USER_NOT_FOUND' });
+    }
+
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET!);
+    const token = await new SignJWT({ id: user.id, email: user.email, role: user.role, department: user.department })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuedAt()
+      .setExpirationTime('7d')
+      .sign(secret);
+
+    await supabase.from('user_activity').insert({
+      user_id: user.id,
+      activity_type: 'LOGIN',
+      description: 'User logged in',
+      resource_type: 'auth',
+      resource_id: user.id,
+    });
+
+    console.log('✅ Login successful for:', user.email);
+    return res.json({
       success: true,
       data: {
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          department: user.department
-        },
-        token
-      }
+        user: { id: user.id, email: user.email, name: user.name, role: user.role, department: user.department, avatar_url: user.avatar_url },
+        token,
+        session: authData.session ?? null,
+      },
+      message: 'Login successful',
     });
-
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ error: 'Login failed' });
+    return res.status(500).json({ success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' });
+  }
+});
+
+// Logout endpoint
+router.post('/logout', async (req: Request, res: Response) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, error: 'No token provided', code: 'NO_TOKEN' });
+    }
+
+    const token = authHeader.substring(7);
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET!);
+    let userId: string | undefined;
+    try {
+      const { payload } = await jwtVerify(token, secret);
+      userId = payload.id as string;
+    } catch (e) {
+      // Token is invalid, but we'll still try to sign out from Supabase
+    }
+
+    const supabase = createClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) console.warn('Supabase signOut error', error);
+
+    if (userId) {
+      await supabase.from('user_activity').insert({ user_id: userId, activity_type: 'LOGOUT', description: 'User logged out', resource_type: 'auth', resource_id: userId });
+    }
+
+    return res.json({ success: true, message: 'Logout successful' });
+  } catch (error) {
+    console.error('Logout error:', error);
+    return res.status(500).json({ success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' });
+  }
+});
+
+// Get current user endpoint (using auth middleware)
+router.get('/me', validateAuth, async (req: Request, res: Response) => {
+  try {
+    const user = (req as AuthenticatedRequest).user;
+    return res.json({ success: true, data: { user } });
+  } catch (error) {
+    console.error('Me endpoint error:', error);
+    return res.status(500).json({ success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' });
+  }
+});
+
+// Register endpoint
+router.post('/register', async (req: Request, res: Response) => {
+  try {
+    const body = req.body;
+    const validation = registerSchema.safeParse(body);
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: validation.error.errors
+      });
+    }
+
+    const { email, password, name, department, role = 'STAFF' } = validation.data;
+
+    const supabase = createClient();
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { name, department, role } }
+    });
+
+    if (authError) {
+      return res.status(400).json({ success: false, error: authError.message, code: 'REGISTRATION_ERROR' });
+    }
+
+    if (!authData.user) {
+      return res.status(400).json({ success: false, error: 'Registration failed', code: 'REGISTRATION_FAILED' });
+    }
+
+    // Create user record
+    const { data: user, error: userError } = await supabase.from('user').insert({
+      id: authData.user.id,
+      email,
+      name,
+      role,
+      department
+    }).select().single();
+
+    if (userError) {
+      console.error('User creation error:', userError);
+      return res.status(500).json({ success: false, error: 'Failed to create user profile', code: 'USER_CREATION_ERROR' });
+    }
+
+    return res.status(201).json({
+      success: true,
+      data: { user: { id: user.id, email: user.email, name: user.name, role: user.role, department: user.department } },
+      message: 'Registration successful. Please check your email to verify your account.'
+    });
+  } catch (error) {
+    console.error('Registration error:', error);
+    return res.status(500).json({ success: false, error: 'Internal server error', code: 'INTERNAL_ERROR' });
   }
 });
 

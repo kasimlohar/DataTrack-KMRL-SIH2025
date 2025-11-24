@@ -1,0 +1,575 @@
+import { ImageAnnotatorClient } from '@google-cloud/vision';
+import { tmpdir } from 'os';
+import { fromBuffer } from 'pdf2pic';
+import {
+  LanguageDetectionResult,
+  OCRResult,
+  TextBlock
+} from '../types/ai.types.js';
+
+// PDF processing via image conversion (pdf-parse removed due to ESM incompatibility)
+// Using pdf2pic + Google Vision as primary method for all PDFs
+
+// File type detection
+type FileType = 'pdf' | 'image' | 'text' | 'unknown';
+
+interface FileTypeDetectionResult {
+  type: FileType;
+  mimeType?: string;
+  confidence: number;
+}
+
+/**
+ * Smart OCR Service with automatic file type detection
+ * Supports bilingual text extraction (English + Malayalam)
+ *
+ * Features:
+ * - Direct text extraction from PDFs with text layers
+ * - PDF to image conversion for scanned PDFs
+ * - Image OCR using Google Cloud Vision API
+ * - Plain text file handling
+ * - Automatic file type detection
+ */
+export class OCRService {
+  private visionClient!: ImageAnnotatorClient;
+  private maxRetries = 3;
+  private retryDelay = 1000; // milliseconds
+
+  constructor() {
+    this.initializeVisionClient();
+  }
+
+  private initializeVisionClient() {
+    try {
+      const credentials = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+
+      if (!credentials) {
+        console.warn('GOOGLE_APPLICATION_CREDENTIALS not set - OCR for images will fail');
+        // Don't throw, allow service to work for non-image files
+      }
+
+      this.visionClient = new ImageAnnotatorClient({
+        keyFilename: credentials,
+        // Alternative: use key directly if stored as JSON string
+        // credentials: JSON.parse(process.env.GOOGLE_CLOUD_KEY || '{}')
+      });
+    } catch (error) {
+      console.error('Failed to initialize Google Cloud Vision client:', error);
+      // Allow construction to continue for non-Vision use cases
+    }
+  }
+
+  /**
+   * Smart text extraction that auto-detects file type
+   * - PDFs: Try direct text extraction first, fallback to OCR for scanned pages
+   * - Images: Use Google Vision OCR
+   * - Text: Direct extraction
+   */
+  async extractTextFromDocument(fileBuffer: Buffer): Promise<OCRResult> {
+    const startTime = Date.now();
+
+    try {
+      // Detect file type
+      const fileTypeResult = this.detectFileType(fileBuffer);
+      console.log(`Detected file type: ${fileTypeResult.type} (${fileTypeResult.mimeType || 'N/A'})`);
+
+      let result: OCRResult;
+
+      switch (fileTypeResult.type) {
+        case 'pdf':
+          result = await this.extractFromPDF(fileBuffer);
+          break;
+
+        case 'text':
+          result = await this.extractFromText(fileBuffer);
+          break;
+
+        case 'image':
+          result = await this.extractFromImage(fileBuffer);
+          break;
+
+        default:
+          // Try image OCR as fallback
+          console.warn('Unknown file type, attempting image OCR...');
+          result = await this.extractFromImage(fileBuffer);
+          break;
+      }
+
+      // Update processing time
+      result.metadata.processingTime = Date.now() - startTime;
+      return result;
+
+    } catch (error) {
+      console.error('Document text extraction failed:', error);
+      return {
+        success: false,
+        fullText: '',
+        confidence: 0,
+        language: 'en',
+        blocks: [],
+        metadata: {
+          processingTime: Date.now() - startTime,
+          apiProvider: 'Smart OCR',
+          textLength: 0
+        },
+        error: error instanceof Error ? error.message : 'Unknown extraction error'
+      };
+    }
+  }
+
+  /**
+   * Detect file type from buffer content
+   */
+  private detectFileType(buffer: Buffer): FileTypeDetectionResult {
+    // Check magic numbers (first bytes)
+    if (buffer.length < 8) {
+      return { type: 'unknown', confidence: 0.5 };
+    }
+
+    // PDF: starts with %PDF-
+    if (buffer.toString('utf8', 0, 5) === '%PDF-') {
+      return { type: 'pdf', mimeType: 'application/pdf', confidence: 1.0 };
+    }
+
+    // PNG: starts with \x89PNG
+    if (buffer[0] === 0x89 && buffer.toString('utf8', 1, 4) === 'PNG') {
+      return { type: 'image', mimeType: 'image/png', confidence: 1.0 };
+    }
+
+    // JPEG: starts with \xFF\xD8\xFF
+    if (buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF) {
+      return { type: 'image', mimeType: 'image/jpeg', confidence: 1.0 };
+    }
+
+    // TIFF: starts with II (little-endian) or MM (big-endian)
+    if ((buffer[0] === 0x49 && buffer[1] === 0x49) || (buffer[0] === 0x4D && buffer[1] === 0x4D)) {
+      return { type: 'image', mimeType: 'image/tiff', confidence: 1.0 };
+    }
+
+    // GIF: starts with GIF87a or GIF89a
+    if (buffer.toString('utf8', 0, 3) === 'GIF') {
+      return { type: 'image', mimeType: 'image/gif', confidence: 1.0 };
+    }
+
+    // WebP: starts with RIFF....WEBP
+    if (buffer.toString('utf8', 0, 4) === 'RIFF' && buffer.toString('utf8', 8, 12) === 'WEBP') {
+      return { type: 'image', mimeType: 'image/webp', confidence: 1.0 };
+    }
+
+    // Plain text: check if mostly printable ASCII/UTF-8
+    const sample = buffer.toString('utf8', 0, Math.min(1000, buffer.length));
+    const printableRatio = (sample.match(/[\x20-\x7E\n\r\t\u0D00-\u0D7F]/g) || []).length / sample.length;
+
+    if (printableRatio > 0.7) {
+      return { type: 'text', mimeType: 'text/plain', confidence: printableRatio };
+    }
+
+    return { type: 'unknown', confidence: 0.3 };
+  }
+
+  /**
+   * Extract text from PDF via image conversion (pdf-parse removed due to ESM issues)
+   * Uses pdf2pic + Google Vision OCR for all PDFs
+   */
+  private async extractFromPDF(buffer: Buffer): Promise<OCRResult> {
+    const startTime = Date.now();
+
+    try {
+      console.log('📄 Converting PDF to images for OCR (pdf-parse bypassed)...');
+      return await this.extractFromScannedPDF(buffer);
+    } catch (error) {
+      console.error('PDF processing failed:', error);
+      throw new Error(`PDF OCR failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Convert scanned PDF to images and run OCR
+   */
+  private async extractFromScannedPDF(buffer: Buffer): Promise<OCRResult> {
+    const startTime = Date.now();
+
+    try {
+      // Configure pdf2pic converter
+      const converter = fromBuffer(buffer, {
+        density: 200, // DPI (higher = better quality but slower)
+        saveFilename: 'temp-pdf-page',
+        savePath: './temp', // Temporary directory
+        format: 'png',
+        width: 2000, // Max width in pixels
+        height: 2800 // Max height in pixels
+      });
+
+      // Convert first page (for multi-page, we'd loop)
+      // Note: pdf2pic returns base64 or file path depending on config
+      const pageImage = await converter(1, { responseType: 'buffer' });
+
+      if (!pageImage || !pageImage.buffer) {
+        throw new Error('Failed to convert PDF page to image');
+      }
+
+      console.log('📄 Converted PDF page to image, running OCR...');
+
+      // Run OCR on the image
+      const ocrResult = await this.performOCRWithRetry(pageImage.buffer as Buffer);
+
+      return {
+        success: true,
+        fullText: ocrResult.fullText,
+        confidence: ocrResult.confidence,
+        language: ocrResult.language,
+        blocks: ocrResult.blocks,
+        metadata: {
+          processingTime: Date.now() - startTime,
+          apiProvider: 'pdf2pic + Google Cloud Vision',
+          textLength: ocrResult.fullText.length
+        }
+      };
+
+    } catch (error) {
+      console.error('Scanned PDF OCR failed:', error);
+      throw new Error(`Scanned PDF processing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Extract text from plain text file
+   */
+  private async extractFromText(buffer: Buffer): Promise<OCRResult> {
+    const startTime = Date.now();
+
+    try {
+      // Try UTF-8 first, fallback to other encodings if needed
+      let text = buffer.toString('utf8');
+
+      // Validate UTF-8 decoding
+      if (!this.isValidText(text)) {
+        // Try Latin-1 as fallback
+        text = buffer.toString('latin1');
+      }
+
+      const language = this.detectLanguage(text);
+
+      return {
+        success: true,
+        fullText: text,
+        confidence: 1.0, // Perfect confidence for direct text
+        language: language.language,
+        blocks: [],
+        metadata: {
+          processingTime: Date.now() - startTime,
+          apiProvider: 'Direct text extraction',
+          textLength: text.length
+        }
+      };
+
+    } catch (error) {
+      throw new Error(`Text extraction failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Extract text from image using Google Cloud Vision API
+   */
+  private async extractFromImage(buffer: Buffer): Promise<OCRResult> {
+    const startTime = Date.now();
+
+    try {
+      const result = await this.performOCRWithRetry(buffer);
+
+      return {
+        success: true,
+        fullText: result.fullText,
+        confidence: result.confidence,
+        language: result.language,
+        blocks: result.blocks,
+        metadata: {
+          processingTime: Date.now() - startTime,
+          apiProvider: 'Google Cloud Vision',
+          textLength: result.fullText.length
+        }
+      };
+
+    } catch (error) {
+      throw new Error(`Image OCR failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Perform OCR with retry logic (for images only)
+   */
+  private async performOCRWithRetry(fileBuffer: Buffer): Promise<{
+    fullText: string;
+    confidence: number;
+    language: 'en' | 'ml' | 'mixed';
+    blocks: TextBlock[];
+  }> {
+    let lastError: Error | null = null;
+
+    for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
+      try {
+        if (!this.visionClient) {
+          throw new Error('Google Cloud Vision client not initialized. Check GOOGLE_APPLICATION_CREDENTIALS.');
+        }
+
+        const request = {
+          image: { content: fileBuffer.toString('base64') },
+          features: [{ type: 'TEXT_DETECTION' }],
+          imageContext: {
+            languageHints: ['en', 'ml'], // English and Malayalam
+          }
+        };
+
+        const [result] = await this.visionClient.annotateImage(request);
+
+        const detections = result.textAnnotations || [];
+
+        if (detections.length === 0) {
+          throw new Error('No text detected in image');
+        }
+
+        const fullText = detections[0]?.description || '';
+        const blocks = this.extractTextBlocks(detections.slice(1)); // Skip first element (full text)
+        const confidence = this.calculateAverageConfidence(detections);
+        const language = this.detectLanguage(fullText);
+
+        return {
+          fullText,
+          confidence,
+          language: language.language,
+          blocks
+        };
+
+      } catch (error) {
+        lastError = error as Error;
+        console.warn(`OCR attempt ${attempt}/${this.maxRetries} failed:`, error);
+
+        if (attempt < this.maxRetries) {
+          await this.sleep(this.retryDelay * attempt); // Exponential backoff
+        }
+      }
+    }
+
+    throw lastError || new Error('OCR failed after all retry attempts');
+  }
+
+  private extractTextBlocks(annotations: any[]): TextBlock[] {
+    return annotations.map(annotation => {
+      const vertices = annotation.boundingPoly?.vertices || [];
+
+      return {
+        text: annotation.description || '',
+        confidence: annotation.confidence || 0.8, // Default confidence if not provided
+        boundingBox: vertices.length >= 4 ? {
+          x: Math.min(...vertices.map((v: any) => v.x || 0)),
+          y: Math.min(...vertices.map((v: any) => v.y || 0)),
+          width: Math.max(...vertices.map((v: any) => v.x || 0)) - Math.min(...vertices.map((v: any) => v.x || 0)),
+          height: Math.max(...vertices.map((v: any) => v.y || 0)) - Math.min(...vertices.map((v: any) => v.y || 0))
+        } : undefined
+      };
+    });
+  }
+
+  private calculateAverageConfidence(detections: any[]): number {
+    if (detections.length === 0) return 0;
+
+    const confidences = detections
+      .map(d => d.confidence)
+      .filter(c => typeof c === 'number');
+
+    if (confidences.length === 0) return 0.8; // Default confidence
+
+    return confidences.reduce((sum, conf) => sum + conf, 0) / confidences.length;
+  }
+
+  /**
+   * Detect primary language in text (English, Malayalam, or Mixed)
+   */
+  detectLanguage(text: string): LanguageDetectionResult {
+    // Malayalam Unicode range: 0x0D00-0x0D7F
+    const malayalamRegex = /[\u0D00-\u0D7F]/g;
+    const englishRegex = /[a-zA-Z]/g;
+
+    const malayalamMatches = (text.match(malayalamRegex) || []).length;
+    const englishMatches = (text.match(englishRegex) || []).length;
+    const total = malayalamMatches + englishMatches;
+
+    if (total === 0) {
+      return {
+        language: 'en',
+        confidence: 0.5,
+        malayalamRatio: 0,
+        englishRatio: 0,
+        totalCharacters: text.length
+      };
+    }
+
+    const malayalamRatio = malayalamMatches / total;
+    const englishRatio = englishMatches / total;
+
+    let language: 'en' | 'ml' | 'mixed';
+    let confidence: number;
+
+    if (malayalamRatio > 0.7) {
+      language = 'ml';
+      confidence = malayalamRatio;
+    } else if (malayalamRatio < 0.3) {
+      language = 'en';
+      confidence = englishRatio;
+    } else {
+      language = 'mixed';
+      confidence = 0.8; // High confidence for mixed detection
+    }
+
+    return {
+      language,
+      confidence,
+      malayalamRatio,
+      englishRatio,
+      totalCharacters: text.length
+    };
+  }
+
+  /**
+   * Validate that extracted text is meaningful (not garbage)
+   */
+  private isValidText(text: string): boolean {
+    if (!text || text.length < 10) return false;
+    if (text.length > 1000000) return false; // Suspiciously long
+
+    // Check for reasonable character distribution
+    // Allow English letters, Malayalam, numbers, common punctuation, whitespace
+    const validChars = text.match(/[a-zA-Z\u0D00-\u0D7F0-9\s.,!?;:()\-—–\n\r\t]/g) || [];
+    const validRatio = validChars.length / text.length;
+
+    // At least 60% should be valid characters
+    return validRatio > 0.6;
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  /**
+   * Extract text from multiple pages (for multi-page PDFs)
+   */
+  async extractTextFromPages(pageBuffers: Buffer[]): Promise<OCRResult[]> {
+    const results: OCRResult[] = [];
+
+    for (let i = 0; i < pageBuffers.length; i++) {
+      console.log(`Processing page ${i + 1}/${pageBuffers.length}...`);
+      const result = await this.extractTextFromDocument(pageBuffers[i]);
+      results.push(result);
+    }
+
+    return results;
+  }
+
+  /**
+   * Combine OCR results from multiple pages
+   */
+  combineOCRResults(results: OCRResult[]): OCRResult {
+    const successful = results.filter(r => r.success);
+
+    if (successful.length === 0) {
+      return {
+        success: false,
+        fullText: '',
+        confidence: 0,
+        language: 'en',
+        blocks: [],
+        metadata: {
+          processingTime: 0,
+          apiProvider: 'Smart OCR',
+          textLength: 0
+        },
+        error: 'All page extraction attempts failed'
+      };
+    }
+
+    const fullText = successful.map(r => r.fullText).join('\n\n');
+    const averageConfidence = successful.reduce((sum, r) => sum + r.confidence, 0) / successful.length;
+    const totalProcessingTime = results.reduce((sum, r) => sum + r.metadata.processingTime, 0);
+    const allBlocks = successful.flatMap(r => r.blocks);
+
+    // Determine primary language
+    const languageDetection = this.detectLanguage(fullText);
+
+    return {
+      success: true,
+      fullText,
+      confidence: averageConfidence,
+      language: languageDetection.language,
+      blocks: allBlocks,
+      metadata: {
+        processingTime: totalProcessingTime,
+        apiProvider: 'Smart OCR (combined)',
+        textLength: fullText.length
+      }
+    };
+  }
+
+  /**
+   * Process multi-page PDF via image conversion
+   */
+  async extractFromMultiPagePDF(buffer: Buffer, maxPages: number = 10): Promise<OCRResult> {
+    const startTime = Date.now();
+
+    try {
+      console.log('Multi-page PDF - converting pages to images for OCR...');
+
+      const converter = fromBuffer(buffer, {
+        density: 200,
+        saveFilename: 'temp-pdf-page',
+        savePath: tmpdir(),
+        format: 'png',
+        width: 2000,
+        height: 2800
+      });
+
+      const pageResults: OCRResult[] = [];
+      // Process up to maxPages (we don't know total count without pdf-parse)
+      console.log(`Attempting to process up to ${maxPages} pages...`);
+
+      for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+        try {
+          console.log(`Processing page ${pageNum}...`);
+          const pageImage = await converter(pageNum, { responseType: 'buffer' });
+
+          if (pageImage && pageImage.buffer) {
+            const ocrResult = await this.performOCRWithRetry(pageImage.buffer as Buffer);
+            pageResults.push({
+              success: true,
+              fullText: ocrResult.fullText,
+              confidence: ocrResult.confidence,
+              language: ocrResult.language,
+              blocks: ocrResult.blocks,
+              metadata: {
+                processingTime: 0,
+                apiProvider: 'Google Cloud Vision',
+                textLength: ocrResult.fullText.length
+              }
+            });
+          }
+        } catch (error) {
+          console.error(`Failed to process page ${pageNum} (likely end of document):`, error);
+          // Stop processing if we hit an error (likely no more pages)
+          break;
+        }
+      }
+
+      if (pageResults.length === 0) {
+        throw new Error('Failed to extract text from any page');
+      }
+
+      return this.combineOCRResults(pageResults);
+
+    } catch (error) {
+      console.error('Multi-page PDF processing failed:', error);
+      throw error;
+    }
+  }
+}
+
+// Export singleton instance
+export const ocrService = new OCRService();

@@ -1,10 +1,10 @@
-import express from 'express';
+import compression from 'compression';
 import cors from 'cors';
+import dotenv from 'dotenv';
+import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import compression from 'compression';
-import dotenv from 'dotenv';
-import authRoutes from './routes/auth';
+import authRoutes from './routes/auth.ts';
 
 dotenv.config();
 
@@ -24,16 +24,26 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
+  res.json({
+    status: 'OK',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development'
   });
 });
 
 // API routes
-app.use('/api', (req, res) => {
-  res.json({ message: 'DataTrack API v1.0 - Ready for SIH 2025' });
+app.use('/api/auth', authRoutes);
+
+// Default API info
+app.get('/api', (req, res) => {
+  res.json({
+    message: 'DataTrack API v1.0 - Ready for SIH 2025',
+    version: '1.0.0',
+    endpoints: {
+      health: '/health',
+      auth: '/api/auth',
+    }
+  });
 });
 
 // Error handling
@@ -50,5 +60,8 @@ app.use((req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 DataTrack Server running on port ${PORT}`);
   console.log(`📊 Health check: http://localhost:${PORT}/health`);
-  console.log(`🔌 API endpoint: http://localhost:${PORT}/api`);
+  console.log(`🔌 API info: http://localhost:${PORT}/api`);
+  console.log(`🤖 AI Services: http://localhost:${PORT}/api/ai/health`);
+  console.log(`🔐 Auth endpoints: http://localhost:${PORT}/api/auth`);
+  console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 });

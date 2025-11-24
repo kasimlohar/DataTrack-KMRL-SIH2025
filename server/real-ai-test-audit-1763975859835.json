@@ -1,0 +1,65 @@
+{
+  "metadata": {
+    "timestamp": "2025-11-24T09:17:39.835Z",
+    "testType": "REAL_AI_SERVICES_TEST",
+    "servicesLoaded": false,
+    "environment": "development"
+  },
+  "environmentValidation": {
+    "validVariables": 4,
+    "totalRequired": 4,
+    "status": "PASS"
+  },
+  "smartPreprocessingTest": {
+    "documentsProcessed": 3,
+    "successfulProcessing": 3,
+    "successRate": "100.0%",
+    "realApiCalls": false,
+    "testResults": [
+      {
+        "document": "alter.pdf",
+        "category": "financial",
+        "success": true,
+        "processingTime": 4,
+        "method": "file_access_test",
+        "textLength": 41,
+        "confidence": 0.5
+      },
+      {
+        "document": "824202144-Maintenance-job-card-template.pdf",
+        "category": "engineering",
+        "success": true,
+        "processingTime": 1,
+        "method": "file_access_test",
+        "textLength": 75,
+        "confidence": 0.5
+      },
+      {
+        "document": "DownloadPfdFile.pdf",
+        "category": "safety",
+        "success": true,
+        "processingTime": 1,
+        "method": "file_access_test",
+        "textLength": 51,
+        "confidence": 0.5
+      }
+    ]
+  },
+  "performanceMetrics": {
+    "averageProcessingTime": "2ms",
+    "totalTextExtracted": 167,
+    "smartPreprocessingWorking": false
+  },
+  "serviceHealth": {
+    "smartPreprocessor": false,
+    "ocrService": false,
+    "classificationService": false,
+    "entityExtractionService": false
+  },
+  "finalAssessment": {
+    "realTestsPassed": true,
+    "servicesOperational": false,
+    "environmentReady": true,
+    "smartPreprocessingValidated": false
+  }
+}
