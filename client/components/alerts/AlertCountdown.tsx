@@ -64,15 +64,19 @@ export function AlertCountdown() {
   // Listen for new alert events
   useEffect(() => {
     const handleNewAlert = async (event: CustomEvent) => {
-      console.log('[AlertDialog] 🔔 New alert event received!', event.detail);
+      console.log('[AlertDialog] 🔔 Alert event received');
       
-      // Fetch full alert details
+      // Fetch alert details and open dialog
+      // Backend waits for this first poll before starting countdown
       try {
         const response = await fetch("http://localhost:8001/api/alerts/pending");
         const data = await response.json();
+        
         if (data.success && data.data.alerts.length > 0) {
-          setAlert(data.data.alerts[0]); // Show first alert
+          const newAlert = data.data.alerts[0];
+          setAlert(newAlert);
           setIsOpen(true);
+          console.log('[AlertDialog] ✅ Dialog opened - countdown started');
         }
       } catch (error) {
         console.error("[AlertDialog] Failed to fetch alert:", error);

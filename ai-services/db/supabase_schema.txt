@@ -33,6 +33,10 @@ CREATE TABLE documents (
     classification_confidence FLOAT,
     target_department TEXT,  -- Which department this doc is relevant to
     
+    -- Priority and source tracking
+    priority_score INTEGER,  -- 0-100 score from priority_scorer (HIGH ≥50, MEDIUM 30-49, LOW <30)
+    sent_by_method TEXT DEFAULT 'user portal',  -- 'user portal', 'sharepoint', 'email cc', etc.
+    
     -- RAG metadata
     chunk_count INTEGER DEFAULT 0,
     
@@ -67,6 +71,7 @@ CREATE INDEX idx_users_department ON users(department);
 CREATE INDEX idx_documents_s3_key ON documents(s3_key);
 CREATE INDEX idx_documents_classification ON documents(classification);
 CREATE INDEX idx_documents_target_department ON documents(target_department);
+CREATE INDEX idx_documents_priority_score ON documents(priority_score DESC);
 CREATE INDEX idx_documents_created_at ON documents(created_at DESC);
 CREATE INDEX idx_documents_uploaded_by_id ON documents(uploaded_by_id);
 CREATE INDEX idx_chat_user ON chat_history(user_id);
@@ -77,4 +82,6 @@ CREATE INDEX idx_chat_created ON chat_history(created_at DESC);
 COMMENT ON COLUMN documents.translated_text IS 'Only populated if original_language != en. Saves storage by avoiding duplicate English text.';
 COMMENT ON COLUMN documents.processing_id IS 'Unique ID for tracking the upload/processing session. Useful for debugging.';
 COMMENT ON COLUMN documents.target_department IS 'Which KMRL department this document is most relevant to, based on classification.';
+COMMENT ON COLUMN documents.priority_score IS 'Priority score 0-100 calculated by priority_scorer. HIGH ≥50, MEDIUM 30-49, LOW <30. Used for alert system and filtering.';
+COMMENT ON COLUMN documents.sent_by_method IS 'Upload source: user portal (current app), sharepoint (future), email cc (future), etc. Tracks document ingestion method.';
 COMMENT ON COLUMN documents.uploaded_by_name IS 'Denormalized from users table for query performance. No joins needed for display.';

@@ -18,13 +18,23 @@ cancelled_alerts: set = set()
 
 @router.get("/pending")
 async def get_all_pending_alerts():
-    """Get all pending alerts with countdown status"""
+    """Get all pending alerts with countdown status.
+    
+    IMPORTANT: First poll from frontend triggers countdown start.
+    This ensures user sees dialog before countdown begins.
+    """
     current_time = time.time()
     active_alerts = []
     
     for alert_id, alert_data in list(pending_alerts.items()):
         if alert_id in cancelled_alerts:
             continue
+        
+        # START COUNTDOWN on first poll (frontend confirmed dialog is open)
+        if not alert_data.get("countdown_started", False):
+            print(f"[ALERT-API] ✅ Frontend polled - starting countdown for {alert_id}")
+            alert_data["countdown_started"] = True
+            alert_data["expires_at"] = current_time + 16  # Full 16 seconds from NOW
             
         time_remaining = max(0, int(alert_data["expires_at"] - current_time))
         

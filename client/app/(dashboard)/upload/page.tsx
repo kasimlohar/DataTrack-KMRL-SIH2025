@@ -315,10 +315,11 @@ const DocumentUploadPage = () => {
       if (apiResult.data && apiResult.data.alert) {
         console.log('[ALERT] ✅ High priority alert detected!', apiResult.data.alert);
         console.log('[ALERT] 🚀 Dispatching alert-created event...');
-        // Dispatch custom event to trigger AlertCountdown component
-        const event = new CustomEvent('alert-created', { detail: apiResult.data.alert });
+        const event = new CustomEvent('alert-created', { 
+          detail: apiResult.data.alert
+        });
         window.dispatchEvent(event);
-        console.log('[ALERT] ✅ Event dispatched successfully');
+        console.log('[ALERT] ✅ Event dispatched - dialog will start countdown');
       } else {
         console.log('[ALERT] ℹ️ No alert in response (LOW/MEDIUM priority)');
       }

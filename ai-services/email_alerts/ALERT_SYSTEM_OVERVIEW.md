@@ -230,12 +230,62 @@ Even if 15 documents are uploaded simultaneously:
 
 ---
 
+## Database Integration
+
+### Priority Score Storage
+Every document's priority score is automatically saved to the database:
+
+```sql
+ALTER TABLE documents ADD COLUMN priority_score INTEGER;
+```
+
+**Benefits:**
+- ✅ **Analytics Dashboard**: Track high-priority document trends over time
+- ✅ **Department Insights**: See which departments handle critical documents
+- ✅ **Performance Metrics**: Measure average priority scores by category
+- ✅ **Historical Analysis**: Query past priority distributions
+
+**Example Queries:**
+```sql
+-- Find all high-priority documents from last week
+SELECT filename, priority_score, classification, uploaded_by_department
+FROM documents
+WHERE priority_score >= 50
+  AND created_at >= NOW() - INTERVAL '7 days'
+ORDER BY priority_score DESC;
+
+-- Average priority by department
+SELECT uploaded_by_department, 
+       AVG(priority_score) as avg_priority,
+       COUNT(*) as doc_count
+FROM documents
+GROUP BY uploaded_by_department
+ORDER BY avg_priority DESC;
+```
+
+### Upload Source Tracking
+The `sent_by_method` field tracks how documents enter the system:
+
+**Current Values:**
+- `user portal` - Uploaded via web interface (current implementation)
+- `sharepoint` - Synced from SharePoint (future)
+- `email cc` - Forwarded to documents@kmrl.in (future)
+- `api integration` - Third-party API uploads (future)
+
+**Use Cases:**
+- ✅ **Audit Trail**: Know the origin of every document
+- ✅ **Integration Analytics**: Track which channels are most used
+- ✅ **Source-Based Routing**: Different workflows for different sources
+
+---
+
 ## Technical Stack
-- **Priority Scoring**: Python rules engine
+- **Priority Scoring**: Python rules engine (calculate_priority)
 - **AI Content Generation**: Google Gemini 2.0 Flash
-- **Email Service**: Resend API
-- **Background Processing**: FastAPI BackgroundTasks
-- **Database**: Supabase (user directory)
+- **Email Service**: Resend API (alerts@lohokane.in)
+- **Background Processing**: FastAPI BackgroundTasks (non-blocking)
+- **Database**: Supabase PostgreSQL (priority_score + sent_by_method storage)
+- **Frontend**: React Dialog with 10-second countdown timer
 
 ---
 

@@ -24,16 +24,18 @@
 
 ### Document Management
 - **Cloud Storage:** AWS S3 integration with presigned URLs
-- **Metadata Database:** Supabase PostgreSQL for fast queries
+- **Metadata Database:** Supabase PostgreSQL with priority scoring and source tracking
 - **Vector Database:** Pinecone for semantic search
 - **Real-time Updates:** Live document status and processing feedback
+- **Analytics Ready:** Priority scores and upload sources stored for comprehensive reporting
 
 ### Intelligent Alert System (NEW)
-- **Priority Scoring:** Automatic document prioritization (0-100 points)
+- **Priority Scoring:** Automatic document prioritization (0-100 points) - stored in database for analytics
 - **Smart Routing:** Alerts sent only to relevant departments
 - **AI-Generated Emails:** Gemini creates subject lines and summaries
 - **10-Second Countdown:** User confirmation before sending
 - **Non-Blocking:** Zero performance impact on uploads
+- **Source Tracking:** Records upload method (user portal, sharepoint, email cc) for auditing
 
 ### Analytics & Compliance
 - **Real-time Analytics:** Document processing metrics, classification accuracy, department stats
@@ -156,7 +158,12 @@ Process a document with OCR, language detection, translation, and classification
       "confidence": 0.85,
       "department": "Safety",
       "priority": "high",
+      "priority_score": 70,
       "error": null
+    },
+    "metadata": {
+      "sent_by_method": "user portal",
+      "uploaded_by_department": "Safety"
     }
   }
 }

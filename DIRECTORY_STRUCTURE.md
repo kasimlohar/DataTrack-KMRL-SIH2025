@@ -98,6 +98,7 @@ DataTrack-KMRL-SIH2025/
 │
 ├── ai-services/                    # AI/ML Backend (Python FastAPI)
 │   ├── .env                       # Environment variables (GITIGNORED)
+│   ├── .env.example               # Environment template
 │   ├── .gitignore
 │   ├── requirements.txt           # Python dependencies
 │   ├── service-account-file.json  # Google Cloud credentials (GITIGNORED)
@@ -109,7 +110,7 @@ DataTrack-KMRL-SIH2025/
 │   │   ├── __init__.py
 │   │   ├── supabase_client.py    # Supabase PostgreSQL client
 │   │   ├── pinecone_client.py    # Pinecone vector DB client
-│   │   └── supabase_schema.txt   # Database schema SQL
+│   │   └── supabase_schema.txt   # Database schema (includes priority_score, sent_by_method)
 │   │
 │   ├── email_alerts/              # Intelligent Alert System
 │   │   ├── __init__.py
@@ -162,7 +163,7 @@ DataTrack-KMRL-SIH2025/
 │   │   └── routers/              # API endpoints
 │   │       ├── __init__.py
 │   │       ├── auth.py           # Authentication (login/register)
-│   │       ├── ocr.py            # OCR endpoints (with RAG integration)
+│   │       ├── ocr.py            # OCR + Classification + Priority Scoring + RAG
 │   │       ├── classify.py       # Classification endpoints
 │   │       ├── extract.py        # Entity extraction
 │   │       ├── document.py       # Document CRUD (list, search, details)
