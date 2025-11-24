@@ -5,8 +5,8 @@ import express from 'express';
 import helmet from 'helmet';
 import http from 'http';
 import morgan from 'morgan';
-import analyticsRoutes from './routes/analytics.ts';
-import authRoutes from './routes/auth.ts';
+import { errorHandler, errorLogger, notFoundHandler } from './middleware/errorHandler';
+import apiRoutes from './routes/index';
 import notificationRoutes from './routes/notifications.ts';
 import { websocketService } from './services/websocketService.js';
 
@@ -22,14 +22,56 @@ websocketService.initialize(httpServer);
 // Middleware
 app.use(helmet());
 
-// CORS configuration - Allow development testing
+// CORS configuration - Production-ready with origin whitelist
 const isDevelopment = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
-app.use(cors({
-  origin: isDevelopment
-    ? true // Allow all origins in development (including file:// for testing)
-    : (process.env.CLIENT_URL || 'http://localhost:3000'),
-  credentials: true
-}));
+
+// Allowed origins whitelist
+const allowedOrigins = [
+  'http://localhost:3000', // Next.js dev
+  'http://localhost:3001', // Alternative dev port
+  'https://datatrack-kmrl.vercel.app', // Production frontend
+  process.env.FRONTEND_URL, // Dynamic frontend URL from env
+  process.env.CLIENT_URL, // Legacy env variable support
+].filter(Boolean); // Remove undefined values
+
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps, Postman, curl)
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    // In development, allow all origins
+    if (isDevelopment) {
+      return callback(null, true);
+    }
+
+    // In production, check whitelist
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      console.warn(`⚠️ Blocked CORS request from origin: ${origin}`);
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true, // Allow cookies and authorization headers
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'Accept',
+    'Origin',
+    'Access-Control-Request-Method',
+    'Access-Control-Request-Headers',
+  ],
+  exposedHeaders: ['Content-Range', 'X-Content-Range'],
+  maxAge: 86400, // 24 hours - cache preflight requests
+};
+
+app.use(cors(corsOptions));
+
+// Note: Preflight (OPTIONS) requests are automatically handled by cors() middleware above
 app.use(compression());
 app.use(morgan('combined'));
 app.use(express.json({ limit: '50mb' }));
@@ -44,48 +86,39 @@ app.get('/health', (req, res) => {
   });
 });
 
-// API routes
-app.use('/api/auth', authRoutes);
-app.use('/api/analytics', analyticsRoutes);
+// Mount notifications BEFORE /api router (to avoid catch-all 404 handler)
 app.use('/api/notifications', notificationRoutes);
 
-// Default API info
-app.get('/api', (req, res) => {
-  res.json({
-    message: 'DataTrack API v1.0 - Ready for SIH 2025',
-    version: '1.0.0',
-    endpoints: {
-      health: '/health',
-      auth: '/api/auth',
-      analytics: '/api/analytics',
-      notifications: '/api/notifications',
-      websocket: '/socket.io',
-    },
-    websocket: {
-      connected: websocketService.getConnectedUserCount(),
-      path: '/socket.io',
-    },
-  });
-});
+// Mount all API routes (auth, documents, search, analytics)
+app.use('/api', apiRoutes);
 
-// Error handling
-app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
-});
+// Error logging middleware (before error handler)
+app.use(errorLogger);
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' });
-});
+// Centralized error handler
+app.use(errorHandler);
+
+// 404 handler (must be last)
+app.use(notFoundHandler);
 
 httpServer.listen(PORT, () => {
-  console.log(`🚀 DataTrack Server running on port ${PORT}`);
-  console.log(`📊 Health check: http://localhost:${PORT}/health`);
-  console.log(`🔌 API info: http://localhost:${PORT}/api`);
-  console.log(`🤖 AI Services: http://localhost:${PORT}/api/ai/health`);
-  console.log(`🔐 Auth endpoints: http://localhost:${PORT}/api/auth`);
-  console.log(`📬 Notifications: http://localhost:${PORT}/api/notifications`);
-  console.log(`⚡ WebSocket: ws://localhost:${PORT}/socket.io`);
+  console.log('🚀 DataTrack Server Started');
+  console.log('━'.repeat(60));
+  console.log(`📍 Server URL: http://localhost:${PORT}`);
   console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+  console.log('━'.repeat(60));
+  console.log('📡 Available Endpoints:');
+  console.log(`   ✓ Health Check:     http://localhost:${PORT}/health`);
+  console.log(`   ✓ API Info:         http://localhost:${PORT}/api`);
+  console.log(`   ✓ Auth:             http://localhost:${PORT}/api/auth`);
+  console.log(`   ✓ Documents:        http://localhost:${PORT}/api/documents`);
+  console.log(`   ✓ Search:           http://localhost:${PORT}/api/search`);
+  console.log(`   ✓ Analytics:        http://localhost:${PORT}/api/analytics`);
+  console.log(`   ✓ Notifications:    http://localhost:${PORT}/api/notifications`);
+  console.log(`   ✓ WebSocket:        ws://localhost:${PORT}/socket.io`);
+  console.log('━'.repeat(60));
+  console.log(`🔌 WebSocket Connections: ${websocketService.getConnectedUserCount()}`);
+  console.log('━'.repeat(60));
+  console.log('✅ Ready for Smart India Hackathon 2025 Demo!');
+  console.log('━'.repeat(60));
 });

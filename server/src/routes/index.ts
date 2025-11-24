@@ -6,6 +6,8 @@
 import { Router } from 'express';
 import analyticsRoutes from './analytics';
 import authRoutes from './auth';
+import documentRoutes from './documents';
+import searchRoutes from './search';
 
 const router = Router();
 
@@ -35,6 +37,8 @@ router.get('/', (req, res) => {
     documentation: '/api/docs',
     endpoints: {
       auth: '/api/auth',
+      documents: '/api/documents',
+      search: '/api/search',
       analytics: '/api/analytics',
       health: '/api/health',
     },
@@ -46,17 +50,19 @@ router.get('/', (req, res) => {
  * Mount route modules
  */
 router.use('/auth', authRoutes);
+router.use('/documents', documentRoutes);
+router.use('/search', searchRoutes);
 router.use('/analytics', analyticsRoutes);
 
 // TODO: Add these routes when implemented
 // router.use('/dashboard', dashboardRoutes);
-// router.use('/search', searchRoutes);
 // router.use('/users', usersRoutes);
 
 /**
  * 404 handler for API routes
+ * Note: This will catch all unmatched routes
  */
-router.use('*', (req, res) => {
+router.use((req, res) => {
   res.status(404).json({
     success: false,
     error: {
@@ -64,6 +70,8 @@ router.use('*', (req, res) => {
       message: `API endpoint not found: ${req.method} ${req.originalUrl}`,
       availableEndpoints: {
         auth: '/api/auth',
+        documents: '/api/documents',
+        search: '/api/search',
         analytics: '/api/analytics',
         health: '/api/health',
       },

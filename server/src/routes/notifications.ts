@@ -12,12 +12,12 @@ import {
   markAsRead,
   sendTestNotification,
 } from '../controllers/notificationController.js';
-// import { authenticateToken } from '../middleware/auth.js';
+import { authenticateToken } from '../middleware/auth';
 
 const router = express.Router();
 
 // All routes require authentication
-// router.use(authenticateToken);
+router.use(authenticateToken);
 
 /**
  * @route   GET /api/notifications

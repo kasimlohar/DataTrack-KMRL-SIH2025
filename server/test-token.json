@@ -1,0 +1,8 @@
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjliZjRkNDA2LTBkZmEtNDUyOC1hNmFmLWYzNDczMjY5MzViZiIsInVzZXJJZCI6IjliZjRkNDA2LTBkZmEtNDUyOC1hNmFmLWYzNDczMjY5MzViZiIsImVtYWlsIjoiYWRtaW5Aa21ybC5nb3YuaW4iLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NjM5OTcxMDAsImV4cCI6MTc2NDA4MzUwMH0.Kz7DB1W0KtN1st-tnRIpF9C47X2N-CviaG8SYwcDGOs",
+  "email": "admin@kmrl.gov.in",
+  "userId": "9bf4d406-0dfa-4528-a6af-f347326935bf",
+  "role": "ADMIN",
+  "created": "2025-11-24T15:11:40.705Z",
+  "expiresIn": "24h"
+}
