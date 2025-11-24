@@ -1,12 +1,12 @@
 /**
  * API Client Instance - DataTrack
- * 
+ *
  * Singleton instance of APIClient configured with:
  * - Base URL from environment
  * - Global error handlers
  * - Automatic token management
  * - Retry logic
- * 
+ *
  * @author DataTrack Team
  * @date November 24, 2025
  */
@@ -23,21 +23,21 @@ export const apiClient = new APIClient({
   timeout: 30000, // 30 seconds
   retryAttempts: 3,
   retryDelay: 1000, // 1 second
-  
+
   // Global unauthorized handler
   onUnauthorized: () => {
     // Clear any stored state
     if (typeof window !== 'undefined') {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('user');
-      
+
       // Redirect to login
       if (!window.location.pathname.startsWith('/login')) {
         window.location.href = '/login?expired=true';
       }
     }
   },
-  
+
   // Global error handler
   onError: (error: ApiError) => {
     // Only show toast for non-auth errors (auth errors handled by onUnauthorized)
@@ -45,7 +45,7 @@ export const apiClient = new APIClient({
       // Don't show error toast if it's a validation error (component will handle)
       if (!error.isValidationError) {
         console.error('API Error:', error);
-        
+
         // Show user-friendly error messages
         if (error.isServerError) {
           toast.error('Server error. Please try again later.');
@@ -69,3 +69,4 @@ export const apiClient = new APIClient({
 
 export default apiClient;
 export { ApiError } from '@/services/api-client';
+

@@ -1,19 +1,16 @@
 "use client";
 
+import { ProtectedRoute } from "@/components/auth/protected-route";
 import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [queryClient] = useState(() => new QueryClient());
-
   return (
-    <QueryClientProvider client={queryClient}>
+    <ProtectedRoute>
       <div className="min-h-screen bg-background">
         <Navbar />
         <Sidebar />
@@ -21,6 +18,6 @@ export default function DashboardLayout({
           {children}
         </main>
       </div>
-    </QueryClientProvider>
+    </ProtectedRoute>
   );
 }

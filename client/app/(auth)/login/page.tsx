@@ -1,55 +1,128 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Eye, EyeOff, Shield, Lock, Mail, ArrowRight, Sparkles, User, UserPlus } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAuth } from "@/contexts/auth-context";
+import { ArrowRight, Eye, EyeOff, Lock, Mail, Shield, Sparkles, User, UserPlus } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [credentials, setCredentials] = useState({ username: "", password: "" });
-  const [signupData, setSignupData] = useState({ 
-    fullName: "", 
-    email: "", 
-    password: "", 
+  const [signupData, setSignupData] = useState({
+    fullName: "",
+    email: "",
+    password: "",
     confirmPassword: "",
-    role: "" 
+    role: ""
   });
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const { login } = useAuth();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Demo login - in real app, validate against backend
-    setTimeout(() => {
-      router.push("/dashboard");
-    }, 500);
+
+    try {
+      // Use real authentication
+      await login(credentials.username, credentials.password);
+      // Navigation handled by auth context
+    } catch (error: any) {
+      // Error toast handled by auth context
+      toast.error(error.message || "Login failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validate password match
+    if (signupData.password !== signupData.confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    // Validate password strength
+    if (signupData.password.length < 8) {
+      toast.error("Password must be at least 8 characters");
+      return;
+    }
+
     setIsLoading(true);
-    // Demo signup - in real app, validate and create account
-    setTimeout(() => {
-      router.push("/dashboard");
-    }, 500);
+
+    try {
+      // Extract role and department from the role value (format: "ROLE:DEPARTMENT")
+      const [role, department] = signupData.role.split(':');
+
+      // Call registration API
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'}/api/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: signupData.email,
+          password: signupData.password,
+          name: signupData.fullName,
+          department: department || 'OPERATIONS',
+          role: role || 'STAFF',
+        }),
+      }); const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Registration failed');
+      }
+
+      toast.success('Account created successfully! Please sign in.');
+
+      // Switch to login tab and pre-fill email
+      setCredentials({ username: signupData.email, password: '' });
+
+      // Reset signup form
+      setSignupData({
+        fullName: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+        role: ''
+      });
+
+      // Switch to login tab programmatically
+      const loginTab = document.querySelector('[value="login"]') as HTMLButtonElement;
+      loginTab?.click();
+
+    } catch (error: any) {
+      console.error('Signup error:', error);
+      toast.error(error.message || 'Registration failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const quickLogin = (email: string) => {
-    setCredentials({ username: email, password: "demo123" });
+  const quickLogin = async (email: string, password: string = "Admin@123") => {
+    setCredentials({ username: email, password });
     setIsLoading(true);
-    setTimeout(() => {
-      router.push("/dashboard");
-    }, 500);
+
+    try {
+      await login(email, password);
+      // Navigation handled by auth context
+    } catch (error: any) {
+      toast.error(error.message || "Login failed. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -66,9 +139,9 @@ const LoginPage = () => {
           <div className="space-y-6">
             <div className="flex items-center gap-3">
               <div className="relative w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
-                <Image 
-                  src="/logos/datatrack-icon.png" 
-                  alt="DataTrack Logo" 
+                <Image
+                  src="/logos/datatrack-icon.png"
+                  alt="DataTrack Logo"
                   width={40}
                   height={40}
                   className="object-contain"
@@ -81,13 +154,13 @@ const LoginPage = () => {
                 <p className="text-sm text-muted-foreground">By KMRL</p>
               </div>
             </div>
-            
+
             <div className="space-y-4">
               <h2 className="text-3xl font-bold leading-tight">
                 Intelligent Document Management System
               </h2>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                Streamline your document workflows with AI-powered classification, 
+                Streamline your document workflows with AI-powered classification,
                 automated compliance checks, and advanced knowledge management.
               </p>
             </div>
@@ -127,16 +200,16 @@ const LoginPage = () => {
             {/* Mobile Logo */}
             <div className="lg:hidden flex justify-center mb-2">
               <div className="relative w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
-                <Image 
-                  src="/logos/datatrack-icon.png" 
-                  alt="DataTrack Logo" 
+                <Image
+                  src="/logos/datatrack-icon.png"
+                  alt="DataTrack Logo"
                   width={36}
                   height={36}
                   className="object-contain"
                 />
               </div>
             </div>
-            
+
             <div className="space-y-2 text-center lg:text-left">
               <CardTitle className="text-3xl font-bold tracking-tight">
                 Welcome to DataTrack
@@ -150,15 +223,15 @@ const LoginPage = () => {
           <CardContent className="space-y-6">
             <Tabs defaultValue="login" className="w-full">
               <TabsList className="grid w-full grid-cols-2 h-12 p-1 bg-muted/50 rounded-xl mb-6">
-                <TabsTrigger 
-                  value="login" 
+                <TabsTrigger
+                  value="login"
                   className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md transition-all"
                 >
                   <User className="h-4 w-4 mr-2" />
                   Sign In
                 </TabsTrigger>
-                <TabsTrigger 
-                  value="signup" 
+                <TabsTrigger
+                  value="signup"
                   className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md transition-all"
                 >
                   <UserPlus className="h-4 w-4 mr-2" />
@@ -169,77 +242,77 @@ const LoginPage = () => {
               {/* Login Tab */}
               <TabsContent value="login" className="space-y-5 mt-0">
                 <form onSubmit={handleLogin} className="space-y-5">
-              <div className="space-y-2">
-                <Label htmlFor="username" className="text-sm font-medium">
-                  Email Address
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="username"
-                    type="text"
-                    placeholder="your.email@kmrl.gov.in"
-                    value={credentials.username}
-                    onChange={(e) => setCredentials({ ...credentials, username: e.target.value })}
-                    className="pl-10 h-12 shadow-sm hover:shadow-md transition-shadow"
-                    required
-                  />
-                </div>
-              </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="username" className="text-sm font-medium">
+                      Email Address
+                    </Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="username"
+                        type="text"
+                        placeholder="your.email@kmrl.gov.in"
+                        value={credentials.username}
+                        onChange={(e) => setCredentials({ ...credentials, username: e.target.value })}
+                        className="pl-10 h-12 shadow-sm hover:shadow-md transition-shadow"
+                        required
+                      />
+                    </div>
+                  </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password" className="text-sm font-medium">
-                    Password
-                  </Label>
-                  <Button 
-                    type="button" 
-                    variant="link" 
-                    className="text-xs text-primary hover:underline p-0 h-auto"
-                  >
-                    Forgot password?
-                  </Button>
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
-                    value={credentials.password}
-                    onChange={(e) => setCredentials({ ...credentials, password: e.target.value })}
-                    className="pl-10 pr-10 h-12 shadow-sm hover:shadow-md transition-shadow"
-                    required
-                  />
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="password" className="text-sm font-medium">
+                        Password
+                      </Label>
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="text-xs text-primary hover:underline p-0 h-auto"
+                      >
+                        Forgot password?
+                      </Button>
+                    </div>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Enter your password"
+                        value={credentials.password}
+                        onChange={(e) => setCredentials({ ...credentials, password: e.target.value })}
+                        className="pl-10 pr-10 h-12 shadow-sm hover:shadow-md transition-shadow"
+                        required
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 hover:bg-muted"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </div>
+
                   <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 h-10 w-10 hover:bg-muted"
-                    onClick={() => setShowPassword(!showPassword)}
+                    type="submit"
+                    className="w-full h-12 text-base font-medium shadow-lg hover:shadow-xl transition-all group"
+                    disabled={isLoading}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {isLoading ? (
+                      <>
+                        <span className="animate-pulse">Signing in...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Shield className="h-4 w-4 mr-2" />
+                        Sign In
+                        <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                      </>
+                    )}
                   </Button>
-                </div>
-              </div>
-
-              <Button 
-                type="submit" 
-                className="w-full h-12 text-base font-medium shadow-lg hover:shadow-xl transition-all group"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <span className="animate-pulse">Signing in...</span>
-                  </>
-                ) : (
-                  <>
-                    <Shield className="h-4 w-4 mr-2" />
-                    Sign In
-                    <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </>
-                )}
-              </Button>
                 </form>
 
                 <div className="relative">
@@ -254,57 +327,23 @@ const LoginPage = () => {
                 </div>
 
                 <div className="space-y-2.5">
-              <Button 
-                variant="outline" 
-                size="lg"
-                className="w-full h-11 justify-start text-sm hover:bg-muted/50 hover:border-primary/30 transition-all group" 
-                onClick={() => quickLogin("admin@kmrl.gov.in")}
-                disabled={isLoading}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Shield className="h-4 w-4 text-primary" />
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full h-11 justify-start text-sm hover:bg-muted/50 hover:border-primary/30 transition-all group"
+                    onClick={() => quickLogin("demo@kmrl.com", "Demo123456!")}
+                    disabled={isLoading}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <span className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Shield className="h-4 w-4 text-primary" />
+                        </div>
+                        demo@kmrl.com
+                      </span>
+                      <Badge variant="secondary" className="text-xs">Demo User</Badge>
                     </div>
-                    admin@kmrl.gov.in
-                  </span>
-                  <Badge variant="secondary" className="text-xs">Admin</Badge>
-                </div>
-              </Button>
-              <Button 
-                variant="outline" 
-                size="lg"
-                className="w-full h-11 justify-start text-sm hover:bg-muted/50 hover:border-primary/30 transition-all group" 
-                onClick={() => quickLogin("engineer@kmrl.gov.in")}
-                disabled={isLoading}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center">
-                      <Mail className="h-4 w-4 text-blue-600" />
-                    </div>
-                    engineer@kmrl.gov.in
-                  </span>
-                  <Badge variant="outline" className="text-xs">Engineer</Badge>
-                </div>
-              </Button>
-              <Button 
-                variant="outline" 
-                size="lg"
-                className="w-full h-11 justify-start text-sm hover:bg-muted/50 hover:border-primary/30 transition-all group" 
-                onClick={() => quickLogin("safety@kmrl.gov.in")}
-                disabled={isLoading}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center">
-                      <Shield className="h-4 w-4 text-orange-600" />
-                    </div>
-                    safety@kmrl.gov.in
-                  </span>
-                  <Badge variant="outline" className="text-xs">Safety</Badge>
-                </div>
-              </Button>
+                  </Button>
                 </div>
               </TabsContent>
 
@@ -349,38 +388,140 @@ const LoginPage = () => {
 
                   <div className="space-y-2">
                     <Label htmlFor="role" className="text-sm font-medium">
-                      Role
+                      Role & Department
                     </Label>
-                    <Select 
-                      value={signupData.role} 
+                    <Select
+                      value={signupData.role}
                       onValueChange={(value) => setSignupData({ ...signupData, role: value })}
                     >
                       <SelectTrigger className="h-12 rounded-xl shadow-sm hover:shadow-md transition-shadow">
-                        <SelectValue placeholder="Select your role" />
+                        <SelectValue placeholder="Select your role and department" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="admin">
-                          <div className="flex items-center gap-2">
-                            <Shield className="h-4 w-4 text-primary" />
-                            <span>Admin</span>
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="manager">
+                      <SelectContent className="max-h-[300px]">
+                        <SelectItem value="STAFF:OPERATIONS">
                           <div className="flex items-center gap-2">
                             <User className="h-4 w-4 text-blue-500" />
-                            <span>Manager</span>
+                            <span>Staff - Operations</span>
                           </div>
                         </SelectItem>
-                        <SelectItem value="engineer">
+                        <SelectItem value="STAFF:ENGINEERING">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-blue-500" />
+                            <span>Staff - Engineering</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="STAFF:MAINTENANCE">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-blue-500" />
+                            <span>Staff - Maintenance</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="STAFF:SAFETY">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-blue-500" />
+                            <span>Staff - Safety</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="STAFF:FINANCE">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-blue-500" />
+                            <span>Staff - Finance</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="STAFF:HR">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-blue-500" />
+                            <span>Staff - HR</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="STAFF:IT">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-blue-500" />
+                            <span>Staff - IT</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="ENGINEER:ENGINEERING">
                           <div className="flex items-center gap-2">
                             <Mail className="h-4 w-4 text-green-500" />
-                            <span>Engineer</span>
+                            <span>Engineer - Engineering</span>
                           </div>
                         </SelectItem>
-                        <SelectItem value="user">
+                        <SelectItem value="ENGINEER:MAINTENANCE">
                           <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-muted-foreground" />
-                            <span>User</span>
+                            <Mail className="h-4 w-4 text-green-500" />
+                            <span>Engineer - Maintenance</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="ENGINEER:OPERATIONS">
+                          <div className="flex items-center gap-2">
+                            <Mail className="h-4 w-4 text-green-500" />
+                            <span>Engineer - Operations</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="OFFICER:SAFETY">
+                          <div className="flex items-center gap-2">
+                            <Shield className="h-4 w-4 text-orange-500" />
+                            <span>Officer - Safety</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="OFFICER:FINANCE">
+                          <div className="flex items-center gap-2">
+                            <Shield className="h-4 w-4 text-orange-500" />
+                            <span>Officer - Finance</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="OFFICER:HR">
+                          <div className="flex items-center gap-2">
+                            <Shield className="h-4 w-4 text-orange-500" />
+                            <span>Officer - HR</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="SUPERVISOR:OPERATIONS">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-purple-500" />
+                            <span>Supervisor - Operations</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="SUPERVISOR:ENGINEERING">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-purple-500" />
+                            <span>Supervisor - Engineering</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="SUPERVISOR:MAINTENANCE">
+                          <div className="flex items-center gap-2">
+                            <User className="h-4 w-4 text-purple-500" />
+                            <span>Supervisor - Maintenance</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="MANAGER:OPERATIONS">
+                          <div className="flex items-center gap-2">
+                            <UserPlus className="h-4 w-4 text-indigo-500" />
+                            <span>Manager - Operations</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="MANAGER:ENGINEERING">
+                          <div className="flex items-center gap-2">
+                            <UserPlus className="h-4 w-4 text-indigo-500" />
+                            <span>Manager - Engineering</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="MANAGER:SAFETY">
+                          <div className="flex items-center gap-2">
+                            <UserPlus className="h-4 w-4 text-indigo-500" />
+                            <span>Manager - Safety</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="MANAGER:FINANCE">
+                          <div className="flex items-center gap-2">
+                            <UserPlus className="h-4 w-4 text-indigo-500" />
+                            <span>Manager - Finance</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="MANAGER:HR">
+                          <div className="flex items-center gap-2">
+                            <UserPlus className="h-4 w-4 text-indigo-500" />
+                            <span>Manager - HR</span>
                           </div>
                         </SelectItem>
                       </SelectContent>
@@ -432,8 +573,8 @@ const LoginPage = () => {
                     </div>
                   </div>
 
-                  <Button 
-                    type="submit" 
+                  <Button
+                    type="submit"
                     className="w-full h-12 text-base font-medium shadow-lg hover:shadow-xl transition-all group mt-6"
                     disabled={isLoading || !signupData.role}
                   >

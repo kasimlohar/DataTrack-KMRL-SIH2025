@@ -1,10 +1,10 @@
 /**
  * Protected Route Component - DataTrack
- * 
+ *
  * Wraps pages that require authentication.
  * Automatically redirects to login if user is not authenticated.
  * Shows loading state while checking authentication.
- * 
+ *
  * Usage:
  * ```tsx
  * export default function ProtectedPage() {
@@ -15,17 +15,17 @@
  *   );
  * }
  * ```
- * 
+ *
  * @author DataTrack Team
  * @date November 24, 2025
  */
 
 'use client';
 
-import { useEffect, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { Loader2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ReactNode, useEffect } from 'react';
 
 // ============================================================================
 // COMPONENT

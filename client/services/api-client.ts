@@ -35,7 +35,6 @@ import type {
   DocumentSearchRequest,
   DocumentSearchResponse,
   DocumentWithContent,
-  ErrorCode,
   // Analytics
   ExecutiveDashboard,
   ExportAnalyticsRequest,
@@ -76,6 +75,9 @@ import type {
   UserActivityResponse
 } from '@/types/api';
 
+// Import ErrorCode as a value (not type) since we use it in runtime comparisons
+import { ErrorCode } from '@/types/api';
+
 // ============================================================================
 // API CLIENT CONFIGURATION
 // ============================================================================
@@ -114,15 +116,15 @@ export class ApiError extends Error {
 
   get isAuthError(): boolean {
     return [401, 403].includes(this.status) ||
-      [ErrorCode.AUTH_REQUIRED, ErrorCode.INVALID_TOKEN, ErrorCode.TOKEN_EXPIRED].includes(this.code as ErrorCode);
+      ['AUTH_REQUIRED', 'INVALID_TOKEN', 'TOKEN_EXPIRED'].includes(this.code);
   }
 
   get isValidationError(): boolean {
-    return this.status === 400 || this.code === ErrorCode.VALIDATION_ERROR;
+    return this.status === 400 || this.code === 'VALIDATION_ERROR';
   }
 
   get isNotFoundError(): boolean {
-    return this.status === 404 || this.code === ErrorCode.NOT_FOUND;
+    return this.status === 404 || this.code === 'NOT_FOUND';
   }
 
   get isServerError(): boolean {
@@ -439,8 +441,10 @@ export class APIClient {
   auth = {
     login: async (credentials: LoginRequest): Promise<LoginResponse> => {
       const response = await this.post<LoginResponse>('/api/auth/login', credentials);
-      if (response.token) {
-        this.setToken(response.token);
+      // Extract token from response.data if present (new API structure)
+      const token = response.token || (response as any).data?.token;
+      if (token) {
+        this.setToken(token);
       }
       return response;
     },

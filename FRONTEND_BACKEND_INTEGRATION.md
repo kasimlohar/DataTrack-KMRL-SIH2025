@@ -31,7 +31,7 @@ Transform the frontend from mock data to fully integrated with production backen
 
 #### 1. Authentication (`/api/auth`)
 - `POST /api/auth/login` - User login
-- `POST /api/auth/register` - User registration  
+- `POST /api/auth/register` - User registration
 - `POST /api/auth/logout` - User logout
 - `GET /api/auth/me` - Get current user
 
@@ -394,7 +394,7 @@ export function useDocumentUpload() {
       toast.success(
         `${result.successful} of ${files.length} documents uploaded successfully!`
       );
-      
+
       if (result.failed > 0) {
         toast.error(`${result.failed} uploads failed`);
       }
@@ -592,7 +592,7 @@ export default function DocumentsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Documents</h1>
-      
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {data?.documents.map((doc) => (
           <DocumentCard key={doc.id} document={doc} />
@@ -916,7 +916,7 @@ export function useWebSocket() {
     if (!token) return;
 
     const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:8000';
-    
+
     const socket = io(wsUrl, {
       auth: { token },
       transports: ['websocket'],

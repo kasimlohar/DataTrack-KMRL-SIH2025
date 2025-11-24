@@ -1,23 +1,23 @@
 /**
  * Authentication Context - DataTrack
- * 
+ *
  * Provides authentication state and methods throughout the app.
  * Handles:
  * - User login/logout
  * - Token management
  * - User state persistence
  * - Automatic token refresh (if implemented)
- * 
+ *
  * @author DataTrack Team
  * @date November 24, 2025
  */
 
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
 import apiClient from '@/lib/api';
 import type { User } from '@/types/api';
+import { useRouter } from 'next/navigation';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 // ============================================================================
@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadUserFromStorage = async () => {
     try {
       const token = apiClient.getToken();
-      
+
       if (!token) {
         setLoading(false);
         return;
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Try to load user from API
       await refreshUser();
-      
+
     } catch (error) {
       console.error('Failed to load user:', error);
       // Clear invalid token
@@ -93,16 +93,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string) => {
     try {
       const response = await apiClient.auth.login({ email, password });
-      
+
+      // Handle new response structure: response.data contains user, token, session
+      const userData = (response as any).data?.user || response.user;
+
+      if (!userData) {
+        throw new Error('Invalid login response: user data missing');
+      }
+
       // Set user state
-      setUser(response.user);
-      
+      setUser(userData);
+
       // Show success message
-      toast.success(`Welcome back, ${response.user.name}!`);
-      
+      toast.success(`Welcome back, ${userData.name}!`);
+
       // Redirect to dashboard
       router.push('/dashboard');
-      
+
     } catch (error: any) {
       console.error('Login failed:', error);
       throw error;
@@ -120,13 +127,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       // Clear user state
       setUser(null);
-      
+
       // Clear token
       apiClient.clearToken();
-      
+
       // Show message
       toast.info('You have been logged out');
-      
+
       // Redirect to login
       router.push('/login');
     }
@@ -155,11 +162,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
-  
+
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
-  
+
   return context;
 }
 
