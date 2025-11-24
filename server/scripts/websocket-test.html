@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataTrack - WebSocket Notification Test</title>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 800px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    .status.disconnected {
+      background: rgba(239, 68, 68, 0.2);
+      border: 2px solid #ef4444;
+    }
+
+    .status.connected {
+      background: rgba(34, 197, 94, 0.2);
+      border: 2px solid #22c55e;
+    }
+
+    .content {
+      padding: 30px;
+    }
+
+    .controls {
+      display: grid;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    input,
+    button,
+    select {
+      padding: 12px 20px;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .notifications {
+      background: #f9fafb;
+      border-radius: 15px;
+      padding: 20px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .notifications h3 {
+      margin-bottom: 15px;
+      color: #374151;
+    }
+
+    .notification-item {
+      background: white;
+      border-left: 4px solid;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 10px;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .notification-item.INFO {
+      border-left-color: #3b82f6;
+    }
+
+    .notification-item.SUCCESS {
+      border-left-color: #22c55e;
+    }
+
+    .notification-item.WARNING {
+      border-left-color: #f59e0b;
+    }
+
+    .notification-item.ERROR {
+      border-left-color: #ef4444;
+    }
+
+    .notification-item.URGENT {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .notification-title {
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 5px;
+      font-size: 16px;
+    }
+
+    .notification-message {
+      color: #6b7280;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .notification-meta {
+      display: flex;
+      gap: 15px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #9ca3af;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: #f3f4f6;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #667eea;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🔔 DataTrack Notifications</h1>
+      <p>Real-time WebSocket Test</p>
+      <p style="font-size: 12px; opacity: 0.8; margin-top: 5px;">⚙️ Development Mode (No JWT Required)</p>
+      <div class="status disconnected" id="status">● Disconnected</div>
+    </div>
+
+    <div class="content">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-value" id="totalCount">0</div>
+          <div class="stat-label">Total Received</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="connectionTime">--</div>
+          <div class="stat-label">Connected For</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input type="text" id="userId" placeholder="User ID (default: 00000000-0000-0000-0000-000000000001)"
+          value="00000000-0000-0000-0000-000000000001">
+        <button id="connectBtn" onclick="connect()">Connect to WebSocket</button>
+        <button id="disconnectBtn" onclick="disconnect()" disabled>Disconnect</button>
+
+        <hr style="margin: 10px 0; border: none; border-top: 1px solid #e5e7eb;">
+
+        <input type="text" id="testTitle" placeholder="Notification Title" value="Test Notification">
+        <input type="text" id="testMessage" placeholder="Notification Message" value="Testing WebSocket connection">
+        <select id="testType">
+          <option value="INFO">INFO</option>
+          <option value="SUCCESS">SUCCESS</option>
+          <option value="WARNING">WARNING</option>
+          <option value="ERROR">ERROR</option>
+          <option value="URGENT">URGENT</option>
+        </select>
+        <input type="number" id="testPriority" placeholder="Priority (1-10)" value="5" min="1" max="10">
+        <button onclick="sendTestNotification()" id="sendBtn" disabled>Send Test Notification</button>
+      </div>
+
+      <div class="notifications">
+        <h3>📬 Received Notifications</h3>
+        <div id="notificationList" class="empty-state">
+          <p>No notifications yet. Connect and send a test notification!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let socket = null;
+    let notificationCount = 0;
+    let connectionStartTime = null;
+    let connectionTimer = null;
+
+    function updateStatus(connected) {
+      const statusEl = document.getElementById('status');
+      if (connected) {
+        statusEl.className = 'status connected';
+        statusEl.textContent = '● Connected';
+        document.getElementById('connectBtn').disabled = true;
+        document.getElementById('disconnectBtn').disabled = false;
+        document.getElementById('sendBtn').disabled = false;
+        connectionStartTime = Date.now();
+        startConnectionTimer();
+      } else {
+        statusEl.className = 'status disconnected';
+        statusEl.textContent = '● Disconnected';
+        document.getElementById('connectBtn').disabled = false;
+        document.getElementById('disconnectBtn').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+        stopConnectionTimer();
+        document.getElementById('connectionTime').textContent = '--';
+      }
+    }
+
+    function startConnectionTimer() {
+      connectionTimer = setInterval(() => {
+        if (connectionStartTime) {
+          const seconds = Math.floor((Date.now() - connectionStartTime) / 1000);
+          const minutes = Math.floor(seconds / 60);
+          const remainingSeconds = seconds % 60;
+          document.getElementById('connectionTime').textContent =
+            `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+      }, 1000);
+    }
+
+    function stopConnectionTimer() {
+      if (connectionTimer) {
+        clearInterval(connectionTimer);
+        connectionTimer = null;
+      }
+    }
+
+    function connect() {
+      const userId = document.getElementById('userId').value || '00000000-0000-0000-0000-000000000001';
+
+      console.log('🔌 Connecting to WebSocket server...');
+      console.log('👤 User ID:', userId);
+      console.log('⚙️  Mode: Development (No JWT)');
+
+      // Connect to Socket.io server with development mode auth
+      socket = io('http://localhost:8000', {
+        transports: ['websocket', 'polling'],
+        auth: {
+          userId: userId,
+          role: 'STAFF',
+          department: 'OPERATIONS'
+        }
+      });
+
+      socket.on('connect', () => {
+        console.log('✅ WebSocket connected!', socket.id);
+        updateStatus(true);
+        addSystemMessage('Connected to WebSocket server');
+      });
+
+      socket.on('disconnect', () => {
+        console.log('❌ WebSocket disconnected');
+        updateStatus(false);
+        addSystemMessage('Disconnected from server');
+      });
+
+      socket.on('connect_error', (error) => {
+        console.error('Connection error:', error);
+        addSystemMessage('Connection error: ' + error.message, 'ERROR');
+      });
+
+      // Listen for notifications
+      socket.on('notification:new', (notification) => {
+        console.log('📬 New notification received:', notification);
+        addNotification(notification);
+      });
+
+      socket.on('notification:read', (data) => {
+        console.log('✓ Notification marked as read:', data);
+      });
+    }
+
+    function disconnect() {
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+        updateStatus(false);
+      }
+    }
+
+    async function sendTestNotification() {
+      const userId = document.getElementById('userId').value || '00000000-0000-0000-0000-000000000001';
+      const title = document.getElementById('testTitle').value;
+      const message = document.getElementById('testMessage').value;
+      const type = document.getElementById('testType').value.toLowerCase(); // Convert to lowercase
+      const priority = parseInt(document.getElementById('testPriority').value);
+
+      // Map priority number (1-10) to priority string
+      let priorityString = 'normal';
+      if (priority <= 3) priorityString = 'low';
+      else if (priority <= 6) priorityString = 'normal';
+      else if (priority <= 8) priorityString = 'high';
+      else priorityString = 'critical';
+
+      try {
+        const response = await fetch('http://localhost:8000/api/notifications/test', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            userId,
+            title,
+            message,
+            type,
+            priority: priorityString
+          })
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          console.log('✅ Test notification sent:', result);
+          addSystemMessage('Test notification sent successfully', 'SUCCESS');
+        } else {
+          const error = await response.json();
+          console.error('❌ Failed to send notification:', error);
+          addSystemMessage('Failed to send: ' + (error.error?.message || error.error || 'Unknown error'), 'ERROR');
+        }
+      } catch (error) {
+        console.error('❌ Error:', error);
+        addSystemMessage('Error: ' + error.message, 'ERROR');
+      }
+    }
+
+    function addNotification(notification) {
+      notificationCount++;
+      document.getElementById('totalCount').textContent = notificationCount;
+
+      const listEl = document.getElementById('notificationList');
+      if (listEl.classList.contains('empty-state')) {
+        listEl.className = '';
+        listEl.innerHTML = '';
+      }
+
+      const notifEl = document.createElement('div');
+      notifEl.className = `notification-item ${notification.type}`;
+      notifEl.innerHTML = `
+        <div class="notification-title">${notification.title}</div>
+        <div class="notification-message">${notification.message}</div>
+        <div class="notification-meta">
+          <span>Type: ${notification.type}</span>
+          <span>Priority: ${notification.priority || 'N/A'}</span>
+          <span>${new Date().toLocaleTimeString()}</span>
+        </div>
+      `;
+
+      listEl.insertBefore(notifEl, listEl.firstChild);
+    }
+
+    function addSystemMessage(message, type = 'INFO') {
+      addNotification({
+        title: 'System',
+        message: message,
+        type: type,
+        priority: 1
+      });
+    }
+
+    // Auto-connect on load
+    window.addEventListener('load', () => {
+      console.log('Page loaded. Ready to test WebSocket notifications!');
+    });
+  </script>
+</body>
+
+</html>

@@ -16,6 +16,8 @@
     "test:ai-integration": "jest tests/ai-services-integration.test.ts --timeout 60000",
     "test:ai-concurrent": "tsx scripts/test-ai-services-manual.ts --concurrent",
     "test:ai-language": "tsx scripts/test-ai-services-manual.ts --language",
+    "test:notifications": "npx tsx scripts/test-notifications.ts",
+    "test:email": "npx tsx scripts/test-email-notification.ts",
     "db:generate": "supabase generate",
     "db:push": "supabase db push",
     "db:migrate": "supabase migrate dev"
@@ -40,10 +42,12 @@
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.1",
     "multer": "^1.4.5-lts.1",
+    "nodemailer": "^7.0.10",
     "pdf-parse": "^2.4.5",
     "pdf2pic": "^3.2.0",
     "pg": "^8.16.3",
     "redis": "^5.10.0",
+    "socket.io": "^4.8.1",
     "zod": "^3.22.4"
   },
   "devDependencies": {
@@ -54,6 +58,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.10",
     "@types/multer": "^1.4.12",
+    "@types/nodemailer": "^7.0.4",
     "concurrently": "^9.2.1",
     "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",
