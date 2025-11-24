@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import analyticsRoutes from './routes/analytics.ts';
 import authRoutes from './routes/auth.ts';
 
 dotenv.config();
@@ -33,6 +34,7 @@ app.get('/health', (req, res) => {
 
 // API routes
 app.use('/api/auth', authRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 // Default API info
 app.get('/api', (req, res) => {
@@ -42,6 +44,7 @@ app.get('/api', (req, res) => {
     endpoints: {
       health: '/health',
       auth: '/api/auth',
+      analytics: '/api/analytics',
     }
   });
 });
