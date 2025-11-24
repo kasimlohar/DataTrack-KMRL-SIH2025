@@ -31,9 +31,9 @@ Your App Password `kiiwoptdckefwids` is being rejected by Gmail.
    ```
    https://myaccount.google.com/apppasswords
    ```
-   
+
    **OR**
-   
+
    - Go to https://myaccount.google.com/security
    - Scroll to "How you sign in to Google"
    - Click "2-Step Verification"
@@ -65,7 +65,7 @@ SMTP_PASS=kiiwoptdckefwids
 SMTP_PASS=abcdefghijklmnop
 ```
 
-**Important**: 
+**Important**:
 - Remove ALL spaces from the password
 - Use exactly 16 lowercase letters
 - No quotes needed
@@ -141,7 +141,7 @@ SMTP_PASS=your-mailtrap-password
 **Solution**: Don't use this! Use App Password instead.
 
 ### Issue 2: "App passwords" option not visible
-**Solution**: 
+**Solution**:
 1. First enable 2-Step Verification
 2. Wait 5 minutes
 3. Refresh the page
@@ -221,5 +221,5 @@ If you're still having issues:
 
 ---
 
-**Last Updated**: November 24, 2025  
+**Last Updated**: November 24, 2025
 **Status**: Waiting for new App Password
