@@ -175,11 +175,67 @@ export class OCRService {
     const startTime = Date.now();
 
     try {
+      // Try text extraction first with pdfjs-dist (for text-based PDFs)
+      try {
+        const textResult = await this.extractPDFText(buffer);
+        if (textResult && textResult.length > 50) {
+          // Successfully extracted text
+          return {
+            success: true,
+            fullText: textResult,
+            confidence: 0.95, // High confidence for direct text extraction
+            language: this.detectLanguage(textResult).language,
+            blocks: [],
+            metadata: {
+              processingTime: Date.now() - startTime,
+              apiProvider: 'pdfjs-dist (direct text)',
+              textLength: textResult.length
+            }
+          };
+        }
+      } catch (textError) {
+        console.log('PDF text extraction failed, will try OCR method:', (textError as Error).message);
+      }
+
+      // Fallback to image conversion + OCR for scanned PDFs
       console.log('📄 Converting PDF to images for OCR (pdf-parse bypassed)...');
       return await this.extractFromScannedPDF(buffer);
     } catch (error) {
       console.error('PDF processing failed:', error);
       throw new Error(`PDF OCR failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Extract text directly from PDF using pdfjs-dist
+   */
+  private async extractPDFText(buffer: Buffer): Promise<string> {
+    try {
+      const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+
+      const loadingTask = pdfjsLib.getDocument({
+        data: new Uint8Array(buffer),
+        useSystemFonts: true,
+        standardFontDataUrl: undefined,
+      });
+
+      const pdf = await loadingTask.promise;
+      const textParts: string[] = [];
+
+      // Extract text from all pages
+      for (let i = 1; i <= Math.min(pdf.numPages, 10); i++) {  // Limit to first 10 pages
+        const page = await pdf.getPage(i);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items
+          .map((item: any) => item.str)
+          .join(' ');
+        textParts.push(pageText);
+      }
+
+      await pdf.destroy();
+      return textParts.join('\n\n');
+    } catch (error) {
+      throw new Error(`PDF text extraction failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
@@ -194,24 +250,49 @@ export class OCRService {
       const converter = fromBuffer(buffer, {
         density: 200, // DPI (higher = better quality but slower)
         saveFilename: 'temp-pdf-page',
-        savePath: './temp', // Temporary directory
+        savePath: tmpdir(), // Use OS temp directory
         format: 'png',
         width: 2000, // Max width in pixels
         height: 2800 // Max height in pixels
       });
 
-      // Convert first page (for multi-page, we'd loop)
-      // Note: pdf2pic returns base64 or file path depending on config
-      const pageImage = await converter(1, { responseType: 'buffer' });
+      // Convert first page - pdf2pic v3.x returns { name, page, path }
+      const pageResult = await converter(1) as any;
 
-      if (!pageImage || !pageImage.buffer) {
+      console.log('📄 PDF conversion result:', {
+        hasResult: !!pageResult,
+        hasName: !!pageResult?.name,
+        hasPath: !!pageResult?.path,
+        hasBase64: !!pageResult?.base64,
+        base64Length: pageResult?.base64 ? pageResult.base64.length : 0
+      });
+
+      if (!pageResult) {
         throw new Error('Failed to convert PDF page to image');
       }
 
       console.log('📄 Converted PDF page to image, running OCR...');
 
+      // pdf2pic returns either base64 string or file path
+      let imageBuffer: Buffer;
+      if (pageResult.base64) {
+        // Remove data URL prefix if present
+        const base64Data = pageResult.base64.replace(/^data:image\/\w+;base64,/, '');
+        imageBuffer = Buffer.from(base64Data, 'base64');
+      } else if (pageResult.path) {
+        // Fallback: read from file path
+        const fs = await import('fs/promises');
+        imageBuffer = await fs.readFile(pageResult.path);
+        // Clean up temp file
+        await fs.unlink(pageResult.path).catch(() => { });
+      } else {
+        throw new Error('PDF conversion did not return base64 or path');
+      }
+
+      console.log('📄 Image buffer ready, size:', imageBuffer.length);
+
       // Run OCR on the image
-      const ocrResult = await this.performOCRWithRetry(pageImage.buffer as Buffer);
+      const ocrResult = await this.performOCRWithRetry(imageBuffer);
 
       return {
         success: true,

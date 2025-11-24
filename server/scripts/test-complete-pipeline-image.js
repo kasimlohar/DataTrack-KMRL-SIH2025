@@ -32,7 +32,11 @@ async function testCompletePipeline() {
     console.log('⚡ Processing through complete pipeline...\n');
     const startTime = Date.now();
 
-    const result = await aiProcessingService.processDocument(imageBuffer);
+    const result = await aiProcessingService.processDocument(
+      imageBuffer,
+      'test-image-001',
+      {}
+    );
 
     const totalTime = Date.now() - startTime;
 
