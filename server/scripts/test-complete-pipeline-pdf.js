@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+git commit - m "fix(ocr): robust PDF text extraction (pdfjs-dist) + pdf2pic fallback; improve entity extraction & normalize priority output"#!/usr/bin / env node
 
 /**
  * Test COMPLETE AI pipeline with real PDF file (text-based)
