@@ -217,12 +217,17 @@ pnpm-lock.yaml
 # Local development
 .env.example.local
 
-# AI/ML model files
+# AI/ML model files (weights, not source code)
 *.h5
 *.pkl
 *.joblib
-models/
-weights/
+*.pt
+*.pth
+*.onnx
+/models/
+/weights/
+# Don't ignore src/models/ directories (they contain source code)
+!**/src/models/
 
 # Documentation build
 docs/_build/
