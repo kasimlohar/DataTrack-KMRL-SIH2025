@@ -27,8 +27,9 @@ const isDevelopment = process.env.NODE_ENV === 'development' || process.env.NODE
 
 // Allowed origins whitelist
 const allowedOrigins = [
-  'http://localhost:3000', // Next.js dev
+  'http://localhost:3000', // Next.js dev (default)
   'http://localhost:3001', // Alternative dev port
+  'http://localhost:8080', // Next.js dev (actual port)
   'https://datatrack-kmrl.vercel.app', // Production frontend
   process.env.FRONTEND_URL, // Dynamic frontend URL from env
   process.env.CLIENT_URL, // Legacy env variable support

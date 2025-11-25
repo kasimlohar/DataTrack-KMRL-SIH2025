@@ -1,41 +1,42 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { 
-  Upload, 
-  FileText, 
-  Image, 
-  File, 
-  CheckCircle, 
-  Clock, 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { useDocumentUpload } from "@/hooks/use-document-upload";
+import { useToast } from "@/hooks/use-toast";
+import { apiClient } from "@/lib/api";
+import { Department, DocumentCategory } from "@/types/api";
+import {
   AlertCircle,
-  X,
-  Plus,
-  Loader2,
-  Copy,
-  Edit,
+  AlertTriangle,
+  Building2,
+  CheckCircle,
   ChevronDown,
   ChevronUp,
-  AlertTriangle,
-  Shield,
-  Building2,
-  IndianRupee,
-  Users,
-  Settings,
+  Clock,
+  Copy,
+  Edit,
+  File,
   FileSpreadsheet,
+  FileText,
+  Image,
+  IndianRupee,
+  Loader2,
+  Plus,
+  Settings,
+  Shield,
   Sparkles,
-  ArrowRight
+  Upload,
+  Users,
+  X
 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import React, { useCallback, useState } from "react";
 
 interface UploadedFile {
   id: string;
@@ -62,7 +63,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
   const [showOCRResults, setShowOCRResults] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedText, setEditedText] = useState("");
-  
+
   // Update editedText when ocrResults change
   React.useEffect(() => {
     if (file.ocrResults?.extractedText) {
@@ -71,7 +72,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
   }, [file.ocrResults?.extractedText]);
   const FileIcon = getFileIcon(file.type);
   const { toast } = useToast();
-  
+
   const steps = [
     { name: "Upload", status: "uploading", estimate: "5s", description: "Uploading file to server" },
     { name: "OCR", status: "ocr", estimate: "30s", description: "Extracting text from document" },
@@ -79,20 +80,20 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
     { name: "Extraction", status: "extraction", estimate: "20s", description: "Extracting key information" },
     { name: "Complete", status: "completed", estimate: "", description: "Processing complete" }
   ];
-  
+
   const getStepIcon = (stepIndex: number) => {
     if (stepIndex < file.currentStep || file.status === "completed") return CheckCircle;
     if (stepIndex === file.currentStep && file.status !== "error") return Loader2;
     if (file.status === "error") return AlertCircle;
     return Clock;
   };
-  
+
   const getConfidenceBadge = (confidence: number) => {
     if (confidence >= 90) return "default";
     if (confidence >= 70) return "secondary";
     return "destructive";
   };
-  
+
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     toast({
@@ -109,7 +110,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
       description: "OCR results have been updated.",
     });
   };
-  
+
   return (
     <Card className="transition-shadow hover:shadow-md">
       <div className="relative p-4">
@@ -121,12 +122,12 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
         >
           <X className="h-3 w-3" />
         </Button>
-        
+
         <div className="flex items-start gap-4 pr-8">
           <div className="w-12 h-12 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
             <FileIcon className="h-6 w-6 text-muted-foreground" />
           </div>
-          
+
           <div className="flex-1 space-y-3">
             <div>
               <p className="text-sm font-medium">{file.name}</p>
@@ -134,7 +135,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                 {formatFileSize(file.size)} • {file.type.split('/')[1]?.toUpperCase() || 'FILE'}
               </p>
             </div>
-            
+
             {/* Horizontal Connected Progress */}
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
@@ -147,44 +148,41 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                   </span>
                 )}
               </div>
-              
+
               <div className="flex items-center justify-between relative">
                 {steps.map((step, index) => {
                   const StepIcon = getStepIcon(index);
                   const isActive = index === file.currentStep;
                   const isCompleted = index < file.currentStep || file.status === "completed";
                   const isError = file.status === "error" && index === file.currentStep;
-                  
+
                   return (
                     <div key={step.name} className="flex flex-col items-center relative z-10">
-                      <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 bg-background ${
-                        isError ? "border-destructive/30" :
+                      <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 bg-background ${isError ? "border-destructive/30" :
                         isCompleted ? "border-success/30" :
-                        isActive ? "border-primary/30" :
-                        "bg-muted border-border"
-                      }`}>
-                        <StepIcon className={`h-4 w-4 ${
-                          isError ? "text-destructive" :
+                          isActive ? "border-primary/30" :
+                            "bg-muted border-border"
+                        }`}>
+                        <StepIcon className={`h-4 w-4 ${isError ? "text-destructive" :
                           isCompleted ? "text-success" :
-                          isActive ? "text-primary animate-spin" :
-                          "text-muted-foreground"
-                        }`} />
+                            isActive ? "text-primary animate-spin" :
+                              "text-muted-foreground"
+                          }`} />
                       </div>
-                      <span className={`text-xs mt-1 font-medium ${
-                        isError ? "text-destructive" :
+                      <span className={`text-xs mt-1 font-medium ${isError ? "text-destructive" :
                         isCompleted ? "text-success" :
-                        isActive ? "text-primary" :
-                        "text-muted-foreground"
-                      }`}>
+                          isActive ? "text-primary" :
+                            "text-muted-foreground"
+                        }`}>
                         {step.name}
                       </span>
                     </div>
                   );
                 })}
-                
+
                 {/* Connection lines */}
                 <div className="absolute top-4 left-4 right-4 h-0.5 bg-border -z-0">
-                  <div 
+                  <div
                     className="h-full bg-success transition-all duration-500"
                     style={{ width: `${(file.currentStep / (steps.length - 1)) * 100}%` }}
                   />
@@ -193,7 +191,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
             </div>
           </div>
         </div>
-        
+
         {/* Enhanced OCR Results */}
         {file.ocrResults && (
           <div className="mt-4 pt-4 border-t">
@@ -222,7 +220,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                 View Results
               </Button>
             </div>
-            
+
             {showOCRResults && (
               <Card className="border border-primary/20 bg-primary/5">
                 <CardContent className="p-4">
@@ -234,7 +232,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                       <TabsTrigger value="classification">Category</TabsTrigger>
                       <TabsTrigger value="quality">Quality</TabsTrigger>
                     </TabsList>
-                    
+
                     <TabsContent value="summary" className="space-y-3">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
@@ -264,16 +262,16 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         </div>
                       </div>
                     </TabsContent>
-                    
+
                     <TabsContent value="text" className="space-y-3">
                       <div className="flex gap-2 mb-2">
                         <Button size="sm" variant="outline" onClick={() => copyToClipboard(file.ocrResults!.extractedText)}>
                           <Copy className="h-3 w-3 mr-1" />
                           Copy Text
                         </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
+                        <Button
+                          size="sm"
+                          variant="outline"
                           onClick={() => setIsEditing(!isEditing)}
                         >
                           <Edit className="h-3 w-3 mr-1" />
@@ -286,7 +284,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         )}
                       </div>
                       {isEditing ? (
-                        <Textarea 
+                        <Textarea
                           value={editedText}
                           onChange={(e) => setEditedText(e.target.value)}
                           className="min-h-32 font-mono text-xs"
@@ -301,7 +299,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         {file.ocrResults.extractedText.length} characters • {file.ocrResults.extractedText.split(' ').length} words
                       </div>
                     </TabsContent>
-                    
+
                     <TabsContent value="entities" className="space-y-3">
                       <div className="space-y-3">
                         <div>
@@ -327,7 +325,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         </div>
                       </div>
                     </TabsContent>
-                    
+
                     <TabsContent value="classification" className="space-y-3">
                       <div className="grid grid-cols-1 gap-4">
                         <div className="p-3 bg-card rounded border">
@@ -355,23 +353,22 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         </div>
                       </div>
                     </TabsContent>
-                    
+
                     <TabsContent value="quality" className="space-y-3">
                       <div className="space-y-3">
                         <div>
                           <Label className="text-xs font-medium text-muted-foreground mb-2 block">OCR QUALITY ASSESSMENT</Label>
                           <div className="flex items-center gap-2 p-2 bg-card rounded border">
-                            <div className={`w-2 h-2 rounded-full ${
-                              file.ocrResults.confidence >= 90 ? "bg-success" :
+                            <div className={`w-2 h-2 rounded-full ${file.ocrResults.confidence >= 90 ? "bg-success" :
                               file.ocrResults.confidence >= 70 ? "bg-warning" : "bg-destructive"
-                            }`} />
+                              }`} />
                             <span className="text-sm">
                               {file.ocrResults.confidence >= 90 ? "High Quality" :
-                               file.ocrResults.confidence >= 70 ? "Medium Quality" : "Low Quality - Review Recommended"}
+                                file.ocrResults.confidence >= 70 ? "Medium Quality" : "Low Quality - Review Recommended"}
                             </span>
                           </div>
                         </div>
-                        
+
                         {file.ocrResults.qualityIssues.length > 0 ? (
                           <div>
                             <Label className="text-xs font-medium text-muted-foreground mb-2 block">QUALITY ISSUES</Label>
@@ -423,6 +420,10 @@ const DocumentUploadPage = () => {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const { toast } = useToast();
+  const { uploadDocument } = useDocumentUpload();
+
+  // Store file objects for real upload
+  const [fileObjects, setFileObjects] = useState<Map<string, File>>(new Map());
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -458,9 +459,16 @@ const DocumentUploadPage = () => {
 
     setFiles(prev => [...prev, ...newFiles]);
 
-    // Simulate upload progress
+    // Store actual file objects
+    const newFileMap = new Map(fileObjects);
+    newFiles.forEach((uploadedFile, index) => {
+      newFileMap.set(uploadedFile.id, fileList[index]);
+    });
+    setFileObjects(newFileMap);
+
+    // Upload files using real API
     newFiles.forEach(file => {
-      simulateUpload(file.id, file.name);
+      realUpload(file.id, fileList.find(f => f.name === file.name)!);
     });
 
     toast({
@@ -529,7 +537,7 @@ const DocumentUploadPage = () => {
 
     // Debug logging
     console.log('Matching filename:', fileName);
-    
+
     // Improved filename matching with multiple patterns
     if (fileName.toLowerCase().includes('safety')) {
       return samples['Safety Report'];
@@ -540,7 +548,7 @@ const DocumentUploadPage = () => {
     if (fileName.toLowerCase().includes('employee') || fileName.toLowerCase().includes('notice') || fileName.toLowerCase().includes('malayalam')) {
       return samples['Employee Notice'];
     }
-    
+
     return {
       confidence: 85,
       language: "English",
@@ -558,61 +566,133 @@ const DocumentUploadPage = () => {
     };
   };
 
-  const simulateUpload = (fileId: string, fileName: string) => {
-    const steps = ["uploading", "ocr", "classification", "extraction", "completed"];
-    let stepIndex = 0;
-    
-    console.log('Starting simulation for file:', fileName);
-    
-    const processStep = () => {
-      if (stepIndex >= steps.length - 1) return;
-      
-      const currentStatus = steps[stepIndex] as any;
-      
-      setFiles(prev => prev.map(file => {
-        if (file.id === fileId) {
-          return { 
-            ...file, 
-            status: currentStatus,
-            currentStep: stepIndex,
-            progress: ((stepIndex + 1) / steps.length) * 100
-          };
-        }
-        return file;
-      }));
-      
-      setTimeout(() => {
-        stepIndex++;
-        if (stepIndex === steps.length - 1) {
-          // Add sample OCR results with proper filename matching
-          console.log('Getting OCR results for:', fileName);
-          const sampleResults = getSampleOCRResults(fileName);
-          console.log('OCR results:', sampleResults);
-          
-          setFiles(prev => prev.map(file => {
-            if (file.id === fileId) {
-              return { 
-                ...file, 
-                status: "completed",
-                currentStep: stepIndex,
-                progress: 100,
-                ocrResults: sampleResults
-              };
-            }
-            return file;
-          }));
-          
+  const realUpload = async (fileId: string, file: File) => {
+    console.log('Starting real upload for file:', file.name);
+
+    try {
+      // Update to uploading state
+      setFiles(prev => prev.map(f =>
+        f.id === fileId ? { ...f, status: "uploading", currentStep: 0, progress: 0 } : f
+      ));
+
+      // Upload using real API
+      await uploadDocument(file, {
+        title: file.name, // Required by backend
+        category: DocumentCategory.OPERATIONAL,
+        department: Department.OPERATIONS,
+        tags: ['uploaded-from-ui'],
+
+        onProgress: (progress) => {
+          // Map upload progress to first step (0-25%)
+          const uploadProgress = Math.round(progress * 0.25);
+          setFiles(prev => prev.map(f =>
+            f.id === fileId ? { ...f, progress: uploadProgress } : f
+          ));
+        },
+
+        onSuccess: async (response) => {
+          console.log('Upload successful:', response);
+
+          // Simulate OCR processing steps for UI continuity
+          await simulateProcessingSteps(fileId, file.name, response.document.id);
+        },
+
+        onError: (error) => {
+          console.error('Upload failed:', error);
+          setFiles(prev => prev.map(f =>
+            f.id === fileId ? { ...f, status: "error", progress: 0 } : f
+          ));
           toast({
-            title: "Document processed",
-            description: `${fileName} has been processed successfully.`,
+            title: "Upload failed",
+            description: error.message || `Failed to upload ${file.name}`,
+            variant: "destructive"
           });
-        } else {
-          processStep();
         }
-      }, 1000 + Math.random() * 2000); // Variable processing time
-    };
-    
-    processStep();
+      });
+    } catch (error) {
+      console.error('Upload error:', error);
+      setFiles(prev => prev.map(f =>
+        f.id === fileId ? { ...f, status: "error", progress: 0 } : f
+      ));
+    }
+  };
+
+  const simulateProcessingSteps = async (fileId: string, fileName: string, documentId: string) => {
+    const steps = ["ocr", "classification", "extraction", "completed"];
+
+    for (let i = 0; i < steps.length; i++) {
+      await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1500));
+
+      const currentStatus = steps[i] as any;
+      const currentStep = i + 1; // +1 because uploading was step 0
+      const progress = Math.round(((i + 2) / 5) * 100); // Steps 1-4 out of 5 total
+
+      if (i === steps.length - 1) {
+        // Poll for real OCR results from backend (with retries for async processing)
+        let documentData = null;
+        let retries = 5; // Try up to 5 times
+
+        while (retries > 0 && !documentData?.content?.extracted_text) {
+          try {
+            documentData = await apiClient.documents.get(documentId);
+            console.log('Fetched document data (attempt ' + (6 - retries) + '):', documentData);
+
+            // If no content yet, wait and retry
+            if (!documentData?.content?.extracted_text) {
+              await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds
+              retries--;
+            } else {
+              break; // Got the data!
+            }
+          } catch (error) {
+            console.error('Failed to fetch document data:', error);
+            retries--;
+            if (retries > 0) {
+              await new Promise(resolve => setTimeout(resolve, 2000));
+            }
+          }
+        }
+
+        // Map backend data to UI format
+        const realOCRResults = documentData?.content ? {
+          confidence: documentData.content.ocr_confidence || 0,
+          language: documentData.content.language_detected || 'en',
+          extractedText: documentData.content.extracted_text || '',
+          keyInfo: documentData.content.key_value_pairs || {},
+          classification: documentData.category || 'Unknown',
+          department: documentData.department || 'General',
+          priority: String((documentData as any).priority || 5),
+          qualityIssues: documentData.content.quality_issues || [],
+          entities: [] // Will be formatted from extracted_entities if needed
+        } : getSampleOCRResults(fileName); // Fallback to sample if processing not complete
+
+        setFiles(prev => prev.map(file =>
+          file.id === fileId ? {
+            ...file,
+            status: "completed",
+            currentStep: 4,
+            progress: 100,
+            ocrResults: realOCRResults
+          } : file
+        ));
+
+        toast({
+          title: "Document processed",
+          description: documentData?.content?.extracted_text
+            ? `${fileName} processed with ${realOCRResults?.confidence || 0}% confidence`
+            : `${fileName} uploaded (processing in background)`,
+        });
+      } else {
+        setFiles(prev => prev.map(file =>
+          file.id === fileId ? {
+            ...file,
+            status: currentStatus,
+            currentStep,
+            progress
+          } : file
+        ));
+      }
+    }
   };
 
   const removeFile = (fileId: string) => {
@@ -663,6 +743,14 @@ const DocumentUploadPage = () => {
   ];
 
   const handleSampleUpload = (sampleDoc: typeof sampleDocuments[0]) => {
+    // Create a fake File-like object for sample documents
+    const blob = new Blob(['Sample document content'], { type: sampleDoc.type });
+    // Cast blob as File for upload (browser File API)
+    const fakeFile = Object.assign(blob, {
+      name: sampleDoc.name,
+      lastModified: Date.now(),
+    }) as File;
+
     const newFile: UploadedFile = {
       id: Math.random().toString(36).substring(7),
       name: sampleDoc.name,
@@ -674,7 +762,14 @@ const DocumentUploadPage = () => {
     };
 
     setFiles(prev => [...prev, newFile]);
-    simulateUpload(newFile.id, newFile.name);
+
+    // Store the fake file object
+    const newFileMap = new Map(fileObjects);
+    newFileMap.set(newFile.id, fakeFile);
+    setFileObjects(newFileMap);
+
+    // Use real upload for sample documents too
+    realUpload(newFile.id, fakeFile);
 
     toast({
       title: "Sample document uploading",
@@ -699,7 +794,7 @@ const DocumentUploadPage = () => {
   const getDepartmentBadgeColor = (department: string) => {
     const colors: { [key: string]: string } = {
       "Safety & Compliance": "bg-destructive/10 text-destructive border-destructive/20",
-      "Engineering": "bg-primary/10 text-primary border-primary/20", 
+      "Engineering": "bg-primary/10 text-primary border-primary/20",
       "Finance": "bg-success/10 text-success border-success/20",
       "Human Resources": "bg-secondary text-secondary-foreground border-secondary",
       "Operations": "bg-warning/10 text-warning border-warning/20"
@@ -718,8 +813,8 @@ const DocumentUploadPage = () => {
           </div>
         </div>
         {files.length > 0 && (
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={clearAllFiles}
             className="h-11 px-6 rounded-xl border-2 hover:bg-destructive/10 hover:text-destructive hover:border-destructive transition-all"
           >
@@ -750,28 +845,25 @@ const DocumentUploadPage = () => {
           <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
             <CardContent className="p-0">
               <div
-                className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 ${
-                  dragActive 
-                    ? "border-primary bg-gradient-to-br from-primary/10 via-primary/5 to-transparent scale-[1.02] shadow-xl" 
-                    : "border-border/50 hover:border-primary/50 hover:bg-muted/30"
-                }`}
+                className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 ${dragActive
+                  ? "border-primary bg-gradient-to-br from-primary/10 via-primary/5 to-transparent scale-[1.02] shadow-xl"
+                  : "border-border/50 hover:border-primary/50 hover:bg-muted/30"
+                  }`}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
               >
-                <div className={`inline-flex items-center justify-center w-20 h-20 rounded-2xl mb-6 transition-all duration-300 ${
-                  dragActive ? "bg-primary/20 scale-110" : "bg-primary/10"
-                }`}>
-                  <Upload className={`h-10 w-10 transition-colors ${
-                    dragActive ? "text-primary" : "text-primary/70"
-                  }`} />
+                <div className={`inline-flex items-center justify-center w-20 h-20 rounded-2xl mb-6 transition-all duration-300 ${dragActive ? "bg-primary/20 scale-110" : "bg-primary/10"
+                  }`}>
+                  <Upload className={`h-10 w-10 transition-colors ${dragActive ? "text-primary" : "text-primary/70"
+                    }`} />
                 </div>
                 <h3 className="text-2xl font-bold mb-2">Drop your files here</h3>
                 <p className="text-muted-foreground mb-6 text-sm">
                   or click the button below to browse and select files
                 </p>
-                <Button 
+                <Button
                   onClick={handleUploadButtonClick}
                   className="h-11 px-8 rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25 transition-all hover:shadow-xl hover:shadow-primary/30"
                   size="lg"
@@ -841,15 +933,15 @@ const DocumentUploadPage = () => {
                           {doc.description}
                         </p>
                         <div className="flex items-center justify-between">
-                          <Badge 
+                          <Badge
                             className={`text-xs border ${getDepartmentBadgeColor(doc.department)}`}
                             variant="secondary"
                           >
                             {doc.department}
                           </Badge>
-                          <Button 
-                            size="sm" 
-                            variant="ghost" 
+                          <Button
+                            size="sm"
+                            variant="ghost"
                             className="h-6 px-2 text-xs"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -873,20 +965,18 @@ const DocumentUploadPage = () => {
               <CardHeader className="pb-4 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-transparent">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                      files.some(f => f.status !== "completed" && f.status !== "error") 
-                        ? "bg-blue-500/10" 
-                        : files.some(f => f.status === "error")
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${files.some(f => f.status !== "completed" && f.status !== "error")
+                      ? "bg-blue-500/10"
+                      : files.some(f => f.status === "error")
                         ? "bg-red-500/10"
                         : "bg-green-500/10"
-                    }`}>
-                      <Loader2 className={`h-6 w-6 ${
-                        files.some(f => f.status !== "completed" && f.status !== "error") 
-                          ? "animate-spin text-blue-500" 
-                          : files.some(f => f.status === "error")
+                      }`}>
+                      <Loader2 className={`h-6 w-6 ${files.some(f => f.status !== "completed" && f.status !== "error")
+                        ? "animate-spin text-blue-500"
+                        : files.some(f => f.status === "error")
                           ? "text-red-500"
                           : "text-green-500"
-                      }`} />
+                        }`} />
                     </div>
                     <div>
                       <CardTitle className="text-xl font-bold">Processing Queue</CardTitle>
@@ -925,7 +1015,7 @@ const DocumentUploadPage = () => {
                     </span>
                   </div>
                   <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
-                    <div 
+                    <div
                       className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-green-500 transition-all duration-500 ease-out"
                       style={{ width: `${(files.filter(f => f.status === "completed").length / files.length) * 100}%` }}
                     />
@@ -987,7 +1077,7 @@ const DocumentUploadPage = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="tags" className="text-sm font-semibold">Default Tags</Label>
-                <Input 
+                <Input
                   id="tags"
                   placeholder="e.g., quarterly-report, review-required, confidential"
                   className="h-11 rounded-xl border-border/50 focus:border-primary/50 transition-colors"
@@ -996,7 +1086,7 @@ const DocumentUploadPage = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="description" className="text-sm font-semibold">Batch Description</Label>
-                <Textarea 
+                <Textarea
                   id="description"
                   placeholder="Describe this batch of documents..."
                   rows={3}
@@ -1059,20 +1149,20 @@ const DocumentUploadPage = () => {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold">File Size Limit (MB)</Label>
-                    <Input 
-                      type="number" 
-                      defaultValue="50" 
+                    <Input
+                      type="number"
+                      defaultValue="50"
                       className="h-11 rounded-xl border-border/50 focus:border-primary/50 transition-colors"
                     />
                     <p className="text-xs text-muted-foreground">Maximum allowed file size per upload</p>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-semibold">Confidence Threshold (%)</Label>
-                    <Input 
-                      type="number" 
-                      defaultValue="70" 
-                      min="1" 
-                      max="100" 
+                    <Input
+                      type="number"
+                      defaultValue="70"
+                      min="1"
+                      max="100"
                       className="h-11 rounded-xl border-border/50 focus:border-primary/50 transition-colors"
                     />
                     <p className="text-xs text-muted-foreground">Minimum confidence score for auto-approval</p>

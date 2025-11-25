@@ -32,7 +32,12 @@ class WebSocketService {
   initialize(httpServer: HTTPServer): void {
     this.io = new Server(httpServer, {
       cors: {
-        origin: process.env.CLIENT_URL || 'http://localhost:3000',
+        origin: [
+          'http://localhost:3000',
+          'http://localhost:8080',
+          'http://localhost:3001',
+          process.env.CLIENT_URL || ''
+        ].filter(Boolean),
         methods: ['GET', 'POST'],
         credentials: true,
       },

@@ -36,8 +36,11 @@ export class ClassificationService {
         temperature: 0.1, // Low temperature for consistent classification
         topK: 1,
         topP: 0.8,
-        maxOutputTokens: 2048, // Increased for longer responses (was 1000)
+        maxOutputTokens: 512, // Reduced - classification only needs JSON response
+        responseModalities: ['TEXT'], // Force text-only output
       },
+      // Disable extended thinking mode to prevent token exhaustion
+      systemInstruction: 'You are a document classifier. Respond ONLY with the requested JSON. Do not explain or think aloud.',
     });
   }
 
@@ -133,18 +136,19 @@ export class ClassificationService {
   }
 
   private buildClassificationPrompt(text: string, language?: 'en' | 'ml' | 'mixed'): string {
-    const truncatedText = text.length > 2000 ? text.substring(0, 2000) + '...' : text;
+    const truncatedText = text.length > 1500 ? text.substring(0, 1500) + '...' : text;
 
-    return `Classify this KMRL document into ONE category.
+    return `Classify this KMRL (Kochi Metro) document. Respond ONLY with JSON, no explanation.
 
-Categories:
-ENGINEERING, MAINTENANCE, SAFETY, FINANCIAL, REGULATORY, HR, LEGAL, OPERATIONAL
+CATEGORIES: ENGINEERING, MAINTENANCE, SAFETY, FINANCIAL, REGULATORY, HR, LEGAL, OPERATIONAL
 
-Document:
+DOCUMENT TEXT:
+"""
 ${truncatedText}
+"""
 
-Return JSON only:
-{"category":"CATEGORY_NAME","subcategory":"type","confidence":0.9,"reasoning":"why"}`;
+OUTPUT FORMAT (JSON only):
+{"category":"ENGINEERING","subcategory":"design","confidence":0.95,"reasoning":"brief reason"}`;
   }
 
   private parseClassificationResponse(response: string): {

@@ -129,32 +129,63 @@ export class EntityExtractionService {
     category: KMRLDocumentCategory,
     language?: 'en' | 'ml' | 'mixed'
   ): string {
+    // Validate that text is actual content, not an ID
+    if (!text || text.trim().length === 0) {
+      console.warn('[EntityExtraction] Empty text provided, using placeholder');
+      text = 'No content available';
+    }
+
+    if (text.length < 50 && /^[a-f0-9\-]{36}$/i.test(text.trim())) {
+      console.warn('[EntityExtraction] Text looks like a UUID, likely invalid input');
+      text = 'Invalid document content';
+    }
+
     const truncatedText = text.length > 1500 ? text.substring(0, 1500) + '...' : text;
 
-    return `Extract information from this text.
+    return `You are an information extraction system for KMRL (Kochi Metro Rail Limited).
+Extract structured information from the following document text.
 
-Document:
+DOCUMENT TEXT:
+"""
 ${truncatedText}
+"""
 
-Return JSON only:
+Extract and return ONLY valid JSON in this exact format (no markdown, no explanations):
 {
-  "dates": ["2024-11-23"],
-  "amounts": ["10000"],
-  "locations": ["Aluva"],
-  "persons": ["John Doe"],
-  "referenceNumbers": ["PO-2024-123"],
+  "dates": [{"text": "found date text", "date": "2024-11-23", "format": "YYYY-MM-DD", "confidence": 0.9, "type": "general"}],
+  "amounts": [{"text": "Rs 10000", "value": 10000, "currency": "INR", "confidence": 0.9}],
+  "locations": [{"text": "Aluva", "name": "Aluva", "type": "station", "confidence": 0.9}],
+  "persons": [{"text": "John Doe", "name": "John Doe", "role": "", "confidence": 0.8}],
+  "referenceNumbers": [{"text": "PO-2024-123", "value": "PO-2024-123", "type": "purchase_order", "confidence": 0.9}],
   "departments": ["Engineering"],
-  "urgencyKeywords": ["urgent"]
-}`;
+  "urgencyKeywords": ["urgent", "immediate"]
+}
+
+If no entities are found, return empty arrays. Return ONLY the JSON object.`;
   }
 
   private parseExtractionResponse(response: string): ExtractedEntities {
     try {
-      // Clean response
-      const cleanedResponse = response
+      // Check if response is an error message
+      if (response.toLowerCase().includes('sorry') ||
+          response.toLowerCase().includes('cannot') ||
+          response.toLowerCase().includes('unable')) {
+        console.warn('[EntityExtraction] Gemini returned error message instead of JSON');
+        console.warn('[EntityExtraction] Response:', response.substring(0, 200));
+        return this.getEmptyEntities();
+      }
+
+      // Clean response - remove markdown code blocks and whitespace
+      let cleanedResponse = response
         .replace(/```json\s*/g, '')
         .replace(/```\s*/g, '')
         .trim();
+
+      // Try to find JSON object in the response
+      const jsonMatch = cleanedResponse.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        cleanedResponse = jsonMatch[0];
+      }
 
       const parsed = JSON.parse(cleanedResponse);
 
@@ -168,8 +199,8 @@ Return JSON only:
         urgencyKeywords: Array.isArray(parsed.urgencyKeywords) ? parsed.urgencyKeywords : []
       };
     } catch (error) {
-      console.error('Failed to parse extraction response:', error);
-      console.error('Raw response:', response);
+      console.error('[EntityExtraction] Failed to parse extraction response:', error);
+      console.error('[EntityExtraction] Raw response:', response.substring(0, 500));
 
       // Return empty entities if parsing fails
       return this.getEmptyEntities();

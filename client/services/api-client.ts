@@ -349,7 +349,10 @@ export class APIClient {
 
     if (additionalData) {
       Object.entries(additionalData).forEach(([key, value]) => {
-        formData.append(key, typeof value === 'string' ? value : JSON.stringify(value));
+        // Skip undefined/null values to prevent "undefined" string in FormData
+        if (value !== undefined && value !== null) {
+          formData.append(key, typeof value === 'string' ? value : JSON.stringify(value));
+        }
       });
     }
 

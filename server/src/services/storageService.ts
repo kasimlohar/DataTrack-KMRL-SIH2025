@@ -3,7 +3,8 @@
  * Handles file upload/download/delete from S3 or Supabase Storage
  *
  * Features:
- * - Dual storage support (Supabase Storage / AWS S3)
+ * - AWS S3 primary storage (via s3Service)
+ * - Supabase Storage fallback
  * - Unique filename generation
  * - File validation (type, size)
  * - Signed URLs for secure access
@@ -16,66 +17,66 @@
 import crypto from 'crypto';
 import path from 'path';
 import { supabase } from '../config/database';
+import { s3Service } from './s3Service';
 
 // Configuration
 const USE_SUPABASE_STORAGE = process.env.USE_SUPABASE_STORAGE === 'true';
 const STORAGE_BUCKET = process.env.STORAGE_BUCKET || 'documents';
 
-// S3 Client (lazy loaded if needed)
-let s3Client: any = null;
-
-// Initialize S3 client only if not using Supabase
-async function getS3Client() {
-  if (USE_SUPABASE_STORAGE) {
-    throw new Error('S3 client not available when using Supabase Storage');
-  }
-
-  if (s3Client) return s3Client;
-
-  try {
-    const { S3Client } = await import('@aws-sdk/client-s3');
-    s3Client = new S3Client({
-      region: process.env.AWS_REGION || 'ap-south-1',
-      credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
-      },
-    });
-    return s3Client;
-  } catch (error) {
-    throw new Error('AWS SDK not installed. Please install @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner');
-  }
-}
-
 class StorageService {
   /**
-   * Upload file to storage (Supabase or S3)
+   * Upload file to storage (S3 or Supabase fallback)
    *
    * @param fileBuffer - File content as buffer
    * @param originalName - Original filename
    * @param mimeType - MIME type of file
    * @param folder - Optional folder path
-   * @returns Public URL of uploaded file
+   * @param documentId - Document ID for S3 path structure
+   * @returns Upload result with S3 key, URL, and metadata
    */
   async uploadFile(
     fileBuffer: Buffer,
     originalName: string,
     mimeType: string,
-    folder: string = 'documents'
-  ): Promise<string> {
-    // Generate unique filename to prevent collisions
-    const fileExtension = path.extname(originalName);
-    const baseName = path.basename(originalName, fileExtension);
-    const uniqueId = crypto.randomBytes(8).toString('hex');
-    const timestamp = Date.now();
-    const fileName = `${folder}/${timestamp}-${uniqueId}-${baseName}${fileExtension}`;
-
-    console.log(`☁️ Uploading file: ${fileName} (${(fileBuffer.length / 1024 / 1024).toFixed(2)} MB)`);
+    folder: string = 'documents',
+    documentId?: string
+  ): Promise<{
+    url: string;
+    key?: string;
+    bucket?: string;
+    size: number;
+    expiresAt?: string;
+  }> {
+    console.log(`☁️ Uploading file: ${originalName} (${(fileBuffer.length / 1024 / 1024).toFixed(2)} MB)`);
 
     if (USE_SUPABASE_STORAGE) {
-      return this.uploadToSupabase(fileBuffer, fileName, mimeType);
+      // Fallback to Supabase
+      const fileExtension = path.extname(originalName);
+      const baseName = path.basename(originalName, fileExtension);
+      const uniqueId = crypto.randomBytes(8).toString('hex');
+      const timestamp = Date.now();
+      const fileName = `${folder}/${timestamp}-${uniqueId}-${baseName}${fileExtension}`;
+
+      const url = await this.uploadToSupabase(fileBuffer, fileName, mimeType);
+      return { url, size: fileBuffer.length };
     } else {
-      return this.uploadToS3(fileBuffer, fileName, mimeType);
+      // Use new S3 service
+      if (!documentId) {
+        documentId = crypto.randomBytes(16).toString('hex');
+      }
+
+      const result = await s3Service.uploadDocument(fileBuffer, originalName, {
+        documentId,
+        mimeType
+      });
+
+      return {
+        url: result.url,
+        key: result.key,
+        bucket: result.bucket,
+        size: result.size,
+        expiresAt: new Date(Date.now() + 86400000).toISOString() // 24 hours
+      };
     }
   }
 
@@ -116,43 +117,23 @@ class StorageService {
   }
 
   /**
-   * Upload to AWS S3
-   *
-   * @param fileBuffer - File content
-   * @param fileName - Generated filename with path
-   * @param mimeType - MIME type
-   * @returns S3 URL
+   * Upload to AWS S3 (legacy - use s3Service directly)
+   * @deprecated Use s3Service.uploadDocument() instead
    */
   private async uploadToS3(
     fileBuffer: Buffer,
     fileName: string,
     mimeType: string
   ): Promise<string> {
-    console.log(`📤 Uploading to AWS S3: ${fileName}`);
+    console.log(`📤 Uploading to AWS S3 via s3Service`);
 
-    const { PutObjectCommand } = await import('@aws-sdk/client-s3');
-    const client = await getS3Client();
-
-    const command = new PutObjectCommand({
-      Bucket: STORAGE_BUCKET,
-      Key: fileName,
-      Body: fileBuffer,
-      ContentType: mimeType,
-      // Make file publicly accessible (or use signed URLs)
-      // ACL: 'public-read',
+    const documentId = crypto.randomBytes(16).toString('hex');
+    const result = await s3Service.uploadDocument(fileBuffer, fileName, {
+      documentId,
+      mimeType
     });
 
-    try {
-      await client.send(command);
-
-      // Construct S3 URL
-      const s3Url = `https://${STORAGE_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${fileName}`;
-      console.log(`✅ File uploaded to S3: ${s3Url}`);
-      return s3Url;
-    } catch (error) {
-      console.error('❌ S3 upload error:', error);
-      throw new Error(`Failed to upload file to S3: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
+    return result.url;
   }
 
   /**
@@ -197,21 +178,8 @@ class StorageService {
    * @param fileName - File key in S3
    */
   private async deleteFromS3(fileName: string): Promise<void> {
-    const { DeleteObjectCommand } = await import('@aws-sdk/client-s3');
-    const client = await getS3Client();
-
-    const command = new DeleteObjectCommand({
-      Bucket: STORAGE_BUCKET,
-      Key: fileName,
-    });
-
-    try {
-      await client.send(command);
-      console.log(`✅ File deleted from S3: ${fileName}`);
-    } catch (error) {
-      console.error('❌ S3 delete error:', error);
-      throw new Error(`Failed to delete file from S3: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
+    console.log(`🗑️ Deleting from S3 via s3Service: ${fileName}`);
+    await s3Service.deleteDocument(fileName);
   }
 
   /**
@@ -239,17 +207,8 @@ class StorageService {
 
       return data.signedUrl;
     } else {
-      const { GetObjectCommand } = await import('@aws-sdk/client-s3');
-      const { getSignedUrl } = await import('@aws-sdk/s3-request-presigner');
-      const client = await getS3Client();
-
-      const command = new GetObjectCommand({
-        Bucket: STORAGE_BUCKET,
-        Key: fileName,
-      });
-
-      const signedUrl = await getSignedUrl(client, command, { expiresIn });
-      return signedUrl;
+      // Use new s3Service for presigned URLs
+      return await s3Service.getPresignedUrl(fileName, expiresIn);
     }
   }
 

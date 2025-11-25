@@ -71,29 +71,41 @@ export const uploadDocument = async (
       });
     }
 
-    // 6. Upload file to storage (S3 or Supabase)
-    console.log(`☁️ Uploading file to storage: ${req.file.originalname}`);
-    const fileUrl = await storageService.uploadFile(
-      req.file.buffer,
-      req.file.originalname,
-      req.file.mimetype,
-      'documents'
-    );
-    console.log(`✅ File uploaded successfully: ${fileUrl}`);
-
-    // 7. Create document record in database
-    const document = await documentService.createDocument({
+    // 6. Create initial document record to get ID
+    const tempDocument = await documentService.createDocument({
       title,
       file_name: req.file.originalname,
       file_type: req.file.mimetype,
       file_size: req.file.size,
-      file_url: fileUrl,
+      file_url: 'pending', // Temporary, will update after S3 upload
       category,
       department: department || req.user.department || 'General',
       uploaded_by: req.user.id,
       status: 'PENDING',
-      tags: tags ? JSON.parse(tags) : [],
-      metadata: metadata ? JSON.parse(metadata) : {},
+      tags: tags && tags !== 'undefined' ? JSON.parse(tags) : [],
+      metadata: metadata && metadata !== 'undefined' ? JSON.parse(metadata) : {},
+    });
+
+    console.log(`📝 Document record created: ${tempDocument.id}`);
+
+    // 7. Upload file to S3 with document ID
+    console.log(`☁️ Uploading file to S3: ${req.file.originalname}`);
+    const uploadResult = await storageService.uploadFile(
+      req.file.buffer,
+      req.file.originalname,
+      req.file.mimetype,
+      'documents',
+      tempDocument.id
+    );
+    console.log(`✅ File uploaded to S3: ${uploadResult.url}`);
+
+    // 8. Update document record with S3 metadata
+    const document = await documentService.updateDocument(tempDocument.id, {
+      file_url: uploadResult.url,
+      storage_path: uploadResult.key,
+      storage_provider: uploadResult.key ? 's3' : 'supabase',
+      url_expires_at: uploadResult.expiresAt,
+      file_size: uploadResult.size,
     });
 
     console.log(`📄 Document record created: ${document.id}`);
@@ -193,27 +205,37 @@ export const batchUploadDocuments = async (
           continue;
         }
 
-        // Upload to storage
-        const fileUrl = await storageService.uploadFile(
-          file.buffer,
-          file.originalname,
-          file.mimetype,
-          'documents'
-        );
-
-        // Create document record
-        const document = await documentService.createDocument({
+        // Create temp document record
+        const tempDoc = await documentService.createDocument({
           title: file.originalname.replace(/\.[^/.]+$/, ''), // Remove extension
           file_name: file.originalname,
           file_type: file.mimetype,
           file_size: file.size,
-          file_url: fileUrl,
+          file_url: 'pending',
           category: category || 'GENERAL',
           department: department || req.user.department || 'General',
           uploaded_by: req.user.id,
           status: 'PENDING',
           tags: [],
           metadata: {},
+        });
+
+        // Upload to S3 with document ID
+        const uploadResult = await storageService.uploadFile(
+          file.buffer,
+          file.originalname,
+          file.mimetype,
+          'documents',
+          tempDoc.id
+        );
+
+        // Update with S3 metadata
+        const document = await documentService.updateDocument(tempDoc.id, {
+          file_url: uploadResult.url,
+          storage_path: uploadResult.key,
+          storage_provider: uploadResult.key ? 's3' : 'supabase',
+          url_expires_at: uploadResult.expiresAt,
+          file_size: uploadResult.size,
         });
 
         uploadedDocuments.push(document);
