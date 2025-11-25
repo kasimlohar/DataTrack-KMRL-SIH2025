@@ -187,9 +187,9 @@ export class APIClient {
   ): Promise<T> {
     const url = `${this.config.baseURL}${endpoint}`;
 
-    const headers: HeadersInit = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     };
 
     if (this.token) {
@@ -507,7 +507,10 @@ export class APIClient {
         try {
           const result = await this.documents.upload(
             files[i],
-            metadata,
+            {
+              category: metadata?.default_category,
+              department: metadata?.default_department,
+            },
             (fileProgress) => {
               const totalProgress = ((i + fileProgress / 100) / files.length) * 100;
               onProgress?.(totalProgress);
