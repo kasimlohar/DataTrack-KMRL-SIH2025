@@ -446,7 +446,7 @@ Priority 2 (Should Change):
 ### Backend Environment (.env) ✅
 
 ```bash
-✅ SUPABASE_URL=https://shysrabubahrrosznqrv.supabase.co
+✅ SUPABASE_URL=https://xxx.supabase.co (configured)
 ✅ SUPABASE_SERVICE_ROLE_KEY=*** (present)
 ✅ DATABASE_URL=postgresql://*** (present)
 ✅ GEMINI_API_KEY=*** (present)

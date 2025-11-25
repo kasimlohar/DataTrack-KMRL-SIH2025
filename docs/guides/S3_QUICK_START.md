@@ -119,8 +119,8 @@ documents/2025/11/abc123-report.pdf
 ### "Missing AWS credentials"
 Check `.env` has:
 ```env
-AWS_ACCESS_KEY_ID=AKIAVVZPCZNLXO775NQ5
-AWS_SECRET_ACCESS_KEY=bmQUiRvbnd2okAsncUMEaZV4tE7NC+PRio3Z3y1w
+AWS_ACCESS_KEY_ID=YOUR_AWS_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY=YOUR_AWS_SECRET_ACCESS_KEY
 ```
 
 ### "Failed to upload"
