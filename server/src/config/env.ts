@@ -49,6 +49,10 @@ export const config = {
   googleApplicationCredentials: getGoogleCredentialsPath(),
   googleCloudProjectId: process.env.GOOGLE_CLOUD_PROJECT_ID,
 
+  // Google Document AI
+  googleDocumentAIProcessorId: process.env.GOOGLE_DOCUMENT_AI_PROCESSOR_ID || '',
+  googleDocumentAILocation: process.env.GOOGLE_DOCUMENT_AI_LOCATION || 'us',
+
   // Pinecone
   pineconeApiKey: process.env.PINECONE_API_KEY!,
   pineconeIndexName: process.env.PINECONE_INDEX_NAME || 'kmrl-documents',

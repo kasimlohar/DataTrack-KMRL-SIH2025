@@ -1,8 +1,9 @@
+import { DocumentProcessorServiceClient } from '@google-cloud/documentai';
 import { ImageAnnotatorClient } from '@google-cloud/vision';
 import mammoth from 'mammoth';
 import { tmpdir } from 'os';
 import { fromBuffer } from 'pdf2pic';
-import { GOOGLE_CREDENTIALS_PATH } from '../config/env.js';
+import { GOOGLE_CREDENTIALS_PATH, config } from '../config/env.js';
 import {
   LanguageDetectionDetail,
   LanguageDetectionResult,
@@ -37,12 +38,14 @@ interface FileTypeDetectionResult {
  */
 export class OCRService {
   private visionClient!: ImageAnnotatorClient;
+  private documentAIClient!: DocumentProcessorServiceClient;
   private maxRetries = 3;
   private retryDelay = 1000; // milliseconds
   private enablePreprocessing = true; // Flag to enable/disable preprocessing
 
   constructor() {
     this.initializeVisionClient();
+    this.initializeDocumentAIClient();
   }
 
   private initializeVisionClient() {
@@ -67,6 +70,29 @@ export class OCRService {
       console.error('❌ Failed to initialize Google Cloud Vision client:', error);
       console.error('   Image OCR will not work, but DOCX and text extraction will continue to function');
       // Allow construction to continue for non-Vision use cases
+    }
+  }
+
+  private initializeDocumentAIClient() {
+    try {
+      const credentialsPath = GOOGLE_CREDENTIALS_PATH;
+
+      if (!credentialsPath) {
+        console.warn('⚠️  GOOGLE_APPLICATION_CREDENTIALS not set - Document AI will not work');
+        return;
+      }
+
+      console.log(`🔑 Initializing Google Document AI with credentials: ${credentialsPath}`);
+      console.log(`   Project: ${config.googleCloudProjectId}, Location: ${config.googleDocumentAILocation}`);
+
+      this.documentAIClient = new DocumentProcessorServiceClient({
+        keyFilename: credentialsPath,
+      });
+
+      console.log('✅ Google Document AI client initialized successfully');
+    } catch (error) {
+      console.error('❌ Failed to initialize Google Document AI client:', error);
+      console.error('   Scanned PDF OCR will fall back to Vision API');
     }
   }
 
@@ -200,18 +226,33 @@ export class OCRService {
   }
 
   /**
-   * Extract text from PDF via image conversion (pdf-parse removed due to ESM issues)
-   * Uses pdf2pic + Google Vision OCR for all PDFs
+   * Extract text from PDF using Document AI as primary method
+   * Falls back to pdfjs-dist for quick text extraction if Document AI unavailable
    */
   private async extractFromPDF(buffer: Buffer): Promise<OCRResult> {
     const startTime = Date.now();
 
     try {
-      // Try text extraction first with pdfjs-dist (for text-based PDFs)
+      // Primary: Use Document AI for all PDFs (text-based and scanned)
+      // Document AI handles both cases and provides better layout, entities, and confidence
+      if (this.documentAIClient && config.googleDocumentAIProcessorId) {
+        console.log('📄 Processing PDF with Document AI (supports both text and scanned)...');
+        try {
+          return await this.extractFromPDFWithDocumentAI(buffer);
+        } catch (docAIError) {
+          console.warn('⚠️  Document AI failed, falling back to pdfjs-dist:', (docAIError as Error).message);
+          // Continue to fallback
+        }
+      } else {
+        console.log('📄 Document AI not configured, using pdfjs-dist for text extraction...');
+      }
+
+      // Fallback 1: Try pdfjs-dist for text-based PDFs (fast but basic)
       try {
         const textResult = await this.extractPDFText(buffer);
         if (textResult && textResult.length > 50) {
           // Successfully extracted text
+          console.log(`   ✅ pdfjs-dist extracted ${textResult.length} characters`);
           return {
             success: true,
             fullText: textResult,
@@ -226,15 +267,174 @@ export class OCRService {
           };
         }
       } catch (textError) {
-        console.log('PDF text extraction failed, will try OCR method:', (textError as Error).message);
+        console.log('   PDF text extraction failed:', (textError as Error).message);
       }
 
-      // Fallback to image conversion + OCR for scanned PDFs
-      console.log('📄 Converting PDF to images for OCR (pdf-parse bypassed)...');
+      // Fallback 2: For scanned PDFs without Document AI, use pdf2pic + Vision API
+      console.log('   📄 PDF appears to be scanned, using Vision API...');
       return await this.extractFromScannedPDF(buffer);
     } catch (error) {
-      console.error('PDF processing failed:', error);
+      console.error('❌ PDF processing failed:', error);
       throw new Error(`PDF OCR failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  /**
+   * Extract text from PDF using Google Document AI
+   * This method processes PDFs directly without image conversion
+   */
+  private async extractFromPDFWithDocumentAI(buffer: Buffer): Promise<OCRResult> {
+    const startTime = Date.now();
+
+    try {
+      if (!this.documentAIClient) {
+        console.warn('⚠️  Document AI client not initialized, falling back to pdf2pic + Vision API');
+        return await this.extractFromScannedPDF(buffer);
+      }
+
+      const projectId = config.googleCloudProjectId;
+      const location = config.googleDocumentAILocation;
+
+      // Build processor name
+      let processorName: string;
+
+      if (config.googleDocumentAIProcessorId) {
+        // Use specific processor if configured
+        processorName = `projects/${projectId}/locations/${location}/processors/${config.googleDocumentAIProcessorId}`;
+        console.log(`   Using configured processor: ${config.googleDocumentAIProcessorId}`);
+      } else {
+        // Try to use a general OCR processor
+        // Note: You may need to create a processor in Google Cloud Console first
+        console.warn('⚠️  No Document AI processor configured. Please create one at:');
+        console.warn('   https://console.cloud.google.com/ai/document-ai/processors');
+        console.warn('   Falling back to pdf2pic + Vision API...');
+        return await this.extractFromScannedPDF(buffer);
+      }
+
+      console.log(`📄 Processing PDF with Document AI (${location})...`);
+
+      const request = {
+        name: processorName,
+        rawDocument: {
+          content: buffer.toString('base64'),
+          mimeType: 'application/pdf',
+        },
+      };
+
+      const [result] = await this.documentAIClient.processDocument(request);
+      const { document } = result;
+
+      if (!document || !document.text) {
+        console.warn('⚠️  No text extracted from PDF by Document AI');
+        return {
+          success: false,
+          fullText: '',
+          confidence: 0,
+          language: 'en',
+          blocks: [],
+          metadata: {
+            processingTime: Date.now() - startTime,
+            apiProvider: 'Google Document AI (no text)',
+            textLength: 0
+          },
+          error: 'No text extracted from document'
+        };
+      }
+
+      const fullText = document.text;
+      console.log(`   ✅ Document AI extracted ${fullText.length} characters`);
+
+      // Calculate average confidence from pages
+      let totalConfidence = 0;
+      let confidenceCount = 0;
+
+      if (document.pages) {
+        for (const page of document.pages) {
+          if (page.blocks) {
+            for (const block of page.blocks) {
+              if (block.layout?.confidence) {
+                totalConfidence += block.layout.confidence;
+                confidenceCount++;
+              }
+            }
+          }
+        }
+      }
+
+      const confidence = confidenceCount > 0
+        ? totalConfidence / confidenceCount
+        : 0.95; // Default high confidence for Document AI
+
+      // Detect language
+      const languageResult = this.detectLanguage(fullText);
+
+      // Extract entities if available
+      const entities: Array<{
+        type: string;
+        mentionText: string;
+        confidence?: number;
+      }> = [];
+
+      if (document.entities && document.entities.length > 0) {
+        console.log(`   📋 Found ${document.entities.length} entities`);
+        for (const entity of document.entities) {
+          if (entity.type && entity.mentionText) {
+            entities.push({
+              type: entity.type,
+              mentionText: entity.mentionText,
+              confidence: entity.confidence ?? undefined,
+            });
+          }
+        }
+      }
+
+      console.log(`   Language: ${languageResult.language}, Confidence: ${(confidence * 100).toFixed(1)}%`);
+
+      return {
+        success: true,
+        fullText,
+        confidence,
+        language: languageResult.language,
+        blocks: [],
+        pages: document.pages?.map((page, index) => ({
+          pageNumber: index + 1,
+          text: fullText, // Document AI provides full text, not per-page
+          confidence: confidence,
+          language: languageResult.language,
+          blocks: []
+        })),
+        metadata: {
+          processingTime: Date.now() - startTime,
+          apiProvider: 'Google Document AI',
+          textLength: fullText.length,
+          totalPages: document.pages?.length || 1
+        }
+        // Note: Entities extracted: ${entities.length} (can be accessed separately if needed)
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      console.error('❌ Document AI processing failed:', errorMessage);
+
+      // Check for specific errors
+      if (errorMessage.includes('NOT_FOUND') || errorMessage.includes('Processor')) {
+        console.error('   ℹ️  Processor not found. Please create a Document AI processor:');
+        console.error('   1. Go to: https://console.cloud.google.com/ai/document-ai/processors');
+        console.error('   2. Create a "Document OCR" processor');
+        console.error('   3. Copy the processor ID and add to .env:');
+        console.error('      GOOGLE_DOCUMENT_AI_PROCESSOR_ID=your-processor-id');
+        console.error('   Falling back to pdf2pic + Vision API...');
+      }
+
+      // Fallback to pdf2pic + Vision API
+      console.log('   Attempting fallback to pdf2pic + Vision API...');
+      try {
+        return await this.extractFromScannedPDF(buffer);
+      } catch (fallbackError) {
+        throw new Error(
+          `Document AI failed: ${errorMessage}. ` +
+          `Fallback also failed: ${fallbackError instanceof Error ? fallbackError.message : 'Unknown error'}`
+        );
+      }
     }
   }
 

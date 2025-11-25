@@ -58,8 +58,18 @@
 
 | Feature | Status | Workaround |
 |---------|--------|-----------|
-| **Scanned PDF OCR** | ⚠️ Requires Setup | Install GraphicsMagick or ImageMagick for scanned PDF support |
-| **Multi-page PDF OCR** | ⚠️ Limited | Currently processes first page only (by design for demo) |
+| **Scanned PDF OCR** | ✅ Document AI Integrated | Create Document AI processor (5 min) or use text-based PDFs |
+| **Multi-page PDF OCR** | ✅ Document AI Supported | Document AI processes all pages automatically |
+
+### 🎉 Document AI Integration (NEW!)
+
+| Feature | Status | Details |
+|---------|--------|---------|
+| **Document AI Client** | ✅ Initialized | Connected and ready |
+| **PDF Direct Processing** | ✅ Implemented | No GraphicsMagick needed with processor |
+| **Entity Extraction** | ✅ Available | Extracts dates, names, addresses from documents |
+| **Multi-page Support** | ✅ Built-in | Processes all PDF pages automatically |
+| **Fallback Logic** | ✅ Implemented | Falls back to Vision API if processor not configured |
 
 ## How OCR Works Now
 

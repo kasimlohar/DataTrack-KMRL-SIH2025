@@ -101,5 +101,5 @@ node scripts/test-document-ai.ps1
 
 ---
 
-**Last Updated**: November 25, 2025  
+**Last Updated**: November 25, 2025
 **For**: DataTrack KMRL - SIH 2025
