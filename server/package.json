@@ -29,6 +29,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.939.0",
     "@aws-sdk/s3-request-presigner": "^3.939.0",
+    "@google-cloud/documentai": "^9.5.0",
     "@google-cloud/vision": "latest",
     "@google/generative-ai": "^0.21.0",
     "@supabase/supabase-js": "^2.39.0",
@@ -42,6 +43,7 @@
     "helmet": "^8.1.0",
     "jose": "^5.2.0",
     "jsonwebtoken": "^9.0.2",
+    "mammoth": "^1.11.0",
     "morgan": "^1.10.1",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^7.0.10",
@@ -49,6 +51,7 @@
     "pdf2pic": "^3.2.0",
     "pg": "^8.16.3",
     "redis": "^5.10.0",
+    "sharp": "^0.34.5",
     "socket.io": "^4.8.1",
     "zod": "^3.22.4"
   },
@@ -62,6 +65,8 @@
     "@types/multer": "^1.4.12",
     "@types/nodemailer": "^7.0.4",
     "concurrently": "^9.2.1",
+    "form-data": "^4.0.5",
+    "node-fetch": "^2.7.0",
     "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",
     "tsx": "^4.20.6",

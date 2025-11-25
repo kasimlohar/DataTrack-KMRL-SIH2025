@@ -9,12 +9,35 @@ export interface OCRResult {
   confidence: number;
   language: 'en' | 'ml' | 'mixed';
   blocks: TextBlock[];
+  pages?: OCRPageResult[]; // Page-level results for multi-page documents
+  detectedLanguages?: LanguageDetectionDetail[]; // Multiple languages with confidence
   metadata: {
     processingTime: number;
     apiProvider: string;
     textLength: number;
+    totalPages?: number; // Total number of pages processed
+    preprocessingApplied?: boolean; // Whether preprocessing was applied
+    preprocessingDetails?: string[]; // List of preprocessing operations
   };
   error?: string;
+}
+
+export interface OCRPageResult {
+  pageNumber: number;
+  text: string;
+  confidence: number;
+  language: 'en' | 'ml' | 'mixed';
+  blocks: TextBlock[];
+  metadata?: {
+    processingTime: number;
+    textLength: number;
+  };
+}
+
+export interface LanguageDetectionDetail {
+  language: string;
+  confidence: number;
+  script?: string; // e.g., 'Latin', 'Malayalam'
 }
 
 export interface TextBlock {
