@@ -122,37 +122,44 @@ DataTrack is an intelligent document management and automation system designed s
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 20+
-- npm or yarn or bun
-- PostgreSQL (via Supabase)
-- Google Cloud Project (Vision API, Document AI)
-- AWS Account (S3)
+- Node.js 18+ and npm/yarn/bun
+- Python 3.9+ (for AI backend)
+- Docker & Docker Compose (recommended)
 
-### 1️⃣ Clone Repository
-```bash
-git clone https://github.com/kasimlohar/DataTrack-KMRL-SIH2025.git
-cd DataTrack-KMRL-SIH2025
-```
+### Local Development (Docker - Recommended)
 
-### 2️⃣ Install Dependencies
-```bash
-# Install root dependencies
-npm install
+1. **Clone and Setup**
+   ```bash
+   git clone https://github.com/kasimlohar/DataTrack-KMRL-SIH2025.git
+   cd DataTrack-KMRL-SIH2025
 
-# Install client dependencies
-cd client
-npm install
+   # Copy template and configure
+   cp .env.template .env
+   # Edit .env to set your Supabase URL and other keys
+   ```
 
-# Install server dependencies
-cd ../server
-npm install
+2. **Start Development Stack**
+   ```bash
+   # Start Redis, MinIO, and backend services
+   docker compose -f docker-compose.dev.yml up --build
 
-# Install shared dependencies
-cd ../shared
-npm install
-```
+   # In another terminal, start frontend
+   cd frontend && npm install && npm run dev
+   ```
 
-### 3️⃣ Environment Setup
+3. **Verify Security**
+   ```bash
+   # Check no service keys leaked to frontend
+   python tools/check_no_service_key_in_frontend.py
+   ```
+
+4. **Access Services**
+   - Frontend: `http://localhost:3000`
+   - Backend API: `http://localhost:8001`
+   - API Docs: `http://localhost:8001/docs`
+   - MinIO Console: `http://localhost:9001` (minioadmin/minioadmin)
+
+### Alternative: Manual Setup
 
 #### Server Configuration
 ```bash
