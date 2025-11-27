@@ -118,7 +118,7 @@ class Settings(BaseSettings):
     S3_REGION: str = "us-east-1"
     S3_ACCESS_KEY: str = "minioadmin"
     S3_SECRET_KEY: str = "minioadmin"
-    S3_ENDPOINT: Optional[str] = None
+    S3_ENDPOINT_URL: Optional[str] = None
     S3_FORCE_PATH_STYLE: bool = True
 
     # Google Cloud Natural Language API
