@@ -33,6 +33,43 @@ class ExtractorService:
         "AMOUNT", "DOCUMENT_ID", "EQUIPMENT", "PROJECT"
     ]
 
+    # Fast regex patterns for instant entity detection (performance optimization)
+    REGEX_PATTERNS = {
+        "PERSON": [
+            r'\bShri\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b',
+            r'\b[A-Z][a-z]+\s+[A-Z][a-z]+\s*,\s*(?:Chief|Director|Manager|Secretary|Officer)\b',
+            r'\b(?:Mr|Ms|Mrs|Dr)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b'
+        ],
+        "ORGANIZATION": [
+            r'\b(?:Government of|Ministry of|Department of)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b',
+            r'\bKMRL\b|\bKochi Metro Rail Limited?\b',
+            r'\b[A-Z][a-z]+\s+(?:Corporation|Company|Ltd|Limited|Inc)\b',
+            r'\b(?:DMRC|Indian Railways|Metro Rail)\b'
+        ],
+        "AMOUNT": [
+            r'\bRs\.?\s*[\d,]+(?:\.\d{2})?\s*(?:crore|lakh|thousand)?\b',
+            r'\b₹\s*[\d,]+(?:\.\d{2})?\b',
+            r'\b[\d,]+\s*(?:crore|lakh)\b',
+            r'\b\d+\.\d{2}\s*(?:crore|lakh)\b'
+        ],
+        "DATE": [
+            r'\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b',
+            r'\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b',
+            r'\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}\b'
+        ],
+        "DOCUMENT_ID": [
+            r'\bNo\.\s*[A-Z]-?\s*\d+[/-]\d+[/-]\d+[/-][A-Z]+\b',
+            r'\b[A-Z]{2,4}[/-]\d+[/-]\d+\b',
+            r'\bRef\.?\s*[A-Z0-9/-]+\b'
+        ]
+    }
+
+    # Performance settings
+    MAX_TEXT_LENGTH = 4000  # Reduced from 6000 to avoid timeouts
+    REGEX_CONFIDENCE = 0.85  # Confidence for regex-matched entities
+    USE_REGEX_FALLBACK = True  # Use regex if AI fails
+    MAX_ENTITIES_PER_TYPE = 10  # Limit entities to prevent overloading
+
     # Aliases for common variations from LLM responses
     TYPE_ALIASES = {
         "NAME": "PERSON",
@@ -162,6 +199,42 @@ class ExtractorService:
 
         return entities
 
+    def _extract_entities_with_regex(self, text: str, entity_types: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+        """Fast regex-based entity extraction for performance optimization."""
+        entities = []
+
+        # Determine which types to extract
+        types_to_extract = entity_types if entity_types else list(self.REGEX_PATTERNS.keys())
+
+        for entity_type in types_to_extract:
+            if entity_type not in self.REGEX_PATTERNS:
+                continue
+
+            patterns = self.REGEX_PATTERNS[entity_type]
+            found_values = set()  # Avoid duplicates
+
+            for pattern in patterns:
+                matches = re.finditer(pattern, text, re.IGNORECASE)
+                for match in matches:
+                    value = match.group().strip()
+                    if value and len(value) > 2 and value.lower() not in found_values:
+                        found_values.add(value.lower())
+                        entities.append({
+                            "type": entity_type,
+                            "value": value,
+                            "confidence": self.REGEX_CONFIDENCE,
+                            "method": "regex"
+                        })
+
+                        # Limit entities per type for performance
+                        if len(found_values) >= self.MAX_ENTITIES_PER_TYPE:
+                            break
+
+            logger.debug(f"Regex found {len(found_values)} {entity_type} entities")
+
+        logger.info(f"Regex extraction found {len(entities)} total entities")
+        return entities
+
     async def extract(
         self,
         text: str,
@@ -181,9 +254,8 @@ class ExtractorService:
         Returns:
             ExtractionResult with entities and key information
         """
-        # Truncate for context limits
-        max_length = 8000
-        truncated_text = text[:max_length] if len(text) > max_length else text
+        # Truncate for context limits (reduced for performance)
+        truncated_text = text[:self.MAX_TEXT_LENGTH] if len(text) > self.MAX_TEXT_LENGTH else text
 
         # Normalize requested entity types (case-insensitive)
         if entity_types:
@@ -194,6 +266,15 @@ class ExtractorService:
 
         logger.info(f"Extracting entities from text ({len(truncated_text)} chars), category={category}, types={types_to_extract}")
 
+        # Try fast regex extraction first for performance
+        regex_entities = []
+        if self.USE_REGEX_FALLBACK:
+            try:
+                regex_entities = self._extract_entities_with_regex(truncated_text, list(types_to_extract) if types_to_extract else None)
+                logger.info(f"Regex pre-extraction found {len(regex_entities)} entities")
+            except Exception as e:
+                logger.warning(f"Regex extraction failed: {e}")
+
         # Build prompt
         prompt = get_prompt(
             "extraction",
@@ -202,18 +283,34 @@ class ExtractorService:
         )
 
         # Get AI extraction
-        response = await self.gemini.generate_text(
-            prompt=prompt,
-            temperature=0.2,  # Slightly higher for better entity recognition
-            json_mode=True
-        )
+        try:
+            response = await self.gemini.generate_text(
+                prompt=prompt,
+                temperature=0.2,  # Slightly higher for better entity recognition
+                json_mode=True,
+                timeout=25,  # Increased timeout
+                max_retries=2  # Add retries
+            )
 
-        # Debug: Log raw response
-        logger.debug(f"Raw extraction response: {json.dumps(response, indent=2, default=str)[:1000]}")
+            # Parse entities from various response formats
+            raw_entities = self._parse_entities_from_response(response)
+            logger.info(f"Found {len(raw_entities)} raw entities in response")
 
-        # Parse entities from various response formats
-        raw_entities = self._parse_entities_from_response(response)
-        logger.info(f"Found {len(raw_entities)} raw entities in response")
+        except (TimeoutError, ValueError) as e:
+            logger.warning(f"AI extraction failed: {e}, using regex-only results")
+            raw_entities = []
+
+        # If AI extraction failed or returned few results, use regex entities
+        if len(raw_entities) < 3 and regex_entities:
+            logger.info(f"AI extraction returned {len(raw_entities)} entities, using regex fallback with {len(regex_entities)} entities")
+            raw_entities.extend(regex_entities)
+        elif regex_entities:
+            # Merge regex entities for entity types not found by AI
+            ai_types = {entity.get('type', '').upper() for entity in raw_entities}
+            for regex_entity in regex_entities:
+                if regex_entity.get('type', '').upper() not in ai_types:
+                    raw_entities.append(regex_entity)
+            logger.info(f"Merged {len(raw_entities)} total entities (AI + regex)")
 
         # Process and filter entities
         entities = []

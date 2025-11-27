@@ -40,6 +40,26 @@ class ScorerService:
         "HR": 4,
     }
 
+    # Performance optimizations
+    USE_FAST_SCORING = True  # Use rule-based scoring for common cases
+    AI_SCORING_THRESHOLD = 30  # Only use AI for scores >= this threshold (raised for performance)
+    MAX_TEXT_LENGTH = 4000  # Reduced for faster AI processing
+    AI_TIMEOUT = 30  # Increased from 8s to 30s for complex documents
+    AI_RETRY_TIMEOUT = 45  # Timeout for retry attempts
+
+    # Enhanced keyword patterns for faster detection
+    URGENCY_PATTERNS = [
+        r'\b(urgent|critical|immediate|emergency|asap|rush)\b',
+        r'\b(deadline|due date|expires?)\s*(on|by|before)?\s*\d',
+        r'\b(priority|important)\s*(high|critical|urgent)\b'
+    ]
+
+    SAFETY_PATTERNS = [
+        r'\b(safety|accident|incident|hazard|risk)\b',
+        r'\b(fire|emergency|evacuation|injury)\b',
+        r'\b(compliance|violation|non-compliance)\b'
+    ]
+
     def __init__(self):
         self.gemini = get_gemini_client()
         self.high_urgency_keywords = set(KMRLConstants.HIGH_URGENCY_KEYWORDS)
@@ -64,36 +84,57 @@ class ScorerService:
         Returns:
             PriorityResult with score, level, and factors
         """
-        # Step 1: Rule-based pre-scoring
-        rule_score, rule_factors = self._rule_based_scoring(
+        # Step 1: Fast rule-based pre-scoring
+        rule_score, rule_factors = self._enhanced_rule_based_scoring(
             text=text,
             category=category
         )
 
-        # Step 2: AI-based analysis
-        ai_result = await self._ai_scoring(
-            text=text,
-            category=category,
-            entities=entities
+        # Performance optimization: Use AI only for complex cases
+        use_ai_scoring = (
+            not self.USE_FAST_SCORING or
+            rule_score >= self.AI_SCORING_THRESHOLD or
+            len(text) > 10000 or  # Complex documents
+            any(keyword in text.lower() for keyword in ['legal', 'court', 'lawsuit'])  # Legal complexity
         )
 
-        # Step 3: Combine scores (60% AI, 40% rules)
-        ai_score = ai_result.get("priority_score", 5)
-        final_score = int(round(ai_score * 0.6 + rule_score * 0.4))
+        if use_ai_scoring:
+            logger.info(f"Using AI scoring for complex document (rule_score: {rule_score})")
+            # Step 2: AI-based analysis for complex cases
+            ai_result = await self._ai_scoring(
+                text=text,
+                category=category,
+                entities=entities
+            )
+
+            # Step 3: Combine scores (60% AI, 40% rules)
+            ai_score = ai_result.get("priority_score", 5)
+            final_score = int(round(ai_score * 0.6 + rule_score * 0.4))
+            ai_factors = [
+                UrgencyFactor(
+                    factor=f.get("factor", ""),
+                    weight=f.get("weight", 0.0),
+                    evidence=f.get("evidence")
+                )
+                for f in ai_result.get("urgency_factors", [])
+            ]
+            all_factors = rule_factors + ai_factors
+            reasoning = ai_result.get("reasoning")
+            action_required = ai_result.get("action_required", False)
+            deadline_detected = ai_result.get("deadline_detected")
+        else:
+            logger.info(f"Using fast rule-based scoring (score: {rule_score})")
+            # Fast path: Use only rule-based scoring
+            final_score = rule_score
+            all_factors = rule_factors
+            reasoning = "Rule-based priority assessment"
+            action_required = rule_score >= 7
+            deadline_detected = self._detect_deadline_fast(text)
+
         final_score = max(1, min(10, final_score))  # Clamp to 1-10
 
         # Determine priority level
         priority_level = self._score_to_level(final_score)
-
-        # Combine factors
-        all_factors = rule_factors + [
-            UrgencyFactor(
-                factor=f.get("factor", ""),
-                weight=f.get("weight", 0.0),
-                evidence=f.get("evidence")
-            )
-            for f in ai_result.get("urgency_factors", [])
-        ]
 
         # Determine routing
         routing = self._determine_routing(
@@ -106,24 +147,24 @@ class ScorerService:
             priority_score=final_score,
             priority_level=priority_level,
             urgency_factors=all_factors,
-            deadline_detected=ai_result.get("deadline_detected"),
-            action_required=ai_result.get("action_required", False),
+            deadline_detected=deadline_detected,
+            action_required=action_required,
             recommended_routing=routing,
             escalation_needed=final_score >= 9,
-            reasoning=ai_result.get("reasoning")
+            reasoning=reasoning
         )
 
         logger.info(f"Priority score: {final_score}/10 ({priority_level})")
 
         return result
 
-    def _rule_based_scoring(
+    def _enhanced_rule_based_scoring(
         self,
         text: str,
         category: Optional[str]
     ) -> tuple[int, List[UrgencyFactor]]:
         """
-        Calculate rule-based priority score.
+        Enhanced rule-based priority scoring with regex patterns for better performance.
 
         Returns:
             Tuple of (score, factors)
@@ -138,53 +179,89 @@ class ScorerService:
             score = category_weight
             factors.append(UrgencyFactor(
                 factor=f"Category: {category}",
-                weight=0.3,
+                weight=0.4,
                 evidence=f"Base weight: {category_weight}"
             ))
 
-        # Factor 2: Urgency keywords
-        urgency_count = sum(1 for kw in self.high_urgency_keywords if kw in text_lower)
-        if urgency_count > 0:
-            urgency_boost = min(3, urgency_count)
+        # Factor 2: Enhanced urgency keyword detection with regex
+        urgency_matches = 0
+        for pattern in self.URGENCY_PATTERNS:
+            matches = re.findall(pattern, text_lower, re.IGNORECASE)
+            urgency_matches += len(matches)
+
+        if urgency_matches > 0:
+            urgency_boost = min(3, urgency_matches)
             score += urgency_boost
             factors.append(UrgencyFactor(
                 factor="Urgency keywords detected",
-                weight=0.25,
-                evidence=f"Found {urgency_count} urgency keywords"
+                weight=0.3,
+                evidence=f"Found {urgency_matches} urgency indicators"
             ))
 
-        # Factor 3: Safety keywords
-        safety_count = sum(1 for kw in self.safety_keywords if kw in text_lower)
-        if safety_count > 0:
-            safety_boost = min(2, safety_count)
+        # Factor 3: Enhanced safety keyword detection
+        safety_matches = 0
+        for pattern in self.SAFETY_PATTERNS:
+            matches = re.findall(pattern, text_lower, re.IGNORECASE)
+            safety_matches += len(matches)
+
+        if safety_matches > 0:
+            safety_boost = min(2, safety_matches)
             score += safety_boost
             factors.append(UrgencyFactor(
                 factor="Safety-related content",
                 weight=0.2,
-                evidence=f"Found {safety_count} safety keywords"
+                evidence=f"Found {safety_matches} safety indicators"
             ))
 
-        # Factor 4: Date/deadline detection
-        deadline_patterns = [
-            r'deadline[:\s]+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})',
-            r'due[:\s]+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})',
-            r'by\s+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})',
+        # Factor 4: Authority/sender importance
+        authority_patterns = [
+            r'\b(chief|director|secretary|minister|commissioner)\b',
+            r'\b(government of|ministry of)\b',
+            r'\b(order|directive|notice|circular)\b'
         ]
 
-        for pattern in deadline_patterns:
+        authority_matches = 0
+        for pattern in authority_patterns:
             if re.search(pattern, text_lower):
-                score += 1
-                factors.append(UrgencyFactor(
-                    factor="Deadline mentioned",
-                    weight=0.15,
-                    evidence="Date pattern detected in document"
-                ))
-                break
+                authority_matches += 1
+
+        if authority_matches > 0:
+            score += min(2, authority_matches)
+            factors.append(UrgencyFactor(
+                factor="Authority document",
+                weight=0.15,
+                evidence=f"Government/official source indicators: {authority_matches}"
+            ))
+
+        # Factor 5: Fast deadline detection
+        deadline_detected = self._detect_deadline_fast(text)
+        if deadline_detected:
+            score += 1
+            factors.append(UrgencyFactor(
+                factor="Deadline mentioned",
+                weight=0.1,
+                evidence="Date/deadline pattern detected"
+            ))
 
         # Clamp score
         score = max(1, min(10, score))
-
         return score, factors
+
+    def _detect_deadline_fast(self, text: str) -> bool:
+        """Fast deadline detection using regex patterns."""
+        deadline_patterns = [
+            r'deadline[:\s]+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
+            r'due[:\s]+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
+            r'by\s+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
+            r'before\s+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
+            r'\d{1,2}[-/]\d{1,2}[-/]\d{2,4}.*deadline',
+        ]
+
+        text_lower = text.lower()
+        for pattern in deadline_patterns:
+            if re.search(pattern, text_lower):
+                return True
+        return False
 
     async def _ai_scoring(
         self,
@@ -192,10 +269,9 @@ class ScorerService:
         category: Optional[str],
         entities: Optional[Dict[str, Any]]
     ) -> Dict[str, Any]:
-        """Get AI-based priority analysis."""
-        # Truncate text
-        max_length = 6000
-        truncated_text = text[:max_length] if len(text) > max_length else text
+        """Get AI-based priority analysis with performance optimizations."""
+        # Truncate text more aggressively for performance
+        truncated_text = text[:self.MAX_TEXT_LENGTH] if len(text) > self.MAX_TEXT_LENGTH else text
 
         # Build prompt
         prompt = get_prompt(
@@ -209,15 +285,27 @@ class ScorerService:
             response = await self.gemini.generate_text(
                 prompt=prompt,
                 temperature=0.1,
-                json_mode=True
+                json_mode=True,
+                timeout=self.AI_TIMEOUT,  # Use class timeout setting
+                max_retries=2  # Add retries
             )
             return response
+        except TimeoutError as e:
+            logger.warning(f"AI scoring timeout: {e}, using rule-based fallback")
+            # Return safe fallback
+            return {
+                "priority_score": 6,  # Medium priority as safe default
+                "urgency_factors": [],
+                "action_required": False,
+                "reasoning": "AI scoring timed out, used rule-based fallback"
+            }
         except Exception as e:
             logger.warning(f"AI scoring failed, using fallback: {e}")
             return {
                 "priority_score": 5,
                 "urgency_factors": [],
-                "action_required": False
+                "action_required": False,
+                "reasoning": f"AI scoring error: {str(e)}"
             }
 
     def _score_to_level(self, score: int) -> str:

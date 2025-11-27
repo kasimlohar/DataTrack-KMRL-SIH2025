@@ -28,10 +28,20 @@ class VisionOCRService:
     - Quality assessment
     """
 
+    # Performance optimization settings
+    ENABLE_PARALLEL_PAGES = True  # Process PDF pages in parallel
+    MAX_CONCURRENT_PAGES = 4  # Maximum concurrent page processing
+    FAST_MODE_DPI = 150  # Reduced DPI for faster processing
+    NORMAL_MODE_DPI = 200  # Normal DPI
+    MAX_PAGES_LIMIT = 15  # Limit pages for very large PDFs
+    SKIP_ENHANCEMENT_FOR_HIGH_CONFIDENCE = 0.95  # Skip AI enhancement if confidence > 95%
+    CACHE_OCR_RESULTS = True  # Enable result caching
+
     def __init__(self):
         self.settings = get_settings()
         self.gemini = get_gemini_client()
         self._vision_client = None
+        self._ocr_cache = {}  # Simple in-memory cache
 
     @property
     def vision_client(self):
@@ -59,10 +69,11 @@ class VisionOCRService:
         image_url: Optional[str] = None,
         file_type: str = "pdf",
         enhance_text: bool = True,
-        language_hints: List[str] = None
+        language_hints: List[str] = None,
+        fast_mode: bool = False  # New parameter for performance optimization
     ) -> OCRResult:
         """
-        Process image/PDF and extract text.
+        Process image/PDF and extract text with performance optimizations.
 
         Args:
             image_base64: Base64 encoded image data
@@ -70,11 +81,21 @@ class VisionOCRService:
             file_type: File type (pdf, png, jpg, etc.)
             enhance_text: Apply AI enhancement to OCR output
             language_hints: Expected languages
+            fast_mode: Use faster processing with reduced quality
 
         Returns:
             OCRResult with extracted text and metadata
         """
         language_hints = language_hints or ["en", "ml"]
+
+        # Check cache if enabled
+        cache_key = None
+        if self.CACHE_OCR_RESULTS and image_base64:
+            import hashlib
+            cache_key = hashlib.md5(image_base64.encode()).hexdigest()
+            if cache_key in self._ocr_cache:
+                logger.info("📦 OCR cache hit")
+                return self._ocr_cache[cache_key]
 
         # Get image data
         image_data = await self._get_image_data(image_base64, image_url)
@@ -83,6 +104,8 @@ class VisionOCRService:
             raise ValueError("No image data provided")
 
         logger.info(f"📄 Processing {file_type.upper()} file ({len(image_data)} bytes)")
+        if fast_mode:
+            logger.info("⚡ Fast mode enabled - optimizing for speed")
 
         # Determine MIME type
         mime_type = self._get_mime_type(file_type)
@@ -96,25 +119,31 @@ class VisionOCRService:
         if file_type.lower() == "pdf":
             logger.info("📑 PDF detected - converting to images for OCR")
             try:
-                images, page_count = await self._convert_pdf_to_images(image_data)
+                images, page_count = await self._convert_pdf_to_images(image_data, fast_mode=fast_mode)
                 logger.info(f"   Converted PDF to {len(images)} page image(s)")
 
-                # Process each page
-                all_text = []
-                for idx, (page_image, page_mime) in enumerate(images):
-                    logger.info(f"   Processing page {idx + 1}/{len(images)}...")
-                    try:
-                        page_text, page_conf = await self._process_single_image(
-                            page_image, page_mime, language_hints, quality_issues
-                        )
-                        if page_text:
-                            all_text.append(f"--- Page {idx + 1} ---\n{page_text}")
-                            confidence = max(confidence, page_conf) if confidence else page_conf
-                    except Exception as e:
-                        logger.warning(f"   Page {idx + 1} OCR failed: {e}")
-                        quality_issues.append(f"Page {idx + 1} OCR failed: {str(e)}")
+                # Process pages in parallel for better performance
+                if self.ENABLE_PARALLEL_PAGES and len(images) > 1:
+                    all_text, confidence = await self._process_pages_parallel(
+                        images, language_hints, quality_issues, fast_mode
+                    )
+                else:
+                    # Sequential processing for single page or if parallel is disabled
+                    all_text = []
+                    for idx, (page_image, page_mime) in enumerate(images):
+                        logger.info(f"   Processing page {idx + 1}/{len(images)}...")
+                        try:
+                            page_text, page_conf = await self._process_single_image(
+                                page_image, page_mime, language_hints, quality_issues, fast_mode
+                            )
+                            if page_text:
+                                all_text.append(f"--- Page {idx + 1} ---\n{page_text}")
+                                confidence = max(confidence, page_conf) if confidence else page_conf
+                        except Exception as e:
+                            logger.warning(f"   Page {idx + 1} OCR failed: {e}")
+                            quality_issues.append(f"Page {idx + 1} OCR failed: {str(e)}")
 
-                extracted_text = "\n\n".join(all_text)
+                extracted_text = "\n\n".join(all_text) if isinstance(all_text, list) else all_text
                 if not extracted_text:
                     # Fallback: try processing PDF directly with Gemini
                     logger.info("   Page-by-page failed, trying direct PDF processing...")
@@ -135,7 +164,7 @@ class VisionOCRService:
         else:
             # Regular image processing
             extracted_text, confidence = await self._process_single_image(
-                image_data, mime_type, language_hints, quality_issues
+                image_data, mime_type, language_hints, quality_issues, fast_mode
             )
 
         # Log OCR result structure
@@ -145,19 +174,28 @@ class VisionOCRService:
         logger.info(f"   - Confidence: {confidence:.2%}")
         logger.info(f"   - Page count: {page_count}")
 
-        # Enhance text if requested
+        # Enhance text if requested (skip for high confidence results in fast mode)
         corrections_made = None
         if enhance_text and extracted_text and len(extracted_text) > 50:
-            try:
-                enhanced_text, corrections = await self._enhance_ocr_text(
-                    text=extracted_text,
-                    confidence=confidence
-                )
-                if corrections:
-                    corrections_made = corrections
-                    extracted_text = enhanced_text
-            except Exception as e:
-                logger.warning(f"Text enhancement failed: {e}")
+            # Performance optimization: Skip enhancement for high-confidence results
+            skip_enhancement = (
+                fast_mode and
+                confidence >= self.SKIP_ENHANCEMENT_FOR_HIGH_CONFIDENCE
+            )
+
+            if skip_enhancement:
+                logger.info(f"⚡ Skipping text enhancement (confidence: {confidence:.1%})")
+            else:
+                try:
+                    enhanced_text, corrections = await self._enhance_ocr_text(
+                        text=extracted_text,
+                        confidence=confidence
+                    )
+                    if corrections:
+                        corrections_made = corrections
+                        extracted_text = enhanced_text
+                except Exception as e:
+                    logger.warning(f"Text enhancement failed: {e}")
 
         # Calculate word count
         word_count = len(extracted_text.split()) if extracted_text else 0
@@ -182,6 +220,11 @@ class VisionOCRService:
             corrections_made=corrections_made
         )
 
+        # Cache the result
+        if self.CACHE_OCR_RESULTS and cache_key:
+            self._ocr_cache[cache_key] = result
+            logger.info("📦 OCR result cached")
+
         logger.info(f"✅ OCR completed: {word_count} words, {confidence:.1%} confidence, {page_count} page(s)")
 
         return result
@@ -191,7 +234,8 @@ class VisionOCRService:
         image_data: bytes,
         mime_type: str,
         language_hints: List[str],
-        quality_issues: List[str]
+        quality_issues: List[str],
+        fast_mode: bool = False
     ) -> Tuple[str, float]:
         """Process a single image with Google Vision or Gemini fallback."""
         extracted_text = ""
@@ -224,14 +268,74 @@ class VisionOCRService:
 
         return extracted_text, confidence
 
-    async def _convert_pdf_to_images(self, pdf_data: bytes) -> Tuple[List[Tuple[bytes, str]], int]:
+    async def _process_pages_parallel(
+        self,
+        images: List[Tuple[bytes, str]],
+        language_hints: List[str],
+        quality_issues: List[str],
+        fast_mode: bool = False
+    ) -> Tuple[str, float]:
+        """Process multiple PDF pages in parallel for better performance."""
+        logger.info(f"   ⚡ Processing {len(images)} pages in parallel (max {self.MAX_CONCURRENT_PAGES} concurrent)")
+
+        # Process pages in batches to avoid overwhelming the system
+        all_text = []
+        confidence = 0.0
+
+        # Semaphore to limit concurrent processing
+        semaphore = asyncio.Semaphore(self.MAX_CONCURRENT_PAGES)
+
+        async def process_page(idx: int, page_image: bytes, page_mime: str):
+            async with semaphore:
+                try:
+                    page_text, page_conf = await self._process_single_image(
+                        page_image, page_mime, language_hints, quality_issues, fast_mode
+                    )
+                    return idx, page_text, page_conf
+                except Exception as e:
+                    logger.warning(f"   Page {idx + 1} OCR failed: {e}")
+                    quality_issues.append(f"Page {idx + 1} OCR failed: {str(e)}")
+                    return idx, "", 0.0
+
+        # Create tasks for all pages
+        tasks = [
+            process_page(idx, page_image, page_mime)
+            for idx, (page_image, page_mime) in enumerate(images)
+        ]
+
+        # Wait for all pages to complete
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # Collect results in order
+        for result in results:
+            if isinstance(result, Exception):
+                logger.warning(f"Page processing failed: {result}")
+                continue
+
+            idx, page_text, page_conf = result
+            if page_text:
+                all_text.append((idx, f"--- Page {idx + 1} ---\n{page_text}"))
+                confidence = max(confidence, page_conf) if confidence else page_conf
+
+        # Sort by page index and join
+        all_text.sort(key=lambda x: x[0])
+        final_text = "\n\n".join([text for _, text in all_text])
+
+        logger.info(f"   ✅ Parallel processing complete: {len(all_text)} pages processed")
+        return final_text, confidence
+
+    async def _convert_pdf_to_images(self, pdf_data: bytes, fast_mode: bool = False) -> Tuple[List[Tuple[bytes, str]], int]:
         """
-        Convert PDF to list of images for OCR processing.
+        Convert PDF to list of images for OCR processing with performance optimizations.
 
         Returns:
             Tuple of (list of (image_bytes, mime_type), page_count)
         """
         images = []
+
+        # Choose DPI based on mode
+        dpi = self.FAST_MODE_DPI if fast_mode else self.NORMAL_MODE_DPI
+        logger.info(f"   Using DPI: {dpi} ({'fast' if fast_mode else 'normal'} mode)")
 
         try:
             # Try using pdf2image (requires poppler)
@@ -241,14 +345,32 @@ class VisionOCRService:
             pil_images = await asyncio.to_thread(
                 convert_from_bytes,
                 pdf_data,
-                dpi=200,  # Good balance of quality vs size
-                fmt='PNG'
+                dpi=dpi,  # Use optimized DPI
+                fmt='JPEG' if fast_mode else 'PNG',  # JPEG is faster but slightly lower quality
+                first_page=1,
+                last_page=self.MAX_PAGES_LIMIT  # Limit pages for performance
             )
 
-            for pil_image in pil_images:
-                img_buffer = io.BytesIO()
-                pil_image.save(img_buffer, format='PNG')
-                images.append((img_buffer.getvalue(), 'image/png'))
+            # Process images in parallel if fast mode
+            if fast_mode and len(pil_images) > 1:
+                async def convert_image(pil_image):
+                    img_buffer = io.BytesIO()
+                    format_type = 'JPEG' if fast_mode else 'PNG'
+                    quality = 85 if fast_mode else 95
+                    pil_image.save(img_buffer, format=format_type, quality=quality)
+                    return img_buffer.getvalue(), f'image/{format_type.lower()}'
+
+                # Convert images in parallel
+                conversion_tasks = [convert_image(img) for img in pil_images]
+                images = await asyncio.gather(*conversion_tasks)
+            else:
+                # Sequential conversion
+                for pil_image in pil_images:
+                    img_buffer = io.BytesIO()
+                    format_type = 'JPEG' if fast_mode else 'PNG'
+                    quality = 85 if fast_mode else 95
+                    pil_image.save(img_buffer, format=format_type, quality=quality)
+                    images.append((img_buffer.getvalue(), f'image/{format_type.lower()}'))
 
             return images, len(pil_images)
 
@@ -258,7 +380,7 @@ class VisionOCRService:
             logger.warning(f"   pdf2image failed: {e}, trying PyMuPDF")
 
         try:
-            # Fallback to PyMuPDF (fitz)
+            # Fallback to PyMuPDF (fitz) with optimizations
             import fitz  # PyMuPDF
 
             logger.info("   Using PyMuPDF for PDF conversion")
@@ -266,17 +388,32 @@ class VisionOCRService:
             page_count = len(pdf_document)
 
             # Limit pages for large documents
-            max_pages = min(page_count, 10)
+            max_pages = min(page_count, self.MAX_PAGES_LIMIT)
             if page_count > max_pages:
                 logger.warning(f"   PDF has {page_count} pages, processing first {max_pages}")
 
-            for page_num in range(max_pages):
-                page = pdf_document.load_page(page_num)
-                # Render at 2x resolution for better OCR
-                mat = fitz.Matrix(2, 2)
-                pix = page.get_pixmap(matrix=mat)
-                img_data = pix.tobytes("png")
-                images.append((img_data, 'image/png'))
+            # Determine matrix scale based on mode
+            scale = 1.5 if fast_mode else 2.0  # Reduced scale for fast mode
+            mat = fitz.Matrix(scale, scale)
+
+            # Process pages in parallel if fast mode and multiple pages
+            if fast_mode and max_pages > 1:
+                async def render_page(page_num):
+                    page = pdf_document.load_page(page_num)
+                    pix = page.get_pixmap(matrix=mat)
+                    img_data = pix.tobytes("jpeg" if fast_mode else "png")
+                    return (img_data, f'image/{"jpeg" if fast_mode else "png"}')
+
+                # Render pages in parallel
+                page_tasks = [render_page(i) for i in range(max_pages)]
+                images = await asyncio.gather(*page_tasks)
+            else:
+                # Sequential rendering
+                for page_num in range(max_pages):
+                    page = pdf_document.load_page(page_num)
+                    pix = page.get_pixmap(matrix=mat)
+                    img_data = pix.tobytes("jpeg" if fast_mode else "png")
+                    images.append((img_data, f'image/{"jpeg" if fast_mode else "png"}'))
 
             pdf_document.close()
             return images, page_count
