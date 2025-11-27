@@ -179,7 +179,7 @@ class SearchService {
       }
 
       // Use Gemini to rank documents by relevance
-      const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' });
+      const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
       const prompt = `You are a document search assistant for KMRL (Kochi Metro Rail Limited).
 
