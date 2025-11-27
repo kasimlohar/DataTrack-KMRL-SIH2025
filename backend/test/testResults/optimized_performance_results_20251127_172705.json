@@ -1,0 +1,213 @@
+{
+  "test_info": {
+    "file_name": "image (20).png",
+    "file_path": "D:\\SIH 2025\\KMRL Project\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\image (20).png",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-11-27 17:26:08",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 987.056640625,
+    "preparation_time_ms": 4.698991775512695,
+    "base64_length": 1347664
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        5884.12070274353,
+        4124.660491943359,
+        3841.538906097412
+      ],
+      "avg_time_ms": 4616.773366928101,
+      "min_time_ms": 3841.538906097412,
+      "max_time_ms": 5884.12070274353,
+      "success_rate": 100.0
+    },
+    "classification": {
+      "times_ms": [
+        2810.7285499572754,
+        0.0,
+        8.32366943359375
+      ],
+      "avg_time_ms": 939.6840731302897,
+      "min_time_ms": 0.0,
+      "max_time_ms": 2810.7285499572754,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        14950.170516967773,
+        10817.647218704224,
+        10630.885601043701
+      ],
+      "avg_time_ms": 12132.901112238565,
+      "min_time_ms": 10630.885601043701,
+      "max_time_ms": 14950.170516967773,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        4.656791687011719,
+        2.4552345275878906,
+        5.290985107421875
+      ],
+      "avg_time_ms": 4.134337107340495,
+      "min_time_ms": 2.4552345275878906,
+      "max_time_ms": 5.290985107421875,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        5.152463912963867,
+        4.704713821411133,
+        2.004384994506836
+      ],
+      "avg_time_ms": 3.953854242960612,
+      "min_time_ms": 2.004384994506836,
+      "max_time_ms": 5.152463912963867,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 17697.44674364726,
+      "total_min_time_ms": 14476.884126663208,
+      "total_max_time_ms": 23655.463218688965,
+      "total_avg_time_seconds": 17.69744674364726,
+      "total_min_time_seconds": 14.476884126663208,
+      "total_max_time_seconds": 23.655463218688965
+    },
+    "individual_operations": {
+      "total_operations": 15,
+      "overall_avg_time_ms": 3539.4893487294516,
+      "overall_min_time_ms": 0.0,
+      "overall_max_time_ms": 14950.170516967773
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 5
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "ocr": {
+      "success": true,
+      "data": {
+        "extracted_text": "--- Page 1 ---\nഉചിതമായ മേൽനോട്ടത്തിന്റെ പ്രാധാന്യത്തെ ക്കുറിച്ചും അപര്യാപ്തമായ എഡ്ജ് മാനേജ്മെന്റ് നട പടിക്രമങ്ങളുടെ അപകടങ്ങളെക്കുറിച്ചും റോപ് ആക്സസ് ടെക്നീഷ്യൻമാരെ അറിയിക്കാനും പഠി ക്കാനും വേണ്ടി RATA താഴെ പറയുന്ന പറയുന്ന സുരക്ഷാ ബോധവൽക്കരണ വീഡിയോ എഡ്ജ് ആൻഡ് റോപ് മാനേജ്മെന്റ് നിർമ്മിച്ചിരിക്കുന്നു . IRATA അംഗങ്ങൾ IRATA അംഗങ്ങൾ ദയവായി ശ്രദ്ധിക്കുക . നമ്മുടെ വെബ്സൈറ്റ് മുഖാന്തിരം മെമ്പേഴ്സ് ഏരിയാ യിൽ നിന്നും നിങ്ങൾക്ക് ഈ വീഡിയോ ഡൗൺലോഡ് ചെയ്ത് ഇന്റർനെറ്റിന്റെ സഹായമില്ലാതെ മീറ്റിംഗുക ളിൽ പ്രദർശിപ്പിക്കാവുന്നതാണ് . ഞങ്ങൾ ശക്തമായി ശുപാർശ ചെയ്യുന്നതെന്തെന്നാൽ ഈ വീഡിയോയും അതിന്റെ കൂടെ ഉള്ള പ്രസന്റർ പാക്കും കഴിയുന്നത വേഗത്തിൽ സുരക്ഷാ മീറ്റിംഗുകൾ വഴി എല്ലാ ടെക്നീ ഷ്യൻസിനും കൈമാറേണ്ടതാണ് . മായി ഈ വീഡിയോ സുരക്ഷാ മീറ്റിംഗുകളുടെ ഭാഗ കാണിക്കാനാണ് ഉദ്ദേശിക്കുന്നത് . കൂടാതെ വിഡിയോ സ്ക്രീനിംഗ് സമയത്ത് ചർച്ച ചെയ്യേണ്ടതു മായ ചോദ്യാവലിയും ഉൾപ്പെടുത്തിയിരിക്കുന്നു . അവ താരകനെ സഹായിക്കുന്നതിന് ഒരു അവതാരക പാക്ക് ഞങ്ങളുടെ വെബ്സൈറ്റിലെ അംഗങ്ങളായ കമ്പനി കൾക്ക് വെബ്സൈറ്റിലെ മെമ്പർ ഏരിയയിൽ നിന്നും ലഭ്യമാണ് . എഡ്ജ് മാനേജ്മെന്റ് പോസ്റ്റർ എഡ്ജ് മാനേജ്മെന്റിനെക്കുറിച്ചുള്ള IRATA പോസ്റ്ററും പ്രദർശിപ്പിക്കുക . നിങ്ങൾക്ക് ഇത് ഇവിടെ നിന്നും ഡൗൺലോഡ് ചെയ്യാവുന്നതാണ് . ICOP Sections 2.7.10.2.11.3 and Annex P. OID .",
+        "confidence": 0.8990675342433593,
+        "language_detected": "ml",
+        "page_count": 1,
+        "word_count": 140,
+        "quality_issues": [],
+        "enhanced": false,
+        "corrections_made": null
+      },
+      "message": "Extracted 140 words with 89.9% confidence",
+      "error": null,
+      "processing_time_ms": 3824.9964714050293,
+      "timestamp": "2025-11-27T11:56:14.145798"
+    },
+    "classification": {
+      "success": true,
+      "data": {
+        "category": "OPERATIONAL",
+        "subcategory": null,
+        "confidence": 0.0,
+        "reasoning": "Classified as OPERATIONAL based on keyword analysis.",
+        "keywords_found": [],
+        "language_detected": "en",
+        "alternative_categories": null,
+        "api_provider": "google_cloud_language",
+        "sentiment_score": 0.20000000298023224,
+        "processing_metadata": {
+          "text_length": 1194,
+          "truncated": false,
+          "google_categories": []
+        }
+      },
+      "message": "Document classified successfully",
+      "error": null,
+      "processing_time_ms": 2810.7285499572754,
+      "timestamp": "2025-11-27T11:56:29.263456"
+    },
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [
+          {
+            "type": "ORGANIZATION",
+            "value": "RATA",
+            "confidence": 0.95,
+            "context": "വേണ്ടി RATA താഴെ പറയുന്ന പറയുന്ന സുരക്ഷാ ബോധവൽക്കരണ വീഡിയോ",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "IRATA",
+            "confidence": 0.95,
+            "context": "IRATA അംഗങ്ങൾ IRATA അംഗങ്ങൾ ദയവായി ശ്രദ്ധിക്കുക",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "IRATA",
+            "confidence": 0.95,
+            "context": "IRATA അംഗങ്ങൾ IRATA അംഗങ്ങൾ ദയവായി ശ്രദ്ധിക്കുക",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "IRATA",
+            "confidence": 0.95,
+            "context": "എഡ്ജ് മാനേജ്മെന്റിനെക്കുറിച്ചുള്ള IRATA പോസ്റ്ററും പ്രദർശിപ്പിക്കുക",
+            "normalized_value": null,
+            "position": null
+          }
+        ],
+        "summary": "RATA and IRATA have produced a safety awareness video titled \"എഡ്ജ് ആൻഡ് റോപ് മാനേജ്മെന്റ്\" and an \"എഡ്ജ് മാനേജ്മെന്റ് പോസ്റ്റർ\", referencing ICOP Sections 2.7.10.2.11.3 and Annex P. OID.",
+        "key_information": {
+          "primary_subject": "Safety awareness for rope access technicians",
+          "action_required": true,
+          "deadline": "As soon as possible",
+          "responsible_party": "RATA, IRATA members"
+        },
+        "entity_count": 4
+      },
+      "message": "Extracted 4 entities",
+      "error": null,
+      "processing_time_ms": 14947.096109390259,
+      "timestamp": "2025-11-27T11:56:44.218876"
+    },
+    "priority": {
+      "detail": "1 validation error for PriorityResult\ndeadline_detected\n  Input should be a valid string [type=string_type, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.12/v/string_type"
+    },
+    "summarization": {
+      "success": true,
+      "data": {
+        "executive_summary": "മായി ഈ വീഡിയോ സുരക്ഷാ മീറ്റിംഗുകളുടെ ഭാഗ കാണിക്കാനാണ് ഉദ്ദേശിക്കുന്നത് കൂടാതെ വിഡിയോ സ്ക്രീനിംഗ് സമയത്ത് ചർച്ച ചെയ്യേണ്ടതു മായ ചോദ്യാവലിയും ഉൾപ്പെടുത്തിയിരിക്കുന്നു അവ താരകനെ സഹായിക്കുന്നതിന് ഒരു അവതാരക പാക്ക് ഞങ്ങളുടെ വെബ്സൈറ്റിലെ അംഗങ്ങളായ കമ്പനി കൾക്ക് വെബ്സൈറ്റിലെ മെമ്പർ ഏരിയയിൽ നിന്നും ലഭ്യമാണ്",
+        "key_points": [],
+        "action_items": [],
+        "important_dates": [],
+        "document_language": "en"
+      },
+      "message": "Document summarized successfully",
+      "error": null,
+      "processing_time_ms": 0.0,
+      "timestamp": "2025-11-27T11:57:05.687046"
+    },
+    "total_avg_time_ms": 17697.44674364726,
+    "total_avg_time_seconds": 17.69744674364726
+  }
+}

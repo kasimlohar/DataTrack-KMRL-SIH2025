@@ -1,0 +1,383 @@
+{
+  "test_info": {
+    "file_name": "saction_order.pdf",
+    "file_path": "D:\\SIH 2025\\KMRL Project\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\engineering\\saction_order.pdf",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-11-27 16:57:22",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 311.958984375,
+    "preparation_time_ms": 0.0,
+    "base64_length": 425928
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        5328.606128692627,
+        2879.3137073516846,
+        3002.6631355285645
+      ],
+      "avg_time_ms": 3736.860990524292,
+      "min_time_ms": 2879.3137073516846,
+      "max_time_ms": 5328.606128692627,
+      "success_rate": 100.0
+    },
+    "classification": {
+      "times_ms": [
+        2706.8395614624023,
+        3.9832592010498047,
+        2.5162696838378906
+      ],
+      "avg_time_ms": 904.4463634490967,
+      "min_time_ms": 2.5162696838378906,
+      "max_time_ms": 2706.8395614624023,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        18539.833784103394,
+        17735.24045944214,
+        19209.372520446777
+      ],
+      "avg_time_ms": 18494.815587997437,
+      "min_time_ms": 17735.24045944214,
+      "max_time_ms": 19209.372520446777,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        11376.532554626465,
+        11681.151151657104,
+        13824.541807174683
+      ],
+      "avg_time_ms": 12294.07517115275,
+      "min_time_ms": 11376.532554626465,
+      "max_time_ms": 13824.541807174683,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        8.64410400390625,
+        8.922815322875977,
+        3.3948421478271484
+      ],
+      "avg_time_ms": 6.987253824869792,
+      "min_time_ms": 3.3948421478271484,
+      "max_time_ms": 8.922815322875977,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 35437.18536694844,
+      "total_min_time_ms": 31996.997833251953,
+      "total_max_time_ms": 41078.282833099365,
+      "total_avg_time_seconds": 35.43718536694844,
+      "total_min_time_seconds": 31.996997833251953,
+      "total_max_time_seconds": 41.078282833099365
+    },
+    "individual_operations": {
+      "total_operations": 15,
+      "overall_avg_time_ms": 7087.437073389689,
+      "overall_min_time_ms": 2.5162696838378906,
+      "overall_max_time_ms": 19209.372520446777
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 5
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "ocr": {
+      "success": true,
+      "data": {
+        "extracted_text": "--- Page 1 ---\nTo Shri K.Jayakumar , Chief Secretary , Government of Kerala , Secretariat , Thiruvanthapuram . Kerala . No.K - 14011 / 37 / 2005 - MRTS - IV Government of India Ministry of Urban Development Metro Rail Cell Nirman Bhawan , New Delhi - 110108 , Dated 12th July 2012 . Subject : Kochi Metro Rail Project . Sir , I am directed to convey the approval of the Government of India ( Gol ) for the implementation of the rail - based mass rapid transit system called Kochi Metro Rail Project , Kochi covering a length of 25.612 km at a completion cost of Rs.5181.79 crore ( including escalation and estimated Central & State taxes ) by Kochi Metro Rail Ltd. with contribution of Gol in the form of Equity ( 15.24 % ) and Subordinate Debt ( 5.02 % ) . The share of Government of Kerala will be 35.83 % of the project cost subject to the conditions as detailed in para - 7 below . The project is scheduled to be completed in four years from the date of start of work . 2. The Kochi Metro Rail Ltd. shall function as a Special Purpose Vehicle ( SPV ) for the implementation of the project . 3 . Legal Frame work Legal coverage of the project shall be under the Metro Railways ( Construction of Works ) Act , 1978 , the Railways Act 1989 and the Delhi Metro Railways ( Operation and Maintenance ) Act , 2002 as amended through Metro Railways ( Amendment ) Act , 2009 . 4 . Corridor The corridor of the project is 25.612 km ( fully elevated ) from Alwaye to Petta ( Tripunithura ) with 23 metro stations .\n\n--- Page 2 ---\n5 . Project Financing The cost of the project as stated in para 1above will be financed as per the pattern given below : - Sl.No Particulars Govt . of India Govt . of Kerala Total % Rs . In % Rs . In % Cr . Cr . Rs . In Cr . A Equity of Gol & GoK B Subordinate Debt for Land Cost by GoK 15.24 % 753.73 15.24 % 753.73 30.48 % 1507.46 13.59 % 672.00 13.59 % 672.00 C Additional Subordinate Debt for Central Taxes , to be shared equally by GoK & GoI 5.02 % 248.50 5.02 % 248.50 10.04 % 497.00 D Property Development Sub Total 1.98 % 98.00 1.98 % 98.00 20.26 % 1002.23 35.83 % 1,772.2356.09 % 2,774.46 E External Debt ( JICA ) 43.88 % 2,170.00 43.88 % 2,170.00 Total Cost 64.14 % 3,172.23 35.83 % 1,772.23 100 % 4,944.23 Add : State Taxes to be borne by GoK 237.33 237.33 Grand Total including State Taxes 3,172.23 2,009.56 5,181.79 6 . Institutional Arrangement The existing State level SPV for implementing the project , namely the Kochi Metro Rail Limited ( KMRL ) shall be converted into a joint ownership ( 50:50 ) SPV of Gol and GoK and continue to be named as KMRL , on similar pattern as for Delhi Metro , Bangalore Metro , Kolkata ( East West ) Metro and Chennai Metro . The promoters , the Gol and the GoK , shall nominate five Directors each to the Board of Directors ( BOD ) of the SPV , which shall have 10 nominee Directors . The Secretary , Ministry of Urban Development , Gol will be the ex - officio Chairman of the Board . The full - time Managing Director ( MD ) will be the nominee of GoK and will be appointed or removed by the BoD only with the prior consent of Gol . The MD shall not be given any other / additional assignment by the GoK without the prior consent of MOUD . The BoD shall proceed to have Functional Directors , in addition to the 10 nominee Directors , forthwith , as per guidelines issued by MOUD .\n\n--- Page 3 ---\nThe following committees will be set up for various levels of management for issues relating to the project : - 7 . ( i ) ( ii ) ( iii ) High Powered Committee : During implementation of the project , several problems with regard to land acquisition , diversion of utilities , shifting of structures in the project alignment , rehabilitation of project- affected persons , etc. are likely to arise . In order to take an expeditious decision on these problems , a High Power Committee under the chairmanship of the Chief Secretary , Government of Kerala with Principal Secretaries & Heads of various concerned Departments / Organisations as members will be set up to take expeditious decision on the above issues . Empowered Committee : The role of the Empowered Committee for MRTS Project in Delhi will be extended to cover Kochi Metro Rail Corporation Ltd. , by including the Chief Secretary , Government of Kerala as one of its members . Empowered Group of Ministers : The role of the Empowered Group of Ministers ( EGOM ) set up to take all policy decisions and review the progress of the Delhi MRTS Project will be extended to cover the Kochi Metro Rail Project , by including the Chief Minister of Kerala as one of its permanent invitees . Conditions : a ) The Gol financial support for the project shall be ring - fenced to 20.26 % of the current total project cost , i.e. Rs.1002.23 crore and this should be suitably incorporated in the Memorandum of Association and / or Shareholders Agreement . The complete cost of land acquisition , resettlement and rehabilitation , including escalation within and without the project time period , non - inclusion of essentials in the DPR , exchange rate variations , change in central levies , imposition of new Central levies / GST , change in alignments , delay in land acquisition etc. leading to time and cost overruns , future extensions of lines , future expansion into subsequent phased , operational / cash losses , acquisition of rolling stock , etc. , all shall be met / arranged by the State Government , without recourse to Gol financing . This too should be suitably incorporated in the Memorandum of Association and / or Shareholders Agreement . b ) The GoK , the Gol and the SPV shall enter into a tri - partite Memorandum of Understanding ( MoU ) detailing terms and conditions for implementing the project in accordance with the sanction of the project by the Union Government . c ) The SPV shall generally adopt the guidelines of the Department of Public Enterprises , Gol , the Ministry of Finance , Gol and the Central Vigilance Commission , as necessary , to strengthen the corporate governance and shall be subject to scrutiny by the Parliament and the State Legislature .\n\n--- Page 4 ---\nd ) The GoK would set up up a dedicated non - fungible and revolving Urban Transport Fund by GoK at State and City level in consultation with MOUD . e ) Undertaking of works and the procurement of goods , materials and services by the SPV should be done following due process , norms and rules established for such tendering and after observing the guidelines and circulars issued by the CVC from time to time . f ) State taxes would be waived off / reimbursed by GoK and would not form part of the project cost to be shared by Gol . g ) The complete cost of land acquisition , including escalation , resettlement and rehabilitation shall be met by the State Government though interest free subordinate debt . h ) The GoK shall arrange alternative financing from sources other than Gol , if even after the approval of the Cabinet , the JICA loan does not come through in 2 years time . i ) The onus of finding and funding alternative bilateral financing may be assigned to GoK by giving it the full freedom in the MoU to arrange national ( from sources other than Gol budget ) / bilateral / multilateral financing at a time and with a partner of its choice , in consultation with DEA , if GoK so chooses and the same is approved by the EGOM at the Gol level . j ) The SPV shall be allowed to issue Transfer of Development Rights ( TDRs ) , in lieu of compensation for acquisition of land for Metro Rail Project , as an optional method of payment . k ) Integration of various modes of transport , including non - motorized modes , which would act as feeder / evacuation systems to the proposed Metro for improved ridership , including adequate parking space at stations , improvement in city bus service to introduce modern ITS enabled buses , public bicycle system , national common mobility card - ' More ' and integrated ticketing across all modes and all operators shall be given high priority by the GoK . 1 ) GoK shall ensure price based measures to promote and facilitate Metro ridership , as part of an integrated traffic rationalization plan and Comprehensive Mobility Plan ( CMP ) for the Kochi city with a view to realizing the projected ridership . m ) A suitable arrangement , independent of the SPV , shall be provided for periodic and automatic fare revision for not only the proposed Metro , but also for other competing modes . A mutually agreed schedule for periodic revision of fare for the metro as well as other modes of transport will also be incorporated by MOUD in the MoU to be signed with the State Government and SPV . n ) The State Government and / or the City Corporation would come up with parking policy and advertisement policy for the city .\n\n--- Page 5 ---\n8 . o ) GoK would facilitate property development by the SPV near stations , depots and metro alignments to the extent possible by introducing suitable changes in the Master Plan Guidelines and Development Control Regulation . It would also undertake Transit Oriented Development planning for the Kochi Metro Corridor and its influence zone , for planned development of the region . p ) The gauge would be standard gauge as per DPR . However , train configuration ( length ) would be initially of 3 cars with a provision of having up to 6 cars . Platforms would be constructed to accommodate 6 car trains in the beginning itself . The question of coach width , whether 2.88 m or 3.2 m , would be examined through a technical study / analysis and finalized before implementation . q ) The GoK will not change the 50:50 equity sharing of Gol : GOK in KMRL , without the approval of the competent authority . An MoU shall be signed between the Ministry of Urban Development , Govt . of India , Govt . of Kerala and Kochi Metro Rail Corporation Ltd. , at the earliest , duly incorporating various conditions of approval as mentioned in the sanction letter . 9 . The sanction of the funds for the project will be from the Plan Budget of Ministry of Urban Development under MH - 4217 , Sub Head 08.05.54 towards equity and loans will be from the Major Head 6217 , subhead / detailed Head 17.05.55 and 18.09.55 towards pass through assistance against JICA loan and subordinate debt respectively for the year 2012-13 . 10 . 11 . Necessary further action may be taken accordingly . This issues with the concurrence of the Integrated Finance Division of this Ministry vide their Dy . No. 911 / D - 2 / FD / 12 dated 12.07.12 . Yours faithfully , Racine ( Rachna Kumar ) Under Secretary to the Govt . of India Ph 2306 2964 Copy to : 1 . Principal Secretary to Prime Minister , Prime Minister's Office , South Block , New Delhi . 2 . Member Secretary , Planning Commission . Yojna Bhavan , New Delhi . 3 . Chairman , Railway Board , New Delhi .\n\n--- Page 6 ---\nL 4 . 5 . 6 . 7 . 8 . Secretary , Department of Economic Affairs , Ministry of Finance , North Block , New Delhi . Secretary , Department of Expenditure , Ministry of Finance , North Block , New Delhi . Secretary , M / o Environment and Forests , Paryavaran Bhavan , New Delhi . Secretary , M / o Statistics and Programme Implementation , Sardar Patel Bhavan , Sansad Marg , New Delhi . Secretary ( UD ) , MOUD . Copy also forwarded , for information , to : 1 . 2 . 4 . 5 . 6 . 7 . 8 . 9 . 62000 Director , Cabinet Secretariat with reference to their communication No.21 / CM / 2012 dated 5th July 2012 . Principal Secretary , Local Self Government Deptt , Government Secretariat , 6th Floor , Secretary Annexe , Govt . of Kerala , Thiruvananthapuram . Shri Tom Jose , Principal Secretary , transport Deptt . , Government of Kerala & Managing Director , Kochi Metro Rail Ltd. Revenue Tower , 8th Floor , Park Avenue , Cochin - 682011 ( Fax no . 0484 2380686 ) . Resident Commissioner , Government of Kerala House , Kerala House , 3 Jantar Mantar Road , New Delhi - 110 001 Managing Director , Delhi Metro Rail Corporation Ltd. , Metro Bhavan , Fire Brigade lane , Barakhamba Road , New Delhi . PS to UDM . Sr.PPS to Secretary ( UD ) , MOUD , New Delhi . JS & FA , MOUD / OSD ( UT ) & E.O.JS , MOUD , New Delhi Director ( UT ) / Director ( MRTS - I ) MOUD , New Delhi . Rachna ( Rachna Kumar ) Under Secretary to the Govt . of India",
+        "confidence": 0.9741799432384081,
+        "language_detected": "en",
+        "page_count": 6,
+        "word_count": 2345,
+        "quality_issues": [],
+        "enhanced": false,
+        "corrections_made": null
+      },
+      "message": "Extracted 2345 words with 97.4% confidence",
+      "error": null,
+      "processing_time_ms": 3225.6648540496826,
+      "timestamp": "2025-11-27T11:27:27.585410"
+    },
+    "classification": {
+      "success": true,
+      "data": {
+        "category": "OPERATIONAL",
+        "subcategory": "Maintenance Record",
+        "confidence": 0.5400000214576721,
+        "reasoning": "Classified as OPERATIONAL based on Google Cloud analysis. Top detected category: /Business & Industrial/Transportation & Logistics/Rail Transport (confidence: 54.0%)",
+        "keywords_found": [
+          "Rail Transport",
+          "Business and Industrial",
+          "Transportation and Logistics"
+        ],
+        "language_detected": "en",
+        "alternative_categories": null,
+        "api_provider": "google_cloud_language",
+        "sentiment_score": 0.0,
+        "processing_metadata": {
+          "text_length": 6000,
+          "truncated": false,
+          "google_categories": [
+            {
+              "google_category": "/Business & Industrial/Transportation & Logistics/Rail Transport",
+              "kmrl_category": "OPERATIONAL",
+              "confidence": 0.5400000214576721
+            }
+          ]
+        }
+      },
+      "message": "Document classified successfully",
+      "error": null,
+      "processing_time_ms": 2645.141363143921,
+      "timestamp": "2025-11-27T11:27:39.158915"
+    },
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of Kerala",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of India Ministry of Urban Development Metro Rail Cell Nirman Bhawan",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of India",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of Kerala will be",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Ministry of Urban Development",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of Kerala with Principal Secretaries",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Kochi Metro Rail Limited",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "KMRL",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Rail Ltd",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Rail Limited",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Metro Rail",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "Rs.5181.79 crore",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "79 crore",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "5181.79 crore",
+            "confidence": 0.85,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          }
+        ],
+        "summary": null,
+        "key_information": {
+          "primary_subject": null,
+          "action_required": false,
+          "deadline": null,
+          "responsible_party": null
+        },
+        "entity_count": 14
+      },
+      "message": "Extracted 14 entities",
+      "error": null,
+      "processing_time_ms": 18530.043363571167,
+      "timestamp": "2025-11-27T11:27:57.701027"
+    },
+    "priority": {
+      "success": true,
+      "data": {
+        "priority_score": 7,
+        "priority_level": "HIGH",
+        "urgency_factors": [
+          {
+            "factor": "Category: DocumentCategory.ENGINEERING",
+            "weight": 0.4,
+            "evidence": "Base weight: 5"
+          },
+          {
+            "factor": "Authority document",
+            "weight": 0.15,
+            "evidence": "Government/official source indicators: 3"
+          },
+          {
+            "factor": "High-level approval for a major infrastructure project",
+            "weight": 0.4,
+            "evidence": "Subject: Kochi Metro Rail Project. Sir, I am directed to convey the approval of the Government of India (GoI) for the implementation of the rail-based mass rapid transit system called Kochi Metro Rail Project, Kochi covering a length of 25.612 km at a completion cost of Rs.5181.79 crore"
+          },
+          {
+            "factor": "Communication between top government authorities",
+            "weight": 0.2,
+            "evidence": "To Shri K.Jayakumar , Chief Secretary , Government of Kerala ... From Government of India Ministry of Urban Development Metro Rail Cell"
+          },
+          {
+            "factor": "Mandates significant institutional and governance changes for KMRL",
+            "weight": 0.3,
+            "evidence": "The existing State level SPV for implementing the project , namely the Kochi Metro Rail Limited ( KMRL ) shall be converted into a joint ownership ( 50:50 ) SPV of Gol and GoK... The promoters , the Gol and the GoK , shall nominate five Directors each to the Board of Directors ( BOD ) ... The following committees will be set up"
+          }
+        ],
+        "deadline_detected": null,
+        "action_required": true,
+        "recommended_routing": [
+          "ENGINEERING_MANAGER",
+          "EXECUTIVE_DIRECTOR"
+        ],
+        "escalation_needed": false,
+        "reasoning": "This document conveys the formal approval from the Government of India for the Kochi Metro Rail Project, a multi-billion rupee infrastructure project. It is addressed to the Chief Secretary of Kerala from the Ministry of Urban Development, indicating its high-level importance. While not an emergency, it mandates significant foundational actions for KMRL, including its conversion into a joint ownership SPV, nomination of directors to the Board, and establishment of key committees. These are crucial steps for the project's implementation and governance, requiring prompt attention for organizational setup and compliance with the approved structure, thus warranting a HIGH priority."
+      },
+      "message": "Priority: HIGH (7/10)",
+      "error": null,
+      "processing_time_ms": 11368.69192123413,
+      "timestamp": "2025-11-27T11:28:46.022690"
+    },
+    "summarization": {
+      "success": true,
+      "data": {
+        "executive_summary": "The promoters , the Gol and the GoK , shall nominate five Directors each to the Board of Directors ( BOD ) of the SPV , which shall have 10 nominee Directors The BoD shall proceed to have Functional Directors , in addition to the 10 nominee Directors , forthwith , as per guidelines issued by MOUD shall function as a Special Purpose Vehicle ( SPV ) for the implementation of the project",
+        "key_points": [],
+        "action_items": [
+          {
+            "action": "function as a special purpose vehicle ( spv ) for the implementation of the project .",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          },
+          {
+            "action": "be under the metro railways ( construction of works ) act , 1978 , the railways act 1989 and the delhi metro railways ( operation and maintenance ) act , 2002 as amended through metro railways ( amendment ) act , 2009 .",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          },
+          {
+            "action": "be converted into a joint ownership ( 50:50 ) spv of gol and gok and continue to be named as kmrl , on similar pattern as for delhi metro , bangalore metro , kolkata ( east west ) metro and chennai metro .",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          },
+          {
+            "action": "nominate five directors each to the board of directors ( bod ) of the spv , which shall have 10 nominee directors .",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          },
+          {
+            "action": "not be given any other / additional assignment by the gok without the prior consent of moud .",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          },
+          {
+            "action": "proceed to have functional directors , in addition to the 10 nominee directors , forthwith , as per guidelines issued by moud .",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          }
+        ],
+        "important_dates": [],
+        "document_language": "en"
+      },
+      "message": "Document summarized successfully",
+      "error": null,
+      "processing_time_ms": 2.949953079223633,
+      "timestamp": "2025-11-27T11:29:11.543032"
+    },
+    "total_avg_time_ms": 35437.18536694844,
+    "total_avg_time_seconds": 35.43718536694844
+  }
+}

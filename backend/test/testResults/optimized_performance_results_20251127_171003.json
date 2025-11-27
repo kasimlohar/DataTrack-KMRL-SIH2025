@@ -1,0 +1,237 @@
+{
+  "test_info": {
+    "file_name": "malyalam.png",
+    "file_path": "D:\\SIH 2025\\KMRL Project\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\multilingual\\malyalam.png",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-11-27 17:09:22",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 117.2333984375,
+    "preparation_time_ms": 0.0,
+    "base64_length": 160064
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        3062.2031688690186,
+        1314.7928714752197,
+        881.7517757415771
+      ],
+      "avg_time_ms": 1752.9159386952717,
+      "min_time_ms": 881.7517757415771,
+      "max_time_ms": 3062.2031688690186,
+      "success_rate": 100.0
+    },
+    "classification": {
+      "times_ms": [
+        918.4422492980957,
+        5.977630615234375,
+        1.1203289031982422
+      ],
+      "avg_time_ms": 308.5134029388428,
+      "min_time_ms": 1.1203289031982422,
+      "max_time_ms": 918.4422492980957,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        9631.734848022461,
+        11238.428592681885,
+        12757.800579071045
+      ],
+      "avg_time_ms": 11209.32133992513,
+      "min_time_ms": 9631.734848022461,
+      "max_time_ms": 12757.800579071045,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        8.440256118774414,
+        4.187583923339844,
+        3.943204879760742
+      ],
+      "avg_time_ms": 5.523681640625,
+      "min_time_ms": 3.943204879760742,
+      "max_time_ms": 8.440256118774414,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        2.0072460174560547,
+        7.284879684448242,
+        0.0
+      ],
+      "avg_time_ms": 3.097375233968099,
+      "min_time_ms": 0.0,
+      "max_time_ms": 7.284879684448242,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 13279.37173843384,
+      "total_min_time_ms": 10518.550157546997,
+      "total_max_time_ms": 16754.171133041382,
+      "total_avg_time_seconds": 13.27937173843384,
+      "total_min_time_seconds": 10.518550157546997,
+      "total_max_time_seconds": 16.754171133041382
+    },
+    "individual_operations": {
+      "total_operations": 15,
+      "overall_avg_time_ms": 2655.8743476867676,
+      "overall_min_time_ms": 0.0,
+      "overall_max_time_ms": 12757.800579071045
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 5
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "ocr": {
+      "success": true,
+      "data": {
+        "extracted_text": "--- Page 1 ---\nശാസ്ത്രീയ രേഖ ഇന്ത്യ : കൊച്ചി മെട്രോ റെയിൽ പദ്ധതി AIIB - 000795 - ഘട്ടം 1.0 പരിചയം ഏഷ്യൻ ഇൻഫ്രാസ്ട്രക്ചർ ഇൻവെസ്റ്റ്മെന്റ് ബാങ്ക് ( AIIB ) സാമ്പത്തിക സഹായത്തോടുകൂടി നടപ്പാക്കുന്ന കൊച്ചി മെട്രോ റെയിൽ പ്രോജക്ട് – ഘട്ടം II സംബന്ധിച്ച ഔദ്യോഗിക പദ്ധതി വിവരങ്ങൾ താഴെക്കൊടുത്തിരിക്കുന്നു . ഈ രേഖയിൽ പദ്ധതിയുടെ അടിസ്ഥാന വിവരങ്ങൾ , പരിസ്ഥിതി - സാമൂഹിക മാനദണ്ഡങ്ങൾ , സാമ്പത്തിക ഘടന , ബാധിത ജനസംഖ്യ എന്നിവ ക്രമബദ്ധമായി ഉൾപ്പെടുത്തിയിരിക്കുന്നു . 2.0 ത്വരിത വിവരങ്ങൾ ( Quick Facts ) • രാജ്യം : ഇന്ത്യ • പ്രദേശം : കൊച്ചി , കേരളം പദ്ധതി സ്ഥിതിഗതികൾ : നിർദേശിച്ചിരിക്കുന്ന പദ്ധതി • സാമ്പത്തിക സ്ഥാപനം : Asian Infrastructure Investment Bank ( AIIB ) • ബാധിത അവകാശങ്ങൾ : ഭവന - സ്വത്ത് , തൊഴിൽ ഉപജീവനം • നിക്ഷേപ തരം : വായ്പ • AIIB വായ്പ തുക : USD 122.30 മില്യൺ • മൊത്തം പ്രോജക്റ്റ് ചെലവ് : USD 235.60 മില്യൺ ബാങ്ക് റിസ്ക് റേറ്റിംഗ് : A",
+        "confidence": 0.8931553078683343,
+        "language_detected": "ml",
+        "page_count": 1,
+        "word_count": 131,
+        "quality_issues": [],
+        "enhanced": false,
+        "corrections_made": null
+      },
+      "message": "Extracted 131 words with 89.3% confidence",
+      "error": null,
+      "processing_time_ms": 1007.1706771850586,
+      "timestamp": "2025-11-27T11:39:25.669818"
+    },
+    "classification": {
+      "success": true,
+      "data": {
+        "category": "OPERATIONAL",
+        "subcategory": null,
+        "confidence": 0.0,
+        "reasoning": "Classified as OPERATIONAL based on keyword analysis.",
+        "keywords_found": [],
+        "language_detected": "en",
+        "alternative_categories": null,
+        "api_provider": "google_cloud_language",
+        "sentiment_score": 0.10000000149011612,
+        "processing_metadata": {
+          "text_length": 831,
+          "truncated": false,
+          "google_categories": []
+        }
+      },
+      "message": "Document classified successfully",
+      "error": null,
+      "processing_time_ms": 911.3345146179199,
+      "timestamp": "2025-11-27T11:39:29.851973"
+    },
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [
+          {
+            "type": "ORGANIZATION",
+            "value": "ഏഷ്യൻ ഇൻഫ്രാസ്ട്രക്ചർ ഇൻവെസ്റ്റ്മെന്റ് ബാങ്ക്",
+            "confidence": 0.98,
+            "context": "ഏഷ്യൻ ഇൻഫ്രാസ്ട്രക്ചർ ഇൻവെസ്റ്റ്മെന്റ് ബാങ്ക് ( AIIB )",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "AIIB",
+            "confidence": 0.98,
+            "context": "ഇൻവെസ്റ്റ്മെന്റ് ബാങ്ക് ( AIIB )",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Asian Infrastructure Investment Bank",
+            "confidence": 0.98,
+            "context": "സാമ്പത്തിക സ്ഥാപനം : Asian Infrastructure Investment Bank ( AIIB )",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "AIIB",
+            "confidence": 0.98,
+            "context": "Investment Bank ( AIIB )",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "AIIB",
+            "confidence": 0.98,
+            "context": "AIIB വായ്പ തുക",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "USD 122.30 മില്യൺ",
+            "confidence": 0.98,
+            "context": "തുക : USD 122.30 മില്യൺ",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "USD 235.60 മില്യൺ",
+            "confidence": 0.98,
+            "context": "ചെലവ് : USD 235.60 മില്യൺ",
+            "normalized_value": null,
+            "position": null
+          }
+        ],
+        "summary": "This document details the Kochi Metro Rail Project, Phase 1.0 and Phase II, funded by the Asian Infrastructure Investment Bank (AIIB) with a loan of USD 122.30 million out of a total project cost of USD 235.60 million. The project is located in Kochi, Kerala, India, and is identified by the document ID AIIB - 000795.",
+        "key_information": {
+          "primary_subject": "Kochi Metro Rail Project",
+          "action_required": false,
+          "deadline": null,
+          "responsible_party": "Asian Infrastructure Investment Bank (AIIB)"
+        },
+        "entity_count": 7
+      },
+      "message": "Extracted 7 entities",
+      "error": null,
+      "processing_time_ms": 9627.460956573486,
+      "timestamp": "2025-11-27T11:39:39.490806"
+    },
+    "priority": {
+      "detail": "1 validation error for PriorityResult\ndeadline_detected\n  Input should be a valid string [type=string_type, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.12/v/string_type"
+    },
+    "summarization": {
+      "success": true,
+      "data": {
+        "executive_summary": "--- Page 1 ---\nശാസ്ത്രീയ രേഖ ഇന്ത്യ : കൊച്ചി മെട്രോ റെയിൽ പദ്ധതി AIIB - 000795 - ഘട്ടം 1 ഈ രേഖയിൽ പദ്ധതിയുടെ അടിസ്ഥാന വിവരങ്ങൾ , പരിസ്ഥിതി - സാമൂഹിക മാനദണ്ഡങ്ങൾ , സാമ്പത്തിക ഘടന , ബാധിത ജനസംഖ്യ എന്നിവ ക്രമബദ്ധമായി ഉൾപ്പെടുത്തിയിരിക്കുന്നു 0 പരിചയം ഏഷ്യൻ ഇൻഫ്രാസ്ട്രക്ചർ ഇൻവെസ്റ്റ്മെന്റ് ബാങ്ക് ( AIIB ) സാമ്പത്തിക സഹായത്തോടുകൂടി നടപ്പാക്കുന്ന കൊച്ചി മെട്രോ റെയിൽ പ്രോജക്ട് – ഘട്ടം II സംബന്ധിച്ച ഔദ്യോഗിക പദ്ധതി വിവരങ്ങൾ താഴെക്കൊടുത്തിരിക്കുന്നു",
+        "key_points": [],
+        "action_items": [],
+        "important_dates": [],
+        "document_language": "en"
+      },
+      "message": "Document summarized successfully",
+      "error": null,
+      "processing_time_ms": 0.0,
+      "timestamp": "2025-11-27T11:40:03.508657"
+    },
+    "total_avg_time_ms": 13279.37173843384,
+    "total_avg_time_seconds": 13.27937173843384
+  }
+}

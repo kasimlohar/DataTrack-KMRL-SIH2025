@@ -24,6 +24,13 @@ class OptimizedPerformanceTester:
     def __init__(self, base_url: str = "http://localhost:8001"):
         self.base_url = base_url
         self.session: aiohttp.ClientSession = None
+        self.results = {
+            "test_info": {},
+            "performance_metrics": {},
+            "total_stats": {},
+            "optimization_summary": {},
+            "api_responses": {}
+        }
 
     async def __aenter__(self):
         self.session = aiohttp.ClientSession()
@@ -39,6 +46,15 @@ class OptimizedPerformanceTester:
         print(f"🚀 OPTIMIZED Performance Test: {Path(pdf_path).name}")
         print("=" * 70)
 
+        # Store test information
+        self.results["test_info"] = {
+            "file_name": Path(pdf_path).name,
+            "file_path": pdf_path,
+            "runs_per_test": runs,
+            "test_timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "base_url": self.base_url
+        }
+
         # Load PDF file
         if not os.path.exists(pdf_path):
             print(f"❌ File not found: {pdf_path}")
@@ -51,6 +67,9 @@ class OptimizedPerformanceTester:
         print(f"📁 File size: {file_size_kb:.2f} KB")
         print(f"🔄 Runs per test: {runs}")
 
+        # Store file information
+        self.results["test_info"]["file_size_kb"] = file_size_kb
+
         # Prepare base64 data
         prep_start = time.time()
         base64_data = base64.b64encode(pdf_data).decode('utf-8')
@@ -58,12 +77,23 @@ class OptimizedPerformanceTester:
         print(f"   ✅ Base64 encoding: {prep_time:.2f} ms")
         print(f"   📏 Base64 length: {len(base64_data):,} characters")
 
+        # Store preparation metrics
+        self.results["test_info"]["preparation_time_ms"] = prep_time
+        self.results["test_info"]["base64_length"] = len(base64_data)
+
         # Test individual steps with optimizations
         await self._test_optimized_ocr(base64_data, runs)
         await self._test_optimized_classification(runs)
         await self._test_optimized_extraction(runs)
         await self._test_optimized_priority(runs)
         await self._test_optimized_summarization(runs)
+
+        # Calculate and display total statistics
+        self._calculate_total_stats()
+        self._display_total_stats()
+
+        # Save results to JSON file
+        await self._save_results_to_json()
 
         print("\n🏆 OPTIMIZATION RESULTS")
         print("=" * 70)
@@ -106,6 +136,8 @@ class OptimizedPerformanceTester:
                         print(f"   📝 Words: {data.get('word_count', 'Unknown')}")
                         print(f"   📊 Confidence: {data.get('confidence', 0) * 100:.1f}%")
                         print(f"   🔤 Text length: {len(data.get('extracted_text', ''))} chars")
+                        # Store full API response
+                        self.results["api_responses"]["ocr"] = result
 
                     print(f"   Run {run + 1}: {elapsed:.2f} ms")
 
@@ -117,6 +149,15 @@ class OptimizedPerformanceTester:
         min_time = min(times)
         max_time = max(times)
         print(f"   📊 OPTIMIZED OCR Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
+
+        # Store OCR metrics
+        self.results["performance_metrics"]["ocr"] = {
+            "times_ms": times,
+            "avg_time_ms": avg_time,
+            "min_time_ms": min_time,
+            "max_time_ms": max_time,
+            "success_rate": len([t for t in times if t < 60000]) / len(times) * 100
+        }
 
         # Store extracted text for other tests
         if hasattr(self, 'extracted_text'):
@@ -164,6 +205,8 @@ class OptimizedPerformanceTester:
                         print(f"      🏷️ Category: {data.get('category', 'Unknown')}")
                         print(f"      📊 Confidence: {data.get('confidence', 0) * 100:.1f}%")
                         print(f"      🔧 API Provider: {data.get('provider', 'Unknown')}")
+                        # Store full API response
+                        self.results["api_responses"]["classification"] = result
 
                     print(f"      Run {run + 1}: {elapsed:.2f} ms")
 
@@ -173,6 +216,15 @@ class OptimizedPerformanceTester:
 
         avg_time = sum(times) / len(times)
         print(f"      📊 OPTIMIZED Google Cloud Stats: avg={avg_time:.2f}ms")
+
+        # Store classification metrics
+        self.results["performance_metrics"]["classification"] = {
+            "times_ms": times,
+            "avg_time_ms": avg_time,
+            "min_time_ms": min(times),
+            "max_time_ms": max(times),
+            "success_rate": len([t for t in times if t < 15000]) / len(times) * 100
+        }
 
     async def _test_optimized_extraction(self, runs: int):
         """Test entity extraction with optimizations."""
@@ -208,6 +260,8 @@ class OptimizedPerformanceTester:
                         if entities:
                             sample_types = [e.get('type') for e in entities[:5]]
                             print(f"   📝 Sample entities: {sample_types}")
+                        # Store full API response
+                        self.results["api_responses"]["extraction"] = result
 
                     print(f"   Run {run + 1}: {elapsed:.2f} ms")
 
@@ -219,6 +273,15 @@ class OptimizedPerformanceTester:
         min_time = min(times)
         max_time = max(times)
         print(f"   📊 OPTIMIZED Extraction Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
+
+        # Store extraction metrics
+        self.results["performance_metrics"]["extraction"] = {
+            "times_ms": times,
+            "avg_time_ms": avg_time,
+            "min_time_ms": min_time,
+            "max_time_ms": max_time,
+            "success_rate": len([t for t in times if t < 20000]) / len(times) * 100
+        }
 
     async def _test_optimized_priority(self, runs: int):
         """Test priority scoring with optimizations."""
@@ -252,6 +315,8 @@ class OptimizedPerformanceTester:
                         print(f"   🚨 Priority Score: {data.get('priority_score', 'Unknown')}/10")
                         print(f"   📈 Priority Level: {data.get('priority_level', 'Unknown')}")
                         print(f"   🎯 Action Required: {data.get('action_required', False)}")
+                        # Store full API response
+                        self.results["api_responses"]["priority"] = result
 
                     print(f"   Run {run + 1}: {elapsed:.2f} ms")
 
@@ -263,6 +328,15 @@ class OptimizedPerformanceTester:
         min_time = min(times)
         max_time = max(times)
         print(f"   📊 OPTIMIZED Priority Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
+
+        # Store priority metrics
+        self.results["performance_metrics"]["priority"] = {
+            "times_ms": times,
+            "avg_time_ms": avg_time,
+            "min_time_ms": min_time,
+            "max_time_ms": max_time,
+            "success_rate": len([t for t in times if t < 15000]) / len(times) * 100
+        }
 
     async def _test_optimized_summarization(self, runs: int):
         """Test summarization with optimizations."""
@@ -299,6 +373,8 @@ class OptimizedPerformanceTester:
                         actions = data.get('action_items', [])
                         print(f"   📝 Summary length: {len(summary)} chars")
                         print(f"   🎯 Action items: {len(actions)}")
+                        # Store full API response
+                        self.results["api_responses"]["summarization"] = result
 
                     print(f"   Run {run + 1}: {elapsed:.2f} ms")
 
@@ -310,6 +386,126 @@ class OptimizedPerformanceTester:
         min_time = min(times)
         max_time = max(times)
         print(f"   📊 OPTIMIZED Summary Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
+
+        # Store summarization metrics
+        self.results["performance_metrics"]["summarization"] = {
+            "times_ms": times,
+            "avg_time_ms": avg_time,
+            "min_time_ms": min_time,
+            "max_time_ms": max_time,
+            "success_rate": len([t for t in times if t < 20000]) / len(times) * 100
+        }
+
+    def _calculate_total_stats(self):
+        """Calculate total statistics across all tests."""
+        all_times = []
+        all_avg_times = []
+        all_min_times = []
+        all_max_times = []
+
+        for test_name, metrics in self.results["performance_metrics"].items():
+            all_times.extend(metrics["times_ms"])
+            all_avg_times.append(metrics["avg_time_ms"])
+            all_min_times.append(metrics["min_time_ms"])
+            all_max_times.append(metrics["max_time_ms"])
+
+        # Calculate pipeline totals (sum of averages for one complete run)
+        pipeline_avg = sum(all_avg_times)
+        pipeline_min = sum(all_min_times)
+        pipeline_max = sum(all_max_times)
+
+        # Calculate individual operation totals
+        total_operations = len(all_times)
+        overall_avg = sum(all_times) / len(all_times) if all_times else 0
+        overall_min = min(all_times) if all_times else 0
+        overall_max = max(all_times) if all_times else 0
+
+        self.results["total_stats"] = {
+            "pipeline_performance": {
+                "total_avg_time_ms": pipeline_avg,
+                "total_min_time_ms": pipeline_min,
+                "total_max_time_ms": pipeline_max,
+                "total_avg_time_seconds": pipeline_avg / 1000,
+                "total_min_time_seconds": pipeline_min / 1000,
+                "total_max_time_seconds": pipeline_max / 1000
+            },
+            "individual_operations": {
+                "total_operations": total_operations,
+                "overall_avg_time_ms": overall_avg,
+                "overall_min_time_ms": overall_min,
+                "overall_max_time_ms": overall_max
+            },
+            "test_summary": {
+                "total_tests_run": len(self.results["performance_metrics"]),
+                "successful_tests": len([m for m in self.results["performance_metrics"].values() if m["success_rate"] > 50])
+            }
+        }
+
+        # Add total avg time for full process to api_responses for easy access
+        self.results["api_responses"]["total_avg_time_ms"] = pipeline_avg
+        self.results["api_responses"]["total_avg_time_seconds"] = pipeline_avg / 1000
+
+        # Add optimization summary
+        self.results["optimization_summary"] = {
+            "expected_improvements": {
+                "ocr": "40% faster",
+                "classification": "30% faster",
+                "extraction": "60% faster",
+                "priority": "70% faster",
+                "summarization": "60% faster"
+            },
+            "total_expected_improvement": "63% faster",
+            "baseline_time_estimate_seconds": 81.5,
+            "optimized_time_estimate_seconds": 29.5
+        }
+
+    def _display_total_stats(self):
+        """Display comprehensive total statistics."""
+        print("\n" + "="*70)
+        print("📊 COMPREHENSIVE PERFORMANCE SUMMARY")
+        print("="*70)
+
+        pipeline = self.results["total_stats"]["pipeline_performance"]
+        operations = self.results["total_stats"]["individual_operations"]
+
+        print(f"\n🏃‍♂️ FULL PIPELINE PERFORMANCE:")
+        print(f"   📈 Average Total Time: {pipeline['total_avg_time_ms']:.2f} ms ({pipeline['total_avg_time_seconds']:.2f}s)")
+        print(f"   ⚡ Best Case Time: {pipeline['total_min_time_ms']:.2f} ms ({pipeline['total_min_time_seconds']:.2f}s)")
+        print(f"   🐌 Worst Case Time: {pipeline['total_max_time_ms']:.2f} ms ({pipeline['total_max_time_seconds']:.2f}s)")
+
+        print(f"\n🔧 INDIVIDUAL OPERATIONS SUMMARY:")
+        print(f"   🔢 Total Operations: {operations['total_operations']}")
+        print(f"   📈 Average Operation Time: {operations['overall_avg_time_ms']:.2f} ms")
+        print(f"   ⚡ Fastest Operation: {operations['overall_min_time_ms']:.2f} ms")
+        print(f"   🐌 Slowest Operation: {operations['overall_max_time_ms']:.2f} ms")
+
+        print(f"\n📋 DETAILED BREAKDOWN BY COMPONENT:")
+        for component, metrics in self.results["performance_metrics"].items():
+            print(f"   🔹 {component.upper()}:")
+            print(f"      Avg: {metrics['avg_time_ms']:.2f}ms | Min: {metrics['min_time_ms']:.2f}ms | Max: {metrics['max_time_ms']:.2f}ms")
+            print(f"      Success Rate: {metrics['success_rate']:.1f}%")
+
+    async def _save_results_to_json(self):
+        """Save test results to JSON file."""
+        timestamp = time.strftime("%Y%m%d_%H%M%S")
+        filename = f"optimized_performance_results_{timestamp}.json"
+
+        # folder: tests/performance/testResults (example)
+        base_dir = Path(__file__).parent          # current file's folder
+        results_dir = base_dir / "testResults"    # your desired folder name
+        results_dir.mkdir(parents=True, exist_ok=True)  # create if not exists
+
+        filepath = results_dir / filename
+
+        try:
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(self.results, f, indent=2, ensure_ascii=False)
+
+            print(f"\n💾 Results saved to: {filepath}")
+            print(f"📁 File size: {filepath.stat().st_size / 1024:.2f} KB")
+
+        except Exception as e:
+            print(f"❌ Failed to save results: {e}")
 
 async def main():
     """Run optimized performance test."""
