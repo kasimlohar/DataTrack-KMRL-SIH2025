@@ -47,7 +47,7 @@ Document → OCR → Classification → Entity Extraction → Priority Scoring �
 ### 1. Clone the Repository
 
 ```bash
-cd DataTrack-KMRL-SIH2025/ai-service
+cd DataTrack-KMRL-SIH2025/backend
 ```
 
 ### 2. Create Virtual Environment
@@ -201,42 +201,62 @@ curl -X POST http://localhost:8001/api/v1/search \
   }'
 ```
 
-## 📁 Project Structure
+## 🚀 Quick Start
+
+### 1. Start Backend Services
+```bash
+# Start AI backend
+cd backend
+python -m uvicorn src.main:app --reload --host 0.0.0.0 --port 8001
+
+# Start Node.js server
+cd server
+npm run dev
+```
+
+### 2. Start Frontend
+```bash
+cd client
+npm run dev
+```
+
+## 🗂️ Project Structure
 
 ```
-ai-service/
+DataTrack-KMRL-SIH2025/
+├── client/                    # Next.js frontend
+├── server/                    # Node.js API server
+├── backend/                   # 🔄 Python AI services (renamed from ai-service)
+├── shared/                    # Shared types & utilities
+├── docs/                      # Documentation
+└── deployment/                # Docker & deployment configs
+```
+
+## 📂 Main Directories
+
+### `/backend` - AI/ML Services (Python FastAPI)
+```
+backend/                          # 🔄 Renamed from ai-service
+├── .env.example
+├── Dockerfile
+├── README.md
+├── requirements.txt
 ├── src/
-│   ├── main.py              # FastAPI application entry point
+│   ├── main.py                   # FastAPI application
 │   ├── config/
-│   │   ├── settings.py      # Configuration and environment variables
-│   │   └── prompts.py       # AI prompt templates
+│   │   ├── settings.py
+│   │   └── prompts.py
 │   ├── models/
-│   │   ├── gemini_client.py # Gemini AI client with rate limiting
-│   │   ├── vision_ocr.py    # OCR service (Vision + Gemini)
-│   │   └── embeddings.py    # Embeddings and vector operations
-│   ├── schemas/
-│   │   ├── requests.py      # Request models (Pydantic)
-│   │   └── responses.py     # Response models (Pydantic)
+│   │   ├── gemini_client.py
+│   │   ├── vision_ocr.py
+│   │   └── embeddings.py
 │   ├── services/
-│   │   ├── classifier.py    # Document classification
-│   │   ├── extractor.py     # Entity extraction
-│   │   ├── scorer.py        # Priority scoring
-│   │   └── summarizer.py    # Summarization
+│   │   ├── classifier.py
+│   │   ├── extractor.py
+│   │   ├── scorer.py
+│   │   └── summarizer.py
 │   └── utils/
-│       ├── cache.py         # Redis cache service
-│       └── monitoring.py    # Metrics collection
-├── test/
-│   ├── test-full-process.py     # Full pipeline test
-│   └── test-embeddings-api.py   # Embeddings API test
-├── docs/
-│   ├── API.md               # API documentation
-│   ├── ARCHITECTURE.md      # Architecture documentation
-│   ├── CONFIGURATION.md     # Configuration guide
-│   └── TESTING.md           # Testing guide
-├── .env.example             # Environment template
-├── requirements.txt         # Python dependencies
-├── Dockerfile              # Docker configuration
-└── README.md               # This file
+└── docs/
 ```
 
 ## 📚 Documentation
