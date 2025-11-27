@@ -285,3 +285,5 @@ public/demo-documents/*.doc*
 .next/trace
 
 KMRL-Documents-copy/
+
+.env-server
