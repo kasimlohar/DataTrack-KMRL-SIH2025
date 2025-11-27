@@ -32,15 +32,25 @@ class BaseResponse(BaseModel, Generic[T]):
 
 
 class ClassificationResult(BaseModel):
-    """Classification result details."""
+    """Enhanced classification result with Natural Language API features."""
 
+    # Core classification
     category: str = Field(..., description="Primary category")
     subcategory: Optional[str] = Field(None, description="Subcategory")
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    reasoning: Optional[str] = None
-    keywords_found: List[str] = Field(default_factory=list)
-    language_detected: str = Field("en")
-    alternative_categories: Optional[List[Dict[str, Any]]] = None
+    confidence: float = Field(..., ge=0.0, le=1.0, description="Classification confidence score")
+
+    # Additional metadata
+    reasoning: Optional[str] = Field(None, description="Explanation for classification decision")
+    keywords_found: List[str] = Field(default_factory=list, description="Keywords that influenced classification")
+    language_detected: str = Field("en", description="Detected document language (en/ml)")
+    alternative_categories: Optional[List[Dict[str, Any]]] = Field(None, description="Alternative category suggestions")
+
+    # API provider info
+    api_provider: str = Field("google_cloud_language", description="API used for classification")
+    sentiment_score: Optional[float] = Field(None, ge=-1.0, le=1.0, description="Document sentiment score (-1 to 1)")
+
+    # Processing metadata
+    processing_metadata: Optional[Dict[str, Any]] = Field(None, description="Additional processing information")
 
 
 class ClassifyResponse(BaseResponse[ClassificationResult]):
@@ -214,6 +224,51 @@ class SemanticSearchResult(BaseModel):
 
 class SemanticSearchResponse(BaseResponse[SemanticSearchResult]):
     """Response for semantic search endpoint."""
+    pass
+
+
+class APIComparisonResult(BaseModel):
+    """Result of comparing multiple classification APIs."""
+
+    comparison: Dict[str, ClassificationResult] = Field(..., description="Results from each API")
+    recommendation: Dict[str, str] = Field(..., description="Recommended API and reasoning")
+    performance_metrics: Optional[Dict[str, float]] = Field(None, description="Performance comparison metrics")
+
+
+class APIComparisonResponse(BaseResponse[APIComparisonResult]):
+    """Response for API comparison endpoint."""
+    pass
+
+
+class BatchClassificationResult(BaseModel):
+    """Result of batch classification operation."""
+
+    results: List[ClassificationResult] = Field(..., description="Individual classification results")
+    total: int = Field(..., description="Total number of documents processed")
+    success_count: int = Field(..., description="Number of successful classifications")
+    failed_count: int = Field(..., description="Number of failed classifications")
+    processing_time_ms: float = Field(..., description="Total processing time in milliseconds")
+    api_provider: str = Field("google_cloud_language", description="Primary API used")
+
+
+class BatchClassificationResponse(BaseResponse[BatchClassificationResult]):
+    """Response for batch classification endpoint."""
+    pass
+
+
+class EntityExtractionResult(BaseModel):
+    """Enhanced entity extraction from Natural Language API."""
+
+    entities: List[Dict[str, Any]] = Field(default_factory=list, description="Extracted entities")
+    entity_count: int = Field(0, description="Total number of entities found")
+    entity_types: List[str] = Field(default_factory=list, description="Types of entities found")
+    processing_time_ms: float = Field(0.0, description="Processing time in milliseconds")
+    api_provider: str = Field("google_cloud_language", description="API used for extraction")
+    confidence_threshold: float = Field(0.5, description="Minimum confidence threshold used")
+
+
+class EntityExtractionResponse(BaseResponse[EntityExtractionResult]):
+    """Response for entity extraction endpoint."""
     pass
 
 

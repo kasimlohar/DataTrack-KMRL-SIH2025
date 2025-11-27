@@ -1,12 +1,12 @@
 """
-Configuration settings for AI Service.
-Based on: FastAPI Performance Optimization.md, External API Call Optimization.md
+Configuration settings for DataTrack AI Service.
+Updated with Google Cloud Natural Language API settings.
 """
 
 import os
 from pathlib import Path
 from functools import lru_cache
-from typing import List, Optional
+from typing import Dict, List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, field_validator
 from dotenv import load_dotenv
@@ -108,6 +108,18 @@ class Settings(BaseSettings):
     # Logging
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: str = "json"
+
+    # Google Cloud Natural Language API
+    GOOGLE_APPLICATION_CREDENTIALS: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
+    GOOGLE_CLOUD_PROJECT: str = os.getenv("GOOGLE_CLOUD_PROJECT", "")
+
+    # Classification settings
+    USE_NATURAL_LANGUAGE_PRIMARY: bool = os.getenv("USE_NATURAL_LANGUAGE_PRIMARY", "true").lower() == "true"
+    CLASSIFICATION_CONFIDENCE_THRESHOLD: float = float(os.getenv("CLASSIFICATION_CONFIDENCE_THRESHOLD", "0.6"))
+
+    # Fallback settings
+    ENABLE_GEMINI_FALLBACK: bool = os.getenv("ENABLE_GEMINI_FALLBACK", "true").lower() == "true"
+    ENABLE_KEYWORD_FALLBACK: bool = os.getenv("ENABLE_KEYWORD_FALLBACK", "true").lower() == "true"
 
     @field_validator("GEMINI_API_KEY", mode="before")
     @classmethod

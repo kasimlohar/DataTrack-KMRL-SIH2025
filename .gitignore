@@ -287,3 +287,5 @@ public/demo-documents/*.doc*
 KMRL-Documents-copy/
 
 .env-server
+
+service-account.json

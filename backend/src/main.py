@@ -164,6 +164,19 @@ async def health_check():
     except Exception:
         services["gemini"] = "unhealthy"
 
+    # Check Google Cloud Natural Language API
+    try:
+        from .models.language_classifier import get_language_classifier
+        language_classifier = get_language_classifier()
+        status = language_classifier.get_service_status()
+        if status["service_available"]:
+            services["google_natural_language"] = "healthy"
+        else:
+            services["google_natural_language"] = "fallback_mode"
+    except Exception as e:
+        logger.warning(f"Language classifier status check failed: {e}")
+        services["google_natural_language"] = "unavailable"
+
     try:
         if settings.CACHE_ENABLED:
             cache = await get_cache()
@@ -177,16 +190,45 @@ async def health_check():
     return HealthResponse(
         success=True,
         data=HealthStatus(
-            status="healthy" if all(v == "healthy" for v in services.values() if v != "disabled") else "degraded",
+            status="healthy" if all(v in ["healthy", "fallback_mode", "disabled"] for v in services.values()) else "degraded",
             version=settings.APP_VERSION,
             uptime_seconds=uptime,
             services=services
         ),
-        message="AI Service operational"
+        message="AI Service operational" + (" (some services in fallback mode)" if "fallback_mode" in services.values() else "")
     )
 
 
-# Classification endpoint
+# Google Cloud service status endpoint
+@app.get("/api/v1/services/google-cloud/status", tags=["Health"])
+async def google_cloud_service_status():
+    """Detailed status check for Google Cloud services."""
+    try:
+        from .models.language_classifier import get_language_classifier
+        language_classifier = get_language_classifier()
+        status = language_classifier.get_service_status()
+
+        return {
+            "success": True,
+            "data": status,
+            "message": "Available" if status["service_available"] else "Running in fallback mode"
+        }
+    except Exception as e:
+        logger.error(f"Google Cloud service status error: {e}")
+        return {
+            "success": False,
+            "data": {
+                "service_available": False,
+                "client_initialized": False,
+                "credentials_path": None,
+                "fallback_mode": True,
+                "error": str(e)
+            },
+            "message": "Google Cloud services unavailable"
+        }
+
+
+# Classification endpoint (Google Cloud Natural Language API primary)
 @app.post("/api/v1/classify", response_model=ClassifyResponse, tags=["Classification"])
 async def classify_document(
     request: ClassifyRequest,
@@ -194,9 +236,10 @@ async def classify_document(
     cache: CacheService = Depends(get_cache)
 ):
     """
-    Classify a document into KMRL categories.
+    Classify a document into KMRL categories using Google Cloud Natural Language API.
+    Falls back to Gemini if Natural Language API fails.
 
-    Returns category, subcategory, and confidence score.
+    Returns category, subcategory, confidence score, and sentiment analysis.
     """
     start_time = time.time()
 
@@ -213,11 +256,12 @@ async def classify_document(
                 processing_time_ms=0
             )
 
-        # Classify document
+        # Classify document using Natural Language API
         result = await classifier.classify(
             text=request.text,
             language_hint=request.language_hint,
-            include_reasoning=request.include_reasoning
+            include_reasoning=request.include_reasoning,
+            use_primary_api=True  # Use Google Cloud Natural Language API
         )
 
         # Cache result
@@ -234,6 +278,112 @@ async def classify_document(
 
     except Exception as e:
         logger.error(f"Classification error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# Classification with Gemini fallback endpoint
+@app.post("/api/v1/classify/gemini", response_model=ClassifyResponse, tags=["Classification"])
+async def classify_with_gemini(
+    request: ClassifyRequest,
+    classifier: ClassifierService = Depends(get_classifier)
+):
+    """
+    Force classification using Gemini AI (for comparison and fallback testing).
+    """
+    start_time = time.time()
+
+    try:
+        result = await classifier.classify(
+            text=request.text,
+            language_hint=request.language_hint,
+            include_reasoning=request.include_reasoning,
+            use_primary_api=False  # Force Gemini
+        )
+
+        processing_time = (time.time() - start_time) * 1000
+
+        return ClassifyResponse(
+            success=True,
+            data=result,
+            message="Classification successful with Gemini",
+            processing_time_ms=processing_time
+        )
+
+    except Exception as e:
+        logger.error(f"Gemini classification error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# API comparison endpoint
+@app.post("/api/v1/classify/compare", tags=["Classification"])
+async def compare_classification_apis(
+    request: ClassifyRequest,
+    classifier: ClassifierService = Depends(get_classifier)
+):
+    """
+    Compare results from both Natural Language API and Gemini.
+    Useful for testing and validation.
+    """
+    start_time = time.time()
+
+    try:
+        results = await classifier.compare_apis(request.text)
+
+        processing_time = (time.time() - start_time) * 1000
+
+        return {
+            "success": True,
+            "data": {
+                "comparison": results,
+                "recommendation": _recommend_best_result(results)
+            },
+            "message": "API comparison completed",
+            "processing_time_ms": processing_time
+        }
+
+    except Exception as e:
+        logger.error(f"API comparison error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# Batch classification endpoint
+@app.post("/api/v1/classify/batch", tags=["Classification"])
+async def batch_classify(
+    texts: List[str],
+    classifier: ClassifierService = Depends(get_classifier),
+    use_primary_api: bool = True,
+    parallel: bool = True
+):
+    """
+    Batch classification of multiple documents.
+    """
+    start_time = time.time()
+
+    try:
+        results = await classifier.batch_classify(
+            texts=texts,
+            parallel=parallel,
+            use_primary_api=use_primary_api
+        )
+
+        # Count successful results
+        success_count = sum(1 for r in results if not isinstance(r, Exception))
+        processing_time = (time.time() - start_time) * 1000
+
+        return {
+            "success": True,
+            "data": {
+                "results": results,
+                "total": len(texts),
+                "success_count": success_count,
+                "failed_count": len(texts) - success_count
+            },
+            "message": f"Batch classification completed: {success_count}/{len(texts)} successful",
+            "processing_time_ms": processing_time
+        }
+
+    except Exception as e:
+        logger.error(f"Batch classification error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -726,6 +876,32 @@ def _interpret_similarity(score: float) -> str:
         return "Somewhat related"
     else:
         return "Different"
+
+
+def _recommend_best_result(results: dict) -> dict:
+    """Recommend the best classification result."""
+    if "natural_language" in results and "gemini" in results:
+        nl_result = results["natural_language"]
+        gemini_result = results["gemini"]
+
+        # Prefer Natural Language API if confidence is close
+        if abs(nl_result.confidence - gemini_result.confidence) < 0.1:
+            return {
+                "recommended": "natural_language",
+                "reason": "Google Cloud Natural Language API preferred for similar confidence"
+            }
+        elif nl_result.confidence > gemini_result.confidence:
+            return {
+                "recommended": "natural_language",
+                "reason": f"Higher confidence ({nl_result.confidence:.1%} vs {gemini_result.confidence:.1%})"
+            }
+        else:
+            return {
+                "recommended": "gemini",
+                "reason": f"Higher confidence ({gemini_result.confidence:.1%} vs {nl_result.confidence:.1%})"
+            }
+
+    return {"recommended": "natural_language", "reason": "Default recommendation"}
 
 
 # Metrics endpoint

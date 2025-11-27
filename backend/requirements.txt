@@ -5,13 +5,14 @@ pydantic==2.5.3
 pydantic-settings==2.1.0
 
 # Google AI
-google-generativeai==0.3.2
-google-cloud-vision==3.5.0
+google-generativeai==0.8.3
+google-cloud-vision==3.7.2
+google-cloud-language>=2.13.0
 
 # Async & HTTP
 httpx==0.26.0
 aiofiles==23.2.1
-python-multipart==0.0.6
+python-multipart==0.0.9
 
 # Caching
 redis==5.0.1
@@ -23,7 +24,7 @@ tenacity==8.2.3
 pinecone-client==3.0.0
 
 # Utilities
-python-dotenv==1.0.0
+python-dotenv==1.0.1
 python-jose[cryptography]==3.3.0
 
 # Monitoring
