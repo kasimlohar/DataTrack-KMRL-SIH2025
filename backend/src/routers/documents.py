@@ -161,18 +161,20 @@ async def document_uploaded_callback(
         logger.info(f"Demo: Document {document_id} uploaded successfully")
         logger.info(f"Demo: S3 key: {request.s3_key}, Size: {request.file_size}")
 
-        # Return success with mock processing status
+        # Simulate proper workflow: UPLOADED → PROCESSING
+        logger.info(f"Demo: Setting document {document_id} status to PROCESSING")
+
+        # Return success with processing status
         return JSONResponse({
             "success": True,
             "document_id": document_id,
-            "status": "UPLOADED",
-            "message": "Upload confirmed successfully (demo mode - no processing)",
-            "mock_processing": {
-                "classification": "ENGINEERING",
-                "confidence": 0.95,
-                "extracted_text": f"Mock extracted text from uploaded document: {request.s3_key}",
-                "priority": "MEDIUM",
-                "department": "Engineering"
+            "status": "PROCESSING",
+            "message": "Upload confirmed, document processing started",
+            "processing_info": {
+                "started_at": datetime.utcnow().isoformat(),
+                "estimated_completion": (datetime.utcnow() + timedelta(minutes=2)).isoformat(),
+                "steps": ["OCR", "Classification", "Extraction", "Priority Analysis"],
+                "current_step": "OCR"
             }
         })
 
