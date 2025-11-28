@@ -113,7 +113,7 @@ async def add_sample_documents():
             {
                 "title": "Q3 Financial Report",
                 "description": "Quarterly financial performance report",
-                "category": "FINANCIAL", 
+                "category": "FINANCIAL",
                 "status": "COMPLETED",
                 "created_by": test_user.id,
                 "priority": 5,
@@ -124,7 +124,7 @@ async def add_sample_documents():
                 "title": "Engineering Maintenance Log",
                 "description": "Daily maintenance log for engineering systems",
                 "category": "ENGINEERING",
-                "status": "PROCESSING", 
+                "status": "PROCESSING",
                 "created_by": test_user.id,
                 "priority": 6,
                 "summary": "Routine maintenance activities and system checks.",
@@ -139,7 +139,7 @@ async def add_sample_documents():
                 if doc_result.data and len(doc_result.data) > 0:
                     doc_id = doc_result.data[0]['id']
                     logger.info(f"✅ Added sample document: {doc_data['title']}")
-                    
+
                     # Add a document version for completeness
                     version_data = {
                         "document_id": doc_id,
@@ -149,13 +149,13 @@ async def add_sample_documents():
                         "size_bytes": 245760,
                         "uploader_id": test_user.id
                     }
-                    
+
                     version_result = supabase.table("document_versions").insert(version_data).execute()
                     if version_result.data:
                         logger.info(f"✅ Added document version for: {doc_data['title']}")
                 else:
                     logger.error(f"❌ Failed to insert document: {doc_data['title']}")
-                    
+
             except Exception as e:
                 if "already exists" in str(e).lower() or "duplicate" in str(e).lower():
                     logger.info(f"ℹ️ Document already exists: {doc_data['title']}")
