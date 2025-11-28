@@ -7,6 +7,7 @@
 // API base URL - should be environment variable
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
 
+import { documentAPI, uploadAPI } from './api-service';
 import { AuthService } from './auth';
 
 // Get user ID dynamically from auth service
@@ -235,37 +236,7 @@ export class DocumentUploadService {
    * Get presigned upload URL from backend.
    */
   private async getPresignedUrl(file: File) {
-    const userId = await getUserId();
-    const token = await AuthService.getToken();
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/documents/presign?user_id=${userId}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        filename: file.name,
-        content_type: file.type,
-        file_size: file.size,
-        metadata: {
-          original_filename: file.name,
-          upload_timestamp: new Date().toISOString()
-        }
-      })
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Failed to get upload URL' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
-    }
-
-    return await response.json();
+    return await uploadAPI.getPresignedUrl(file);
   }
 
   /**
@@ -319,31 +290,7 @@ export class DocumentUploadService {
     s3Key: string,
     fileSize: number
   ): Promise<void> {
-    const userId = await getUserId();
-    const token = await AuthService.getToken();
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/uploaded?user_id=${userId}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        s3_key: s3Key,
-        file_size: fileSize,
-        etag: null // S3 ETag not available from browser upload
-      })
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Upload callback failed' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
-    }
+    await uploadAPI.notifyUploadComplete(documentId, s3Key, fileSize);
   }
 
   /**
@@ -395,28 +342,7 @@ export class DocumentUploadService {
    * Get document metadata and processing status.
    */
   async getDocumentMetadata(documentId: string): Promise<DocumentMetadata> {
-    const userId = await getUserId();
-    const token = await AuthService.getToken();
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}?user_id=${userId}`, {
-      method: 'GET',
-      headers
-    });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Failed to get document metadata' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
-    }
-
-    const result = await response.json();
+    const result = await documentAPI.getDocument(documentId);
     return result.data;
   }
 

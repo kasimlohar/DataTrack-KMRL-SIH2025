@@ -1,33 +1,39 @@
 "use client";
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  Download, 
-  Share2, 
-  Edit, 
-  Trash2, 
-  FileText, 
-  User, 
-  Calendar, 
-  FolderOpen,
-  Tag,
-  Shield,
+import { documentAPI } from "@/lib/api-service";
+import {
+  Calendar,
   Clock,
+  Download,
+  Edit,
+  Eye,
+  FileText,
+  FolderOpen,
+  Loader2,
   MessageSquare,
+  RefreshCw,
+  Share2,
+  Shield,
   Star,
-  Eye
+  Tag,
+  User
 } from "lucide-react";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 const DocumentViewerPage = () => {
   const params = useParams();
   const id = params.id as string;
+  const [document, setDocument] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [reprocessing, setReprocessing] = useState(false);
   const [comments, setComments] = useState([
     {
       id: 1,
@@ -45,27 +51,77 @@ const DocumentViewerPage = () => {
     }
   ]);
 
-  // Mock document data
-  const document = {
-    id: id || "1",
-    title: "Safety Compliance Report Q2 2024",
-    type: "PDF",
-    department: "Safety & Compliance",
-    uploadedBy: "John Doe",
-    uploadDate: "2024-06-15",
-    modifiedDate: "2024-06-16",
-    size: "2.4 MB",
-    tags: ["safety", "compliance", "quarterly"],
-    status: "approved",
-    compliance: true,
-    description: "Comprehensive safety compliance report covering Q2 2024 operations, including incident analysis, safety metrics, and regulatory compliance status.",
-    version: "1.2",
-    classification: "Internal",
-    retentionPeriod: "7 years",
-    nextReview: "2024-12-15"
+  // Fetch document data from API
+  useEffect(() => {
+    const fetchDocument = async () => {
+      try {
+        setLoading(true);
+        const result = await documentAPI.getDocument(id);
+        setDocument(result.data);
+      } catch (error) {
+        console.error('Failed to fetch document:', error);
+        toast.error('Failed to load document');
+        // Fallback to mock data for demo
+        setDocument({
+          id: id || "1",
+          title: "Safety Compliance Report Q2 2024",
+          filename: "safety-report-q2-2024.pdf",
+          content_type: "application/pdf",
+          status: "PROCESSED",
+          category: "SAFETY",
+          created_by: "John Doe",
+          created_at: "2024-06-15T10:30:00Z",
+          updated_at: "2024-06-16T15:45:00Z",
+          file_size: 2516582, // 2.4 MB
+          summary: "Comprehensive safety compliance report covering Q2 2024 operations.",
+          priority: 7,
+          classification_result: {
+            category: "SAFETY",
+            confidence: 0.95
+          },
+          extraction_result: {
+            entities: [
+              { type: "PERSON", value: "John Doe", confidence: 0.95 },
+              { type: "ORGANIZATION", value: "KMRL", confidence: 0.98 },
+              { type: "DATE", value: "Q2 2024", confidence: 0.92 }
+            ]
+          }
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchDocument();
+    }
+  }, [id]);
+
+  // Handle reprocessing
+  const handleReprocess = async () => {
+    try {
+      setReprocessing(true);
+      await documentAPI.reprocessDocument(id, true);
+      toast.success('Document reprocessing started');
+
+      // Refresh document data after a delay
+      setTimeout(async () => {
+        try {
+          const result = await documentAPI.getDocument(id);
+          setDocument(result.data);
+        } catch (error) {
+          console.error('Failed to refresh document:', error);
+        }
+      }, 2000);
+    } catch (error) {
+      console.error('Failed to reprocess document:', error);
+      toast.error('Failed to start reprocessing');
+    } finally {
+      setReprocessing(false);
+    }
   };
 
-  const extractedEntities = [
+  const extractedEntities = document?.extraction_result?.entities || [
     { type: "Person", value: "John Doe", confidence: 0.95 },
     { type: "Organization", value: "KMRL", confidence: 0.98 },
     { type: "Date", value: "Q2 2024", confidence: 0.92 },
@@ -84,6 +140,46 @@ const DocumentViewerPage = () => {
     setComments([...comments, newComment]);
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading document...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!document) {
+    return (
+      <div className="text-center py-8">
+        <p className="text-muted-foreground">Document not found</p>
+      </div>
+    );
+  }
+
+  // Format document data for display
+  const displayDocument = {
+    id: document.id,
+    title: document.title || document.filename || 'Untitled Document',
+    type: document.content_type?.split('/')[1]?.toUpperCase() || 'PDF',
+    department: document.category || 'General',
+    uploadedBy: document.created_by || 'Unknown',
+    uploadDate: document.created_at ? new Date(document.created_at).toLocaleDateString() : 'Unknown',
+    modifiedDate: document.updated_at ? new Date(document.updated_at).toLocaleDateString() : 'Unknown',
+    size: document.file_size ? `${(document.file_size / 1024 / 1024).toFixed(1)} MB` : 'Unknown',
+    status: document.status?.toLowerCase() || 'unknown',
+    description: document.summary || 'No description available',
+    priority: document.priority || 5,
+    classification: document.classification_result?.category || 'UNKNOWN',
+    confidence: document.classification_result?.confidence || 0,
+    tags: document.tags || document.metadata?.tags || [document.category || 'General'].filter(Boolean),
+    version: document.version || '1.0',
+    retentionPeriod: document.retention_period || '7 years',
+    nextReview: document.next_review || 'Not scheduled'
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -91,33 +187,45 @@ const DocumentViewerPage = () => {
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
             <FileText className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold text-foreground">{document.title}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{displayDocument.title}</h1>
           </div>
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <FolderOpen className="h-4 w-4" />
-              {document.department}
+              {displayDocument.department}
             </span>
             <span className="flex items-center gap-1">
               <User className="h-4 w-4" />
-              {document.uploadedBy}
+              {displayDocument.uploadedBy}
             </span>
             <span className="flex items-center gap-1">
               <Calendar className="h-4 w-4" />
-              {document.uploadDate}
+              {displayDocument.uploadDate}
             </span>
-            <Badge variant={document.status === "approved" ? "default" : "secondary"}>
-              {document.status}
+            <Badge variant={displayDocument.status === "processed" ? "default" : "secondary"}>
+              {displayDocument.status}
             </Badge>
-            {document.compliance && (
+            {displayDocument.classification !== 'UNKNOWN' && (
               <Badge variant="outline" className="text-success border-success">
                 <Shield className="h-3 w-3 mr-1" />
-                Compliant
+                {displayDocument.classification}
               </Badge>
             )}
           </div>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={handleReprocess}
+            disabled={reprocessing}
+          >
+            {reprocessing ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-2" />
+            )}
+            {reprocessing ? 'Reprocessing...' : 'Reprocess'}
+          </Button>
           <Button variant="outline">
             <Star className="h-4 w-4 mr-2" />
             Favorite
@@ -187,36 +295,41 @@ const DocumentViewerPage = () => {
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Classification</Label>
-                      <p className="text-sm">{document.classification}</p>
+                      <p className="text-sm">{displayDocument.classification}</p>
                     </div>
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Retention Period</Label>
-                      <p className="text-sm">{document.retentionPeriod}</p>
+                      <p className="text-sm">{displayDocument.retentionPeriod}</p>
                     </div>
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Next Review</Label>
-                      <p className="text-sm">{document.nextReview}</p>
+                      <p className="text-sm">{displayDocument.nextReview}</p>
                     </div>
                     <div>
                       <Label className="text-sm font-medium text-muted-foreground">Last Modified</Label>
-                      <p className="text-sm">{document.modifiedDate}</p>
+                      <p className="text-sm">{displayDocument.modifiedDate}</p>
                     </div>
                   </div>
                   <Separator />
                   <div>
                     <Label className="text-sm font-medium text-muted-foreground">Description</Label>
-                    <p className="text-sm mt-1">{document.description}</p>
+                    <p className="text-sm mt-1">{displayDocument.description}</p>
                   </div>
                   <Separator />
                   <div>
                     <Label className="text-sm font-medium text-muted-foreground">Tags</Label>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {document.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary">
+                      {(displayDocument.tags || []).map((tag, index) => (
+                        <Badge key={`${tag}-${index}`} variant="secondary">
                           <Tag className="h-3 w-3 mr-1" />
                           {tag}
                         </Badge>
                       ))}
+                      {displayDocument.tags.length === 0 && (
+                        <Badge variant="outline" className="text-muted-foreground">
+                          No tags
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -247,8 +360,8 @@ const DocumentViewerPage = () => {
                   <div>
                     <h4 className="font-medium mb-2">Summary</h4>
                     <p className="text-sm text-muted-foreground">
-                      This document appears to be a quarterly safety compliance report for Q2 2024, 
-                      containing safety metrics, incident analysis, and regulatory compliance information 
+                      This document appears to be a quarterly safety compliance report for Q2 2024,
+                      containing safety metrics, incident analysis, and regulatory compliance information
                       for KMRL operations in Kochi.
                     </p>
                   </div>
@@ -379,7 +492,7 @@ const DocumentViewerPage = () => {
             <CardContent className="space-y-2">
               {[
                 "Safety Protocol Guidelines",
-                "Q1 2024 Safety Report", 
+                "Q1 2024 Safety Report",
                 "Safety Guidelines v2.1",
                 "Incident Report Template"
               ].map((title, index) => (
