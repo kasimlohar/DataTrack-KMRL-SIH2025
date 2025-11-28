@@ -27,6 +27,7 @@ class JobStatus:
     SUCCESS = "SUCCESS"
     FAILED = "FAILED"
     RETRY = "RETRY"
+    DLQ = "DLQ"  # Dead Letter Queue - permanent failure
 
 class JobType:
     """Job type constants."""
@@ -70,9 +71,15 @@ class JobQueueService:
         self.processing_set = "jobs:processing"
         self.failed_queue = "jobs:failed"
         self.retry_queue = "jobs:retry"
+        self.dlq_queue = "jobs:dlq"  # Dead Letter Queue
 
         # Job timeout (30 minutes)
         self.job_timeout = 1800
+
+        # Retry settings
+        self.max_retries = 3
+        self.base_retry_delay = 60  # Start with 1 minute
+        self.max_retry_delay = 600  # Max 10 minutes
 
     async def connect(self) -> bool:
         """Connect to Redis."""
@@ -238,8 +245,8 @@ class JobQueueService:
         except Exception as e:
             logger.error(f"❌ Failed to complete job {job_id}: {e}")
 
-    async def fail_job(self, job_id: str, error_message: str, retry: bool = True):
-        """Mark job as failed and optionally retry."""
+    async def fail_job(self, job_id: str, error_message: str, retry: bool = True, fatal: bool = False):
+        """Mark job as failed and optionally retry or move to DLQ."""
         try:
             await self._remove_from_processing(job_id)
 
@@ -248,40 +255,53 @@ class JobQueueService:
                 logger.error(f"Job {job_id} not found")
                 return
 
+            # If fatal error or max retries exceeded, move to DLQ
+            if fatal or not retry or job.retry_count >= self.max_retries:
+                await self._move_to_dlq(job_id, error_message, job.retry_count)
+                logger.error(f"💀 Job {job_id} moved to DLQ after {job.retry_count} retries: {error_message}")
+                return
+
             # Check if we should retry
-            if retry and job.retry_count < job.max_retries:
-                # Schedule retry with exponential backoff
-                retry_delay = min(300, 60 * (2 ** job.retry_count))  # Max 5 min delay
+            if job.retry_count < self.max_retries:
+                # Calculate exponential backoff with jitter
+                import random
+                retry_delay = min(
+                    self.max_retry_delay,
+                    self.base_retry_delay * (2 ** job.retry_count) + random.randint(0, 30)
+                )
                 retry_at = datetime.utcnow() + timedelta(seconds=retry_delay)
 
                 await self._update_job_status(
                     job_id,
                     JobStatus.RETRY,
                     error_message=error_message,
-                    retry_count=job.retry_count + 1
+                    retry_count=job.retry_count + 1,
+                    next_retry_at=retry_at
                 )
 
-                # Schedule retry
+                # Schedule retry with detailed metadata
                 retry_data = {
                     "job_id": job_id,
+                    "document_id": job.document_id,
+                    "job_type": job.job_type,
                     "retry_at": retry_at.timestamp(),
-                    "retry_count": job.retry_count + 1
+                    "retry_count": job.retry_count + 1,
+                    "original_error": error_message,
+                    "retry_delay_seconds": retry_delay
                 }
                 await self.redis_client.zadd(
                     self.retry_queue,
                     {json.dumps(retry_data): retry_at.timestamp()}
                 )
 
-                logger.warning(f"⚠️ Job {job_id} failed, scheduled retry #{job.retry_count + 1}")
-            else:
-                # Final failure
-                await self._update_job_status(
-                    job_id,
-                    JobStatus.FAILED,
-                    finished_at=datetime.utcnow(),
-                    error_message=error_message
+                logger.warning(
+                    f"⚠️ Job {job_id} failed, scheduled retry #{job.retry_count + 1} "
+                    f"in {retry_delay}s: {error_message}"
                 )
-                logger.error(f"❌ Job {job_id} failed permanently: {error_message}")
+            else:
+                # Move to DLQ
+                await self._move_to_dlq(job_id, error_message, job.retry_count)
+                logger.error(f"💀 Job {job_id} moved to DLQ: {error_message}")
 
         except Exception as e:
             logger.error(f"❌ Failed to handle job failure {job_id}: {e}")
@@ -296,18 +316,160 @@ class JobQueueService:
             processing_count = await self.redis_client.zcard(self.processing_set)
             failed_count = await self.redis_client.zcard(self.failed_queue)
             retry_count = await self.redis_client.zcard(self.retry_queue)
+            dlq_count = await self.redis_client.zcard(self.dlq_queue)
+
+            # Get database job stats
+            db_stats = await self._get_db_job_stats()
 
             return {
-                "pending": pending_count,
-                "processing": processing_count,
-                "failed": failed_count,
-                "retry": retry_count,
-                "redis_connected": True
+                "redis": {
+                    "pending": pending_count,
+                    "processing": processing_count,
+                    "failed": failed_count,
+                    "retry": retry_count,
+                    "dlq": dlq_count
+                },
+                "database": db_stats,
+                "redis_connected": True,
+                "health": {
+                    "queue_depth": pending_count + retry_count,
+                    "error_rate": (failed_count + dlq_count) / max(db_stats.get("total", 1), 1),
+                    "retry_rate": retry_count / max(pending_count + processing_count + retry_count, 1)
+                }
             }
 
         except Exception as e:
             logger.error(f"Failed to get queue stats: {e}")
             return {"error": str(e), "redis_connected": False}
+
+    async def _move_to_dlq(self, job_id: str, error_message: str, retry_count: int):
+        """Move job to Dead Letter Queue."""
+        try:
+            # Update job status in database
+            await self._update_job_status(
+                job_id,
+                JobStatus.DLQ,
+                finished_at=datetime.utcnow(),
+                error_message=f"DLQ after {retry_count} retries: {error_message}"
+            )
+
+            # Add to DLQ with metadata
+            dlq_data = {
+                "job_id": job_id,
+                "moved_to_dlq_at": datetime.utcnow().isoformat(),
+                "final_error": error_message,
+                "retry_count": retry_count,
+                "requires_manual_intervention": True
+            }
+
+            await self.redis_client.zadd(
+                self.dlq_queue,
+                {json.dumps(dlq_data): datetime.utcnow().timestamp()}
+            )
+
+            logger.error(f"💀 Moved job {job_id} to DLQ: {error_message}")
+
+        except Exception as e:
+            logger.error(f"Failed to move job {job_id} to DLQ: {e}")
+
+    async def _get_db_job_stats(self) -> Dict[str, int]:
+        """Get job statistics from database."""
+        try:
+            # Get job counts by status
+            result = self.supabase.client.table("jobs").select("status", count="exact").execute()
+
+            stats = {"total": result.count or 0}
+
+            # Count by status
+            for job in result.data or []:
+                status = job["status"]
+                stats[status.lower()] = stats.get(status.lower(), 0) + 1
+
+            return stats
+
+        except Exception as e:
+            logger.error(f"Failed to get DB job stats: {e}")
+            return {"total": 0}
+
+    async def get_dlq_jobs(self, limit: int = 50) -> List[Dict[str, Any]]:
+        """Get jobs from Dead Letter Queue for manual review."""
+        try:
+            if not await self.connect():
+                return []
+
+            dlq_jobs = await self.redis_client.zrevrange(
+                self.dlq_queue, 0, limit - 1, withscores=True
+            )
+
+            jobs = []
+            for job_data_str, score in dlq_jobs:
+                job_data = json.loads(job_data_str)
+                job_data["dlq_timestamp"] = score
+                jobs.append(job_data)
+
+            return jobs
+
+        except Exception as e:
+            logger.error(f"Failed to get DLQ jobs: {e}")
+            return []
+
+    async def requeue_from_dlq(self, job_id: str, reset_retry_count: bool = True) -> bool:
+        """Manually requeue a job from DLQ."""
+        try:
+            if not await self.connect():
+                return False
+
+            # Find job in DLQ
+            dlq_jobs = await self.redis_client.zrange(self.dlq_queue, 0, -1)
+            job_found = False
+
+            for job_data_str in dlq_jobs:
+                job_data = json.loads(job_data_str)
+                if job_data["job_id"] == job_id:
+                    # Remove from DLQ
+                    await self.redis_client.zrem(self.dlq_queue, job_data_str)
+                    job_found = True
+                    break
+
+            if not job_found:
+                logger.error(f"Job {job_id} not found in DLQ")
+                return False
+
+            # Get job from database
+            job = await self._get_job_record(job_id)
+            if not job:
+                logger.error(f"Job {job_id} not found in database")
+                return False
+
+            # Reset retry count if requested
+            if reset_retry_count:
+                await self._update_job_status(
+                    job_id,
+                    JobStatus.PENDING,
+                    retry_count=0,
+                    error_message=None
+                )
+            else:
+                await self._update_job_status(
+                    job_id,
+                    JobStatus.PENDING,
+                    error_message=None
+                )
+
+            # Re-enqueue job
+            await self.enqueue_job(
+                job.document_id,
+                job.job_type,
+                job.payload,
+                priority=5  # Medium priority for manual requeue
+            )
+
+            logger.info(f"✅ Requeued job {job_id} from DLQ")
+            return True
+
+        except Exception as e:
+            logger.error(f"Failed to requeue job {job_id} from DLQ: {e}")
+            return False
 
     async def cleanup_stale_jobs(self):
         """Clean up jobs that have been processing too long."""
@@ -404,10 +566,15 @@ class JobQueueService:
         finished_at: Optional[datetime] = None,
         error_message: Optional[str] = None,
         retry_count: Optional[int] = None,
-        results: Optional[Dict[str, Any]] = None
+        results: Optional[Dict[str, Any]] = None,
+        next_retry_at: Optional[datetime] = None
     ):
         """Update job status in database."""
         try:
+            # Get existing payload first
+            existing_job = await self._get_job_record(job_id)
+            payload = existing_job.payload.copy() if existing_job else {}
+
             update_data = {"status": status}
 
             if worker_id:
@@ -418,14 +585,24 @@ class JobQueueService:
                 update_data["finished_at"] = finished_at.isoformat()
             if error_message:
                 update_data["error_text"] = error_message
+                # Add error to history
+                if "error_history" not in payload:
+                    payload["error_history"] = []
+                payload["error_history"].append({
+                    "timestamp": datetime.utcnow().isoformat(),
+                    "error": error_message,
+                    "retry_count": retry_count or 0
+                })
             if retry_count is not None:
-                if "payload" not in update_data:
-                    update_data["payload"] = {}
-                update_data["payload"]["retry_count"] = retry_count
+                payload["retry_count"] = retry_count
+            if next_retry_at:
+                payload["next_retry_at"] = next_retry_at.isoformat()
             if results:
-                if "payload" not in update_data:
-                    update_data["payload"] = {}
-                update_data["payload"]["results"] = results
+                payload["results"] = results
+
+            # Always update payload if we have changes
+            if payload:
+                update_data["payload"] = payload
 
             result = self.supabase.client.table("jobs").update(update_data).eq("id", job_id).execute()
             if not result.data:

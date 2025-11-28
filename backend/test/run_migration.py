@@ -73,7 +73,9 @@ ON CONFLICT (version) DO NOTHING;
             for result in results:
                 print(f"✅ Column verified: {result['column_name']} ({result['data_type']}, nullable: {result['is_nullable']})")
         else:
-            print("❌ Column verification failed!")        await conn.close()
+            print("❌ Column verification failed!")
+
+        await conn.close()
         return True
 
     except Exception as e:

@@ -28,7 +28,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), 'src'))
 from src.config.settings import get_settings
 from src.services.job_queue import get_job_queue_service, Job, JobStatus, JobType
 from src.services.document_service import get_document_service
-from src.models.vision_ocr import get_ocr_service
+# OCR service will be imported from main
 from src.services.classifier import get_classifier
 from src.services.extractor import get_extractor
 from src.services.scorer import get_scorer
@@ -60,6 +60,9 @@ class DocumentProcessingWorker:
         self.running = False
         self.tasks = []
 
+        # Validate required environment variables
+        self._validate_environment()
+
         # Services
         self.job_queue = get_job_queue_service()
         self.doc_service = get_document_service()
@@ -69,7 +72,35 @@ class DocumentProcessingWorker:
         self.scorer = None
         self.summarizer = None
 
-        logger.info(f"🚀 Worker {worker_id} initialized (concurrency: {concurrency})")
+        # Worker metadata
+        import socket
+        self.worker_hostname = socket.gethostname()
+        self.worker_version = "1.0.0"
+
+        logger.info(f"🚀 Worker {worker_id} initialized (concurrency: {concurrency}, hostname: {self.worker_hostname})")
+
+    def _validate_environment(self):
+        """Validate that all required environment variables are set."""
+        required_vars = [
+            'SUPABASE_URL',
+            'SUPABASE_SERVICE_ROLE_KEY',
+            'GEMINI_API_KEY',
+            'REDIS_URL',
+            'S3_BUCKET',
+            'S3_ACCESS_KEY',
+            'S3_SECRET_KEY'
+        ]
+
+        missing_vars = []
+        for var in required_vars:
+            if not os.getenv(var):
+                missing_vars.append(var)
+
+        if missing_vars:
+            logger.error(f"❌ Missing required environment variables: {', '.join(missing_vars)}")
+            raise ValueError(f"Missing required environment variables: {missing_vars}")
+
+        logger.info("✅ Environment validation passed")
 
     async def start(self):
         """Start the worker."""
@@ -117,7 +148,7 @@ class DocumentProcessingWorker:
         logger.info(f"✅ Worker {self.worker_id} stopped")
 
     async def _initialize_services(self):
-        """Initialize AI services."""
+        """Initialize AI services and validate connectivity."""
         try:
             from src.main import get_ocr_service as get_ocr_dep
             from src.main import get_classifier as get_classifier_dep
@@ -125,16 +156,72 @@ class DocumentProcessingWorker:
             from src.main import get_scorer as get_scorer_dep
             from src.main import get_summarizer as get_summarizer_dep
 
+            logger.info("🔌 Initializing AI services...")
             self.ocr_service = get_ocr_dep()
             self.classifier = get_classifier_dep()
             self.extractor = get_extractor_dep()
             self.scorer = get_scorer_dep()
             self.summarizer = get_summarizer_dep()
 
-            logger.info("✅ AI services initialized")
+            # Validate service connectivity
+            await self._validate_service_connectivity()
+
+            logger.info("✅ All AI services initialized and validated")
 
         except Exception as e:
             logger.error(f"❌ Failed to initialize AI services: {e}")
+            raise
+
+    async def _validate_service_connectivity(self):
+        """Validate that all external services are accessible."""
+        logger.info("🔍 Validating service connectivity...")
+
+        # Test Redis connectivity
+        try:
+            connected = await self.job_queue.connect()
+            if not connected:
+                raise Exception("Failed to connect to Redis")
+            logger.info("✅ Redis connection validated")
+        except Exception as e:
+            logger.error(f"❌ Redis connection failed: {e}")
+            raise
+
+        # Test Supabase connectivity
+        try:
+            if not self.doc_service.supabase:
+                raise Exception("Supabase client not initialized")
+            # Try a simple query
+            result = self.doc_service.supabase.table("documents").select("id").limit(1).execute()
+            logger.info("✅ Supabase connection validated")
+        except Exception as e:
+            logger.error(f"❌ Supabase connection failed: {e}")
+            raise
+
+        # Test Gemini API (without making actual calls)
+        try:
+            gemini_key = os.getenv('GEMINI_API_KEY')
+            if not gemini_key or gemini_key == 'disabled':
+                raise Exception("Gemini API key missing or disabled")
+            logger.info("✅ Gemini API key validated")
+        except Exception as e:
+            logger.error(f"❌ Gemini API validation failed: {e}")
+            raise
+
+        # Test S3 credentials
+        try:
+            import boto3
+            s3_client = boto3.client(
+                's3',
+                aws_access_key_id=os.getenv('S3_ACCESS_KEY'),
+                aws_secret_access_key=os.getenv('S3_SECRET_KEY'),
+                region_name=os.getenv('S3_REGION', 'ap-south-1')
+            )
+            # Test access to bucket
+            bucket = os.getenv('S3_BUCKET')
+            s3_client.head_bucket(Bucket=bucket)
+            logger.info(f"✅ S3 access validated (bucket: {bucket})")
+        except Exception as e:
+            logger.error(f"❌ S3 access validation failed: {e}")
             raise
 
     async def _worker_loop(self, task_id: str):
@@ -160,8 +247,14 @@ class DocumentProcessingWorker:
                 await asyncio.sleep(10)  # Wait before retrying
 
     async def _process_job(self, job: Job):
-        """Process a single job."""
+        """Process a single job with enhanced error handling."""
         start_time = datetime.utcnow()
+        processing_metadata = {
+            "worker_id": self.worker_id,
+            "worker_hostname": self.worker_hostname,
+            "worker_version": self.worker_version,
+            "started_at": start_time.isoformat()
+        }
 
         try:
             if job.job_type == JobType.DOCUMENT_PROCESSING:
@@ -173,16 +266,76 @@ class DocumentProcessingWorker:
 
             # Mark job as successful
             processing_time = (datetime.utcnow() - start_time).total_seconds()
+            processing_metadata.update({
+                "processing_time_seconds": processing_time,
+                "completed_at": datetime.utcnow().isoformat(),
+                "status": "success"
+            })
+
             await self.job_queue.complete_job(
                 job.id,
-                results={"processing_time_seconds": processing_time}
+                results=processing_metadata
             )
 
             logger.info(f"✅ Completed job {job.id} in {processing_time:.2f}s")
 
         except Exception as e:
-            logger.error(f"❌ Job {job.id} failed: {e}")
-            await self.job_queue.fail_job(job.id, str(e))
+            processing_time = (datetime.utcnow() - start_time).total_seconds()
+            processing_metadata.update({
+                "processing_time_seconds": processing_time,
+                "failed_at": datetime.utcnow().isoformat(),
+                "error": str(e),
+                "error_type": type(e).__name__
+            })
+
+            # Categorize error to determine retry vs DLQ behavior
+            fatal_error = self._is_fatal_error(e)
+            retry_enabled = not fatal_error
+
+            logger.error(f"❌ Job {job.id} failed (fatal: {fatal_error}): {e}")
+            await self.job_queue.fail_job(
+                job.id,
+                f"[{type(e).__name__}] {str(e)}",
+                retry=retry_enabled,
+                fatal=fatal_error
+            )
+
+    def _is_fatal_error(self, error: Exception) -> bool:
+        """Determine if an error is fatal and should not be retried."""
+        error_str = str(error).lower()
+        error_type = type(error).__name__
+
+        # Fatal errors that should go directly to DLQ
+        fatal_conditions = [
+            # Authentication/Authorization errors
+            'unauthorized' in error_str,
+            'forbidden' in error_str,
+            'invalid api key' in error_str,
+            'authentication failed' in error_str,
+
+            # Resource not found (permanent)
+            'document not found' in error_str,
+            'file not found' in error_str,
+            's3 key not found' in error_str,
+
+            # Invalid data format
+            'invalid file format' in error_str,
+            'corrupted file' in error_str,
+            'unsupported file type' in error_str,
+
+            # Configuration errors
+            'missing environment variable' in error_str,
+            'invalid configuration' in error_str,
+
+            # Specific exception types
+            error_type in ['ValueError', 'TypeError', 'AttributeError'],
+
+            # Gemini-specific fatal errors
+            'api key disabled' in error_str,
+            'quota exceeded permanently' in error_str
+        ]
+
+        return any(fatal_conditions)
 
     async def _process_document_job(self, job: Job):
         """Process a full document through AI pipeline."""
@@ -292,23 +445,40 @@ class DocumentProcessingWorker:
                     "steps_completed": steps_completed,
                     "processing_results": results,
                     "worker_id": self.worker_id,
-                    "processed_at": datetime.utcnow().isoformat()
+                    "worker_hostname": self.worker_hostname,
+                    "worker_version": self.worker_version,
+                    "processed_at": datetime.utcnow().isoformat(),
+                    "processing_pipeline": {
+                        "ocr_confidence": ocr_result.confidence,
+                        "classification_confidence": classification_result.confidence,
+                        "entity_count": len(extraction_result.entities),
+                        "priority_score": priority_result.priority_score,
+                        "summary_length": len(summary_result.executive_summary)
+                    }
                 }
             )
 
             logger.info(f"✅ Document {document_id} processing completed successfully")
 
         except Exception as e:
-            # Update document as failed
+            # Update document as failed with detailed error info
             await self.doc_service.update_processing_results(
                 document_id=document_id,
                 status=DocumentStatus.FAILED,
-                error_message=str(e),
+                error_message=f"[{type(e).__name__}] {str(e)}",
                 metadata={
                     "steps_completed": steps_completed,
                     "partial_results": results,
                     "worker_id": self.worker_id,
-                    "failed_at": datetime.utcnow().isoformat()
+                    "worker_hostname": self.worker_hostname,
+                    "worker_version": self.worker_version,
+                    "failed_at": datetime.utcnow().isoformat(),
+                    "error_details": {
+                        "error_type": type(e).__name__,
+                        "error_message": str(e),
+                        "failed_step": steps_completed[-1] if steps_completed else "initialization",
+                        "is_fatal": self._is_fatal_error(e)
+                    }
                 }
             )
             raise
