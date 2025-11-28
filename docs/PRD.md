@@ -69,7 +69,7 @@ DataTrack is an AI-powered intelligent document processing system that automatic
 
 #### 3.2 Document Upload System
 - **Description**: Multi-channel document ingestion
-- **Channels**: 
+- **Channels**:
   - Drag-and-drop upload (priority)
   - Email connector (demo with mock data)
   - WhatsApp integration (API simulation)
@@ -91,7 +91,7 @@ DataTrack is an AI-powered intelligent document processing system that automatic
 
 #### 3.4 AI-Powered Classification
 - **Description**: Automatically categorize documents
-- **Categories**: 
+- **Categories**:
   1. Engineering (drawings, specifications)
   2. Maintenance (job cards, schedules)
   3. Safety (incident reports, bulletins)
@@ -253,7 +253,8 @@ DataTrack is an AI-powered intelligent document processing system that automatic
 
 ### 4.2 Tech Stack (Fixed)
 - **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS, Shadcn/UI
-- **Backend**: Node.js, Express.js, TypeScript
+- **Backend**: Python + FastAPI
+- **AI/ML Services**: Google Gemini 2.5 Flash, Google Cloud Vision OCR, google natural language api
 - **Database**: PostgreSQL via Supabase
 - **AI/ML**: Gemini 2.5 Flash, Google Cloud Vision OCR
 - **Vector DB**: Pinecone
@@ -284,24 +285,24 @@ CREATE TABLE documents (
   source_type VARCHAR(50), -- upload, email, whatsapp, sharepoint
   storage_path TEXT,
   hash_sha256 VARCHAR(64) UNIQUE,
-  
+
   -- Classification
   category VARCHAR(50),
   subcategory VARCHAR(100),
   classification_confidence DECIMAL(3,2),
-  
+
   -- Processing
   processing_status VARCHAR(20), -- pending, processing, completed, failed
   processed_at TIMESTAMP,
-  
+
   -- Priority
   priority_score INTEGER, -- 1-10
   urgency_level VARCHAR(20), -- low, medium, high, critical
-  
+
   -- Access control
   department VARCHAR(100),
   visibility VARCHAR(20), -- public, department, restricted
-  
+
   -- Audit
   created_at TIMESTAMP DEFAULT NOW(),
   created_by UUID REFERENCES users(id),
@@ -359,50 +360,25 @@ CREATE TABLE processing_metrics (
   created_at TIMESTAMP DEFAULT NOW()
 );
 ```
+4. 📡 API Endpoints Overview
 
-### 4.4 API Endpoints Structure
+Once running, the service provides these endpoints:
 
-```typescript
-// Authentication
-POST   /api/auth/login
-POST   /api/auth/register
-POST   /api/auth/logout
-GET    /api/auth/me
-
-// Documents
-POST   /api/documents/upload
-GET    /api/documents
-GET    /api/documents/:id
-PUT    /api/documents/:id
-DELETE /api/documents/:id
-GET    /api/documents/:id/download
-
-// Processing
-POST   /api/documents/:id/process
-GET    /api/documents/:id/status
-POST   /api/documents/batch-process
-
-// Search
-GET    /api/search?q=<query>&filters=<json>
-POST   /api/search/semantic
-
-// Dashboard
-GET    /api/dashboard/metrics
-GET    /api/dashboard/recent-documents
-GET    /api/dashboard/compliance-status
-
-// Notifications
-GET    /api/notifications
-PUT    /api/notifications/:id/read
-PUT    /api/notifications/mark-all-read
-
-// Analytics
-GET    /api/analytics/processing-stats
-GET    /api/analytics/department-breakdown
-GET    /api/analytics/compliance-score
-```
-
----
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Health check |
+| `/api/v1/process` | POST | Full document processing pipeline |
+| `/api/v1/ocr` | POST | OCR text extraction |
+| `/api/v1/classify` | POST | Document classification |
+| `/api/v1/extract` | POST | Entity extraction |
+| `/api/v1/priority` | POST | Priority scoring |
+| `/api/v1/summarize` | POST | Document summarization |
+| `/api/v1/embed` | POST | Generate embeddings |
+| `/api/v1/search` | POST | Semantic search |
+| `/api/v1/index` | POST | Index document to vector store |
+| `/api/v1/similar/{id}` | GET | Find similar documents |
+| `/api/v1/similarity` | POST | Compute text similarity |
+| `/metrics` | GET | Service metrics |
 
 ## 5. UI/UX Guidelines
 
@@ -624,9 +600,9 @@ colors: {
 
 ---
 
-**Document Version**: 1.0  
-**Last Updated**: [Current Date]  
-**Status**: Ready for Implementation  
+**Document Version**: 1.0
+**Last Updated**: [Current Date]
+**Status**: Ready for Implementation
 **Next Step**: Review PRD → Create Implementation Plan
 
 ---
