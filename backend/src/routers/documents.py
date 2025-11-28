@@ -23,6 +23,7 @@ from ..schemas.documents import (
     DocumentDownloadAPIResponse
 )
 from ..services.document_service import get_document_service, DocumentService
+from ..services.job_queue import get_job_queue_service, JobQueueService, JobType
 
 logger = logging.getLogger(__name__)
 
@@ -425,6 +426,9 @@ def get_settings_dep():
 def get_document_service_dep() -> DocumentService:
     return get_document_service()
 
+def get_job_queue_service_dep() -> JobQueueService:
+    return get_job_queue_service()
+
 
 # Helper function removed - using service layer create_test_user method instead
 
@@ -433,17 +437,23 @@ def get_document_service_dep() -> DocumentService:
 async def generate_presigned_upload_url(
     request: PresignedUploadRequest,
     user_id: str = Query(..., description="User ID for access control"),
-    settings=Depends(get_settings_dep)
+    settings=Depends(get_settings_dep),
+    doc_service: DocumentService = Depends(get_document_service_dep)
 ):
     """
     Generate presigned URL for direct browser-to-S3 upload.
-
-    Temporarily skip database operations to test S3 functionality.
+    Creates document record in database with PENDING status.
     """
     try:
-        # Generate unique document ID
-        from uuid import uuid4
-        document_id = str(uuid4())
+        # Create document record in database first
+        document_id = await doc_service.create_document(
+            filename=request.filename,
+            content_type=request.content_type,
+            file_size=request.file_size,
+            created_by=user_id,
+            category=request.category if request.category else None,
+            metadata=request.metadata
+        )
 
         # Generate S3 key
         file_extension = request.filename.split('.')[-1] if '.' in request.filename else 'bin'
@@ -472,7 +482,7 @@ async def generate_presigned_upload_url(
         return DocumentUploadResponse(
             success=True,
             data=response_data,
-            message="Presigned upload URL generated successfully (demo mode - no database)"
+            message="Presigned upload URL generated successfully"
         )
 
     except Exception as e:
@@ -533,40 +543,7 @@ async def proxy_upload_to_s3(
         raise HTTPException(status_code=500, detail=f"Proxy upload failed: {str(e)}")
 
 
-@router.post("/{document_id}/uploaded")
-async def document_uploaded_callback(
-    document_id: str,
-    request: DocumentUploadedRequest,
-    user_id: str = Query(..., description="User ID for access control")
-):
-    """
-    Temporary callback after successful file upload to S3.
-    Works without database operations for demo.
-    """
-    try:
-        logger.info(f"Demo: Document {document_id} uploaded successfully")
-        logger.info(f"Demo: S3 key: {request.s3_key}, Size: {request.file_size}")
-
-        # Simulate proper workflow: UPLOADED → PROCESSING
-        logger.info(f"Demo: Setting document {document_id} status to PROCESSING")
-
-        # Return success with processing status
-        return JSONResponse({
-            "success": True,
-            "document_id": document_id,
-            "status": "PROCESSING",
-            "message": "Upload confirmed, document processing started",
-            "processing_info": {
-                "started_at": datetime.utcnow().isoformat(),
-                "estimated_completion": (datetime.utcnow() + timedelta(minutes=2)).isoformat(),
-                "steps": ["OCR", "Classification", "Extraction", "Priority Analysis"],
-                "current_step": "OCR"
-            }
-        })
-
-    except Exception as e:
-        logger.error(f"Error in upload callback: {e}")
-        raise HTTPException(status_code=500, detail=f"Upload callback failed: {str(e)}")
+# Old demo endpoint removed - using database-enabled version below
 
 
 @router.get("/{document_id}")
@@ -703,9 +680,9 @@ async def get_document_download_url(
 async def document_uploaded_callback(
     document_id: str,
     request: DocumentUploadedRequest,
-    background_tasks: BackgroundTasks,
     user_id: str = Query(..., description="User ID for access control"),
-    doc_service: DocumentService = Depends(get_document_service_dep)
+    doc_service: DocumentService = Depends(get_document_service_dep),
+    job_queue: JobQueueService = Depends(get_job_queue_service_dep)
 ):
     """
     Callback after successful file upload to S3.
@@ -739,16 +716,30 @@ async def document_uploaded_callback(
         if not success:
             raise HTTPException(status_code=500, detail="Failed to update document status")
 
-        # Start processing in background
-        background_tasks.add_task(start_document_processing, document_id, doc_service)
+        # Update document status to PROCESSING and enqueue job
+        await doc_service.update_document_status(document_id, DocumentStatus.PROCESSING)
 
-        logger.info(f"Document {document_id} uploaded successfully, processing started")
+        # Enqueue processing job in Redis
+        job_id = await job_queue.enqueue_job(
+            document_id=document_id,
+            job_type=JobType.DOCUMENT_PROCESSING,
+            payload={
+                "s3_key": request.s3_key,
+                "file_size": request.file_size,
+                "user_id": user_id,
+                "steps": ["OCR", "Classification", "Extraction", "Priority", "Summary"]
+            },
+            priority=5  # Default priority
+        )
+
+        logger.info(f"Document {document_id} uploaded successfully, job {job_id} enqueued")
 
         return JSONResponse({
             "success": True,
             "document_id": document_id,
-            "status": DocumentStatus.UPLOADED.value,
-            "message": "Upload confirmed, processing started"
+            "job_id": job_id,
+            "status": DocumentStatus.PROCESSING.value,
+            "message": "Upload confirmed, processing job enqueued"
         })
 
     except HTTPException:
@@ -956,6 +947,25 @@ async def get_processing_stats(
 
     except Exception as e:
         logger.error(f"Error getting processing stats: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/queue/status")
+async def get_queue_status(
+    job_queue: JobQueueService = Depends(get_job_queue_service_dep)
+):
+    """Get Redis job queue status for debugging."""
+    try:
+        stats = await job_queue.get_queue_stats()
+
+        return JSONResponse({
+            "success": True,
+            "data": stats,
+            "message": "Queue status retrieved successfully"
+        })
+
+    except Exception as e:
+        logger.error(f"Error getting queue status: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
