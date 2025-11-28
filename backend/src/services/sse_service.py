@@ -123,13 +123,14 @@ async def create_sse_response(connection: SSEConnection) -> StreamingResponse:
         """Generate SSE events for this connection."""
         try:
             # Send initial connection event
-            yield format_sse_event({
+            event_data = format_sse_event({
                 "type": "connection_established",
                 "data": {
                     "connection_id": connection.connection_id,
                     "timestamp": datetime.utcnow().isoformat()
                 }
             })
+            yield event_data.encode('utf-8')
 
             # Keep connection alive with periodic pings
             ping_task = asyncio.create_task(send_ping_events(connection))
@@ -139,14 +140,16 @@ async def create_sse_response(connection: SSEConnection) -> StreamingResponse:
                     # Wait for events with timeout for ping
                     try:
                         event = await asyncio.wait_for(connection.queue.get(), timeout=30.0)
-                        yield format_sse_event(event)
+                        event_data = format_sse_event(event)
+                        yield event_data.encode('utf-8')
                         connection.last_ping = datetime.utcnow()
                     except asyncio.TimeoutError:
                         # Send ping to keep connection alive
-                        yield format_sse_event({
+                        ping_data = format_sse_event({
                             "type": "ping",
                             "data": {"timestamp": datetime.utcnow().isoformat()}
                         })
+                        yield ping_data.encode('utf-8')
 
             except asyncio.CancelledError:
                 logger.info(f"SSE connection {connection.connection_id} cancelled")

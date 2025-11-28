@@ -60,6 +60,23 @@ export class SSEClient {
   connect(): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
+        // Prevent multiple concurrent connections
+        if (this.eventSource && this.eventSource.readyState === EventSource.OPEN) {
+          console.log('🔗 SSE already connected');
+          resolve();
+          return;
+        }
+
+        if (this.eventSource && this.eventSource.readyState === EventSource.CONNECTING) {
+          console.log('🔄 SSE connection already in progress');
+          resolve();
+          return;
+        }
+
+        // Close any existing connection first
+        if (this.eventSource) {
+          this.eventSource.close();
+        }
         // Build URL with query parameters
         const url = new URL(this.options.url);
         if (this.options.clientId) {
@@ -73,8 +90,15 @@ export class SSEClient {
         // Connection opened
         this.eventSource.onopen = (event) => {
           console.log('✅ SSE connection established');
+          console.log('📊 EventSource readyState:', this.eventSource?.readyState);
           this.isConnected = true;
           this.reconnectAttempts = 0;
+
+          // Also call connection established handler as fallback
+          this.handlers.onConnectionEstablished?.({
+            connection_id: 'direct-onopen',
+            timestamp: new Date().toISOString()
+          });
 
           if (this.options.showToasts && this.reconnectAttempts > 0) {
             toast.success('Real-time connection restored');
@@ -90,10 +114,23 @@ export class SSEClient {
 
         // Handle errors
         this.eventSource.onerror = (event) => {
-          console.error('❌ SSE connection error:', event);
+          console.error('❌ SSE connection error:', {
+            readyState: this.eventSource?.readyState,
+            url: this.options.url,
+            clientId: this.options.clientId,
+            event
+          });
           this.isConnected = false;
 
-          this.handlers.onError?.(new Error('SSE connection error'));
+          // More detailed error based on ready state
+          let errorMessage = 'SSE connection error';
+          if (this.eventSource?.readyState === EventSource.CONNECTING) {
+            errorMessage = 'SSE connection failed to establish - check backend server';
+          } else if (this.eventSource?.readyState === EventSource.CLOSED) {
+            errorMessage = 'SSE connection was closed by server';
+          }
+
+          this.handlers.onError?.(new Error(errorMessage));
 
           if (this.options.autoReconnect) {
             this.scheduleReconnect();
@@ -189,10 +226,21 @@ export class SSEClient {
 
     // Notification event
     this.eventSource.addEventListener('notification', (event) => {
-      const data = JSON.parse(event.data);
-      console.log('🔔 Notification:', data);
+      console.log('🔔 Raw notification event received:', event);
+      console.log('🔔 Event data:', event.data);
+      console.log('🔔 Event type:', event.type);
+      console.log('🔔 Event lastEventId:', event.lastEventId);
 
-      this.handlers.onNotification?.(data);
+      const data = JSON.parse(event.data);
+      console.log('🔔 Parsed notification:', data);
+
+      if (this.handlers.onNotification) {
+        console.log('🔔 Calling notification handler...');
+        this.handlers.onNotification(data);
+        console.log('🔔 Notification handler called successfully');
+      } else {
+        console.warn('⚠️ No notification handler set!');
+      }
 
       if (this.options.showToasts) {
         const toastFn = data.type === 'error' ? toast.error :
@@ -236,10 +284,16 @@ export class SSEClient {
   }
 
   private scheduleReconnect(): void {
-    if (this.reconnectAttempts >= (this.options.maxReconnectAttempts || 5)) {
+    // Don't reconnect if already connected or attempting to connect
+    if (this.isConnected || this.reconnectTimeoutId) {
+      console.log('🔗 Skipping reconnect - already connected or reconnecting');
+      return;
+    }
+
+    if (this.reconnectAttempts >= (this.options.maxReconnectAttempts || 3)) {
       console.error('❌ Max reconnection attempts reached');
 
-      if (this.options.showToasts && this.reconnectAttempts === (this.options.maxReconnectAttempts || 5)) {
+      if (this.options.showToasts && this.reconnectAttempts === (this.options.maxReconnectAttempts || 3)) {
         toast.error('Real-time connection failed', {
           description: 'Please refresh the page to restore connection'
         });
@@ -294,25 +348,24 @@ let globalSSEClient: SSEClient | null = null;
  */
 export function initializeSSE(options: Partial<SSEConnectionOptions> = {}): SSEClient {
   const defaultOptions: SSEConnectionOptions = {
-    url: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/realtime/updates`,
+    url: options.url || `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/realtime/updates`,
     autoReconnect: true,
-    reconnectDelay: 10000, // 10 second delay
+    reconnectDelay: 8000, // 8 second delay to prevent rapid reconnections
     maxReconnectAttempts: 2, // Only 2 attempts
     showToasts: false, // Disable toasts to reduce noise
-    clientId: `user-${Math.random().toString(36).substring(2, 15)}`
+    clientId: options.clientId || `user-${Math.random().toString(36).substring(2, 15)}`
   };
 
   const finalOptions = { ...defaultOptions, ...options };
 
-  // Only disconnect if we're creating a new connection with different options
-  if (globalSSEClient && (globalSSEClient as any).options?.clientId !== finalOptions.clientId) {
-    globalSSEClient.disconnect();
-    globalSSEClient = null;
+  // Use singleton pattern - only create one client per session
+  if (globalSSEClient) {
+    console.log('♻️ Reusing existing SSE client');
+    return globalSSEClient;
   }
 
-  if (!globalSSEClient) {
-    globalSSEClient = new SSEClient(finalOptions);
-  }
+  console.log('🆕 Creating new SSE client with ID:', finalOptions.clientId);
+  globalSSEClient = new SSEClient(finalOptions);
 
   return globalSSEClient;
 }

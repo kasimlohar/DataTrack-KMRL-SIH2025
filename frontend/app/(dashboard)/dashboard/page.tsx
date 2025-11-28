@@ -1,24 +1,25 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { TestToast } from "@/components/test-toast";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { 
-  FileText, 
-  Upload, 
-  Search, 
-  Shield, 
-  AlertTriangle, 
-  CheckCircle, 
+import {
+  AlertTriangle,
+  CheckCircle,
   Clock,
+  FileText,
+  FolderOpen,
+  Search,
+  Shield,
   TrendingUp,
-  Users,
-  FolderOpen
+  Upload,
+  Users
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
 const DashboardPage = () => {
   const router = useRouter();
@@ -201,10 +202,9 @@ const DashboardPage = () => {
                   { icon: Clock, message: "Scheduled maintenance in 2 hours", type: "info" },
                 ].map((alert, index) => (
                   <div key={index} className="flex items-center gap-3 p-3 rounded-lg border">
-                    <alert.icon className={`h-4 w-4 ${
-                      alert.type === "warning" ? "text-warning" :
-                      alert.type === "success" ? "text-success" : "text-info"
-                    }`} />
+                    <alert.icon className={`h-4 w-4 ${alert.type === "warning" ? "text-warning" :
+                        alert.type === "success" ? "text-success" : "text-info"
+                      }`} />
                     <span className="text-sm">{alert.message}</span>
                   </div>
                 ))}
@@ -245,6 +245,17 @@ const DashboardPage = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Temporary test component for notifications */}
+      <Card className="mt-4">
+        <CardHeader>
+          <CardTitle>Test Notifications</CardTitle>
+          <CardDescription>Click the buttons below to test the notification system</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TestToast />
+        </CardContent>
+      </Card>
     </div>
   );
 };

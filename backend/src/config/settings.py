@@ -113,6 +113,21 @@ class Settings(BaseSettings):
     SUPABASE_URL: Optional[str] = None
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
 
+    # Email Notifications (Resend)
+    RESEND_API_KEY: Optional[str] = Field(default=None, env="RESEND_API_KEY")
+    FROM_EMAIL: str = Field(default="noreply@datatrack.onrender.com", env="FROM_EMAIL")  # Use verified domain
+    ADMIN_EMAIL: str = Field(default="admin@kmrl.gov.in", env="ADMIN_EMAIL")
+
+    # Email Rate Limiting
+    EMAIL_RATE_LIMIT: int = Field(default=1, env="EMAIL_RATE_LIMIT")  # 1 email per second
+    EMAIL_BATCH_DELAY: float = Field(default=1.5, env="EMAIL_BATCH_DELAY")  # 1.5 second delay between batches
+
+    # Notification Settings
+    ENABLE_EMAIL_NOTIFICATIONS: bool = Field(default=True, env="ENABLE_EMAIL_NOTIFICATIONS")
+    CRITICAL_PRIORITY_THRESHOLD: int = 8
+    HIGH_PRIORITY_THRESHOLD: int = 6
+    FRONTEND_URL: Optional[str] = Field(default="http://localhost:8080", env="FRONTEND_URL")
+
     # S3 Storage
     S3_BUCKET: str = Field(default="datatrack-dev", env="S3_BUCKET")
     S3_REGION: str = Field(default="us-east-1", env="S3_REGION")

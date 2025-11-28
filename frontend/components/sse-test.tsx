@@ -40,7 +40,7 @@ export function SSETestComponent({ isConnected }: SSETestProps) {
     setTesting(true);
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/realtime/test/document-processed?user_id=${testUserId}`,
+        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/realtime/test/document-processed?user_id=${testUserId}`,
         { method: 'POST' }
       );
 
@@ -85,7 +85,7 @@ export function SSETestComponent({ isConnected }: SSETestProps) {
         const { progress, stage } = stages[i];
 
         await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/realtime/test/job-progress?user_id=${testUserId}&progress=${progress}&stage=${stage}`,
+          `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/realtime/test/job-progress?user_id=${testUserId}&progress=${progress}&stage=${stage}`,
           { method: 'POST' }
         );
 
@@ -119,7 +119,7 @@ export function SSETestComponent({ isConnected }: SSETestProps) {
     setTesting(true);
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/realtime/test/notification?user_id=${testUserId}&title=Test%20Notification&message=This%20is%20a%20test%20notification%20from%20SSE&type=success`,
+        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/realtime/test/notification?user_id=${testUserId}&title=Test%20Notification&message=This%20is%20a%20test%20notification%20from%20SSE&type=success`,
         { method: 'POST' }
       );
 

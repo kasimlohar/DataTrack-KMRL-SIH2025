@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from typing import Optional
 
-from ..utils.auth import optional_auth
+from ..utils.auth import optional_auth, AuthUser
 from ..services.sse_service import sse_manager, create_sse_response
 
 logger = logging.getLogger(__name__)
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/realtime", tags=["realtime"])
 
 @router.get("/updates")
 async def realtime_updates(
-    user: Optional[str] = Depends(optional_auth),
+    user: Optional[AuthUser] = Depends(optional_auth),
     client_id: Optional[str] = Query(None, description="Optional client identifier")
 ) -> StreamingResponse:
     """
@@ -28,8 +28,9 @@ async def realtime_updates(
     - notification: System notifications for the user
     """
 
-    # For demo/testing, allow anonymous connections
-    effective_user_id = user.id if user else "anonymous"
+    # For demo/testing, use client_id as user identifier if no auth
+    # In production, you'd validate the client_id against the authenticated user
+    effective_user_id = user.id if user else (client_id or "anonymous")
 
     try:
         # Create new SSE connection
@@ -52,7 +53,7 @@ async def realtime_updates(
 
 @router.get("/status")
 async def realtime_status(
-    user: Optional[str] = Depends(optional_auth)
+    user: Optional[AuthUser] = Depends(optional_auth)
 ):
     """Get status of real-time connections."""
 
@@ -71,7 +72,7 @@ async def realtime_status(
 @router.post("/test/document-processed")
 async def test_document_processed(
     user_id: str = Query(..., description="User ID to send test event to"),
-    current_user: Optional[str] = Depends(optional_auth)
+    current_user: Optional[AuthUser] = Depends(optional_auth)
 ):
     """
     Test endpoint to emit a sample document_processed event.
@@ -104,7 +105,7 @@ async def test_job_progress(
     user_id: str = Query(..., description="User ID to send test event to"),
     progress: int = Query(50, description="Progress percentage (0-100)"),
     stage: str = Query("processing", description="Current processing stage"),
-    current_user: Optional[str] = Depends(optional_auth)
+    current_user: Optional[AuthUser] = Depends(optional_auth)
 ):
     """
     Test endpoint to emit a sample job_progress event.
@@ -137,7 +138,7 @@ async def test_notification(
     title: str = Query("Test Notification", description="Notification title"),
     message: str = Query("This is a test notification", description="Notification message"),
     type: str = Query("info", description="Notification type: info, success, warning, error"),
-    current_user: Optional[str] = Depends(optional_auth)
+    current_user: Optional[AuthUser] = Depends(optional_auth)
 ):
     """
     Test endpoint to emit a sample notification event.

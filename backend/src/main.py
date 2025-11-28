@@ -140,8 +140,10 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 # Include routers
 from .routers import documents_router
 from .routers.realtime import router as realtime_router
+from .routers.notifications import router as notifications_router
 app.include_router(documents_router)
 app.include_router(realtime_router)
+app.include_router(notifications_router)
 
 
 # Dependency injection

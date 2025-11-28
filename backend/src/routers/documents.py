@@ -1147,7 +1147,21 @@ async def start_document_processing(
             "confidence": 0.95
         })
 
-        logger.info(f"✅ Completed processing for document {document_id} - emitted SSE events")
+        # Send notifications (email + in-app) based on priority and routing rules
+        from ..services.notification_service import get_notification_service
+        notification_service = get_notification_service()
+
+        await notification_service.notify_document_processed(
+            document_id=document_id,
+            document_title=document.filename,
+            category=category,
+            priority=priority,
+            summary=f"This {category.lower()} document has been successfully processed with {priority}/10 priority.",
+            user_id=user_id,
+            confidence=0.95
+        )
+
+        logger.info(f"✅ Completed processing for document {document_id} - emitted SSE events and sent notifications")
 
     except Exception as e:
         logger.error(f"❌ Error processing document {document_id}: {e}")

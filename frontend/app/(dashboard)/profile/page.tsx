@@ -1,30 +1,30 @@
 "use client";
 
-import { useState } from "react";
-import { Camera, User, Shield, Bell, Clock, Edit2, Upload, Download, Trash2, Eye, EyeOff, Key, Smartphone, Globe, Save, X, Check } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Slider } from "@/components/ui/slider";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
-import { toast } from "@/hooks/use-toast";
+import { Separator } from "@/components/ui/separator";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { Bell, Camera, Clock, Download, Edit2, Eye, EyeOff, Globe, Key, Save, Shield, Smartphone, Trash2, User, X } from "lucide-react";
+import { useState } from "react";
 
 export default function UserProfilePage() {
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("personal");
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState(0);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-  
+
   // Mock user data
   const [userData, setUserData] = useState({
     name: "Dr. Sarah Johnson",
@@ -69,7 +69,7 @@ export default function UserProfilePage() {
   const getRoleBadgeColor = (role: string) => {
     const colors = {
       Admin: "bg-destructive text-destructive-foreground",
-      Manager: "bg-primary text-primary-foreground", 
+      Manager: "bg-primary text-primary-foreground",
       Engineer: "bg-warning text-warning-foreground",
       Officer: "bg-info text-info-foreground",
       Clerk: "bg-secondary text-secondary-foreground"
@@ -197,7 +197,7 @@ export default function UserProfilePage() {
                         id="name"
                         value={userData.name}
                         disabled={!isEditingProfile}
-                        onChange={(e) => setUserData({...userData, name: e.target.value})}
+                        onChange={(e) => setUserData({ ...userData, name: e.target.value })}
                       />
                     </div>
                     <div>
@@ -219,7 +219,7 @@ export default function UserProfilePage() {
                         type="email"
                         value={userData.email}
                         disabled={!isEditingProfile}
-                        onChange={(e) => setUserData({...userData, email: e.target.value})}
+                        onChange={(e) => setUserData({ ...userData, email: e.target.value })}
                       />
                     </div>
                     <div>
@@ -228,7 +228,7 @@ export default function UserProfilePage() {
                         id="phone"
                         value={userData.phone}
                         disabled={!isEditingProfile}
-                        onChange={(e) => setUserData({...userData, phone: e.target.value})}
+                        onChange={(e) => setUserData({ ...userData, phone: e.target.value })}
                       />
                     </div>
                   </div>
@@ -260,7 +260,7 @@ export default function UserProfilePage() {
                       id="bio"
                       value={userData.bio}
                       disabled={!isEditingProfile}
-                      onChange={(e) => setUserData({...userData, bio: e.target.value})}
+                      onChange={(e) => setUserData({ ...userData, bio: e.target.value })}
                       rows={3}
                     />
                   </div>

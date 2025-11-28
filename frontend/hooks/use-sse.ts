@@ -51,21 +51,38 @@ export function useSSE(options: UseSSEOptions = {}): UseSSEReturn {
   } = options;
 
   const connect = useCallback(async () => {
+    // Prevent multiple simultaneous connections
+    if (sseClientRef.current && sseClientRef.current.getConnectionStatus()) {
+      console.log('🔗 SSE already connected, skipping connection attempt');
+      return;
+    }
+
     try {
       setError(null);
 
-      // Initialize SSE client if not exists
-      if (!sseClientRef.current) {
-        sseClientRef.current = initializeSSE({
-          showToasts,
-          clientId: user?.id ? `user-${user.id}` : `anon-${Date.now()}`
-        });
+      // Only disconnect if we're creating a new connection with different user
+      const newClientId = user?.id ? user.id : `anon-${Date.now()}`;
+      if (sseClientRef.current && (sseClientRef.current as any).clientId !== newClientId) {
+        console.log('🔌 Disconnecting existing SSE connection for different user');
+        sseClientRef.current.disconnect();
+        sseClientRef.current = null;
       }
+
+      // Initialize SSE client if not exists
+      const clientId = user?.id ? user.id : `anon-${Date.now()}`;
+      console.log('🔗 Initializing SSE for user:', user?.email, 'with ID:', clientId);
+
+      sseClientRef.current = initializeSSE({
+        showToasts,
+        clientId: clientId
+      });      // Store client ID for comparison
+      (sseClientRef.current as any).clientId = newClientId;
 
       // Set up event handlers
       sseClientRef.current.setHandlers({
         onConnectionEstablished: (data) => {
-          console.log('🔗 SSE connected:', data);
+          console.log('🔗 SSE connected via connection_established event:', data);
+          console.log('📡 Setting isConnected to true');
           setIsConnected(true);
           setReconnectAttempts(0);
           handlers.onConnectionEstablished?.(data);
@@ -135,7 +152,7 @@ export function useSSE(options: UseSSEOptions = {}): UseSSEReturn {
 
   // Auto-connect on mount if enabled
   useEffect(() => {
-    if (autoConnect) {
+    if (autoConnect && user) {
       connect();
     }
 
@@ -143,14 +160,9 @@ export function useSSE(options: UseSSEOptions = {}): UseSSEReturn {
     return () => {
       disconnect();
     };
-  }, [autoConnect, connect, disconnect]);
+  }, [autoConnect, user?.id]); // Only depend on user ID change
 
-  // Reconnect when auth state changes
-  useEffect(() => {
-    if (isAuthenticated && sseClientRef.current && !isConnected) {
-      connect();
-    }
-  }, [isAuthenticated, isConnected, connect]);
+  // Don't add separate auth effect - it causes double connections
 
   return {
     isConnected,
@@ -224,6 +236,8 @@ export function useNotifications() {
     showToasts: false, // Handle toasts manually
     handlers: {
       onNotification: (data) => {
+        console.log('🔔 useNotifications received notification:', data);
+
         // Add to notifications list
         const notification = {
           ...data,
@@ -232,6 +246,7 @@ export function useNotifications() {
           timestamp: Date.now()
         };
 
+        console.log('📝 Adding notification to state:', notification);
         setNotifications(prev => [notification, ...prev.slice(0, 49)]); // Keep last 50
         setUnreadCount(prev => prev + 1);
 
