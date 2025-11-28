@@ -15,8 +15,9 @@ from ..config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-# Global admin client instance (singleton)
+# Global client instances (singletons)
 _supabase_admin: Optional[Client] = None
+_supabase_anon: Optional[Client] = None
 
 
 def get_supabase_admin() -> Client:
@@ -60,6 +61,38 @@ def get_supabase_admin() -> Client:
             raise Exception(f"Supabase initialization failed: {e}")
 
     return _supabase_admin
+
+
+def get_supabase_anon() -> Client:
+    """
+    Get Supabase anonymous client using public anon key.
+
+    This client respects Row Level Security (RLS) policies.
+    Use for operations that should be limited by RLS.
+
+    Returns:
+        Client: Supabase client with anonymous privileges
+    """
+    global _supabase_anon
+
+    if _supabase_anon is None:
+        settings = get_settings()
+
+        # For this demo, we'll create the anon client with a dummy anon key
+        # In production, you'd have the actual anon key in settings
+        anon_key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNoeXNyYWJ1YmFocnJvc3pucXJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg0ODE5NzEsImV4cCI6MjA3NDA1Nzk3MX0.TMri2aOLvIG5FqBWttgCxggx6gYxaJFcH3zyfxgKev8"
+
+        try:
+            _supabase_anon = create_client(
+                settings.SUPABASE_URL,
+                anon_key
+            )
+            logger.info("✅ Supabase anonymous client initialized successfully")
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize Supabase anonymous client: {e}")
+            raise Exception(f"Supabase anonymous client initialization failed: {e}")
+
+    return _supabase_anon
 
 
 def _test_connection(client: Client) -> bool:

@@ -1,21 +1,34 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuSeparator, 
-  DropdownMenuTrigger 
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/ui/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuth } from "@/contexts/auth-context";
 import { Bell, LogOut, Settings, User } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export const Navbar = () => {
   const router = useRouter();
+  const { user, signOut } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      toast.success('Signed out successfully');
+      router.push('/login');
+    } catch (error) {
+      toast.error('Failed to sign out');
+    }
+  };
 
   return (
     <header className="h-20 border-b bg-card px-6 flex items-center justify-between">
@@ -33,14 +46,14 @@ export const Navbar = () => {
       <div className="flex items-center gap-4">
         {/* Theme Toggle */}
         <ThemeToggle />
-        
+
         {/* Notifications */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="relative">
               <Bell className="h-4 w-4" />
-              <Badge 
-                variant="destructive" 
+              <Badge
+                variant="destructive"
                 className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 text-xs flex items-center justify-center"
               >
                 3
@@ -74,9 +87,9 @@ export const Navbar = () => {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm">
-                AD
+                {user?.name?.substring(0, 2).toUpperCase() || 'U'}
               </div>
-              <span className="hidden md:inline">Admin User</span>
+              <span className="hidden md:inline">{user?.name || user?.email}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
@@ -89,7 +102,7 @@ export const Navbar = () => {
               Settings
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push("/login")}>
+            <DropdownMenuItem onClick={handleLogout}>
               <LogOut className="h-4 w-4 mr-2" />
               Logout
             </DropdownMenuItem>

@@ -7,8 +7,13 @@
 // API base URL - should be environment variable
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
 
-// User ID - in real app, get from auth context
-const USER_ID = 'demo-user-123'; // TODO: Replace with real user authentication
+import { AuthService } from './auth';
+
+// Get user ID dynamically from auth service
+const getUserId = async (): Promise<string> => {
+  const user = await AuthService.getCurrentUser();
+  return user?.id || 'anonymous';
+};
 
 // Disable mock fallback - force real S3 upload functionality
 const ENABLE_MOCK_FALLBACK = false;
@@ -169,13 +174,20 @@ export class DocumentUploadService {
     file: File,
     onProgress: (progress: number) => void
   ): Promise<any> {
+    const userId = await getUserId();
+    const token = await AuthService.getToken();
 
     return new Promise((resolve, reject) => {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('user_id', USER_ID);
+      formData.append('user_id', userId);
 
       const xhr = new XMLHttpRequest();
+
+      // Set auth header if token exists
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
 
       // Track upload progress
       xhr.upload.addEventListener('progress', (e) => {
@@ -220,11 +232,20 @@ export class DocumentUploadService {
    * Get presigned upload URL from backend.
    */
   private async getPresignedUrl(file: File) {
-    const response = await fetch(`${API_BASE_URL}/api/documents/presign?user_id=${USER_ID}`, {
+    const userId = await getUserId();
+    const token = await AuthService.getToken();
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/presign?user_id=${userId}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         filename: file.name,
         content_type: file.type,
@@ -295,12 +316,20 @@ export class DocumentUploadService {
     s3Key: string,
     fileSize: number
   ): Promise<void> {
+    const userId = await getUserId();
+    const token = await AuthService.getToken();
 
-    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/uploaded?user_id=${USER_ID}`, {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/uploaded?user_id=${userId}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({
         s3_key: s3Key,
         file_size: fileSize,
@@ -363,11 +392,20 @@ export class DocumentUploadService {
    * Get document metadata and processing status.
    */
   async getDocumentMetadata(documentId: string): Promise<DocumentMetadata> {
-    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}?user_id=${USER_ID}`, {
+    const userId = await getUserId();
+    const token = await AuthService.getToken();
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}?user_id=${userId}`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers
     });
 
     if (!response.ok) {
@@ -391,8 +429,11 @@ export class DocumentUploadService {
       pageSize?: number;
     } = {}
   ) {
+    const userId = await getUserId();
+    const token = await AuthService.getToken();
+
     const params = new URLSearchParams({
-      user_id: USER_ID,
+      user_id: userId,
       page: (filters.page || 1).toString(),
       page_size: (filters.pageSize || 20).toString()
     });
@@ -401,11 +442,17 @@ export class DocumentUploadService {
     if (filters.status) params.append('status', filters.status);
     if (filters.query) params.append('query', filters.query);
 
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await fetch(`${API_BASE_URL}/api/documents?${params}`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers
     });
 
     if (!response.ok) {
@@ -420,11 +467,20 @@ export class DocumentUploadService {
    * Get download URL for a document.
    */
   async getDownloadUrl(documentId: string) {
-    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/download?user_id=${USER_ID}`, {
+    const userId = await getUserId();
+    const token = await AuthService.getToken();
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/download?user_id=${userId}`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      headers
     });
 
     if (!response.ok) {
@@ -609,7 +665,7 @@ export class DocumentUploadService {
       file_size: Math.floor(Math.random() * 5000000) + 100000, // 100KB to 5MB
       status: 'PROCESSED',
       category,
-      created_by: USER_ID,
+      created_by: 'demo-user', // Mock value for demo
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       extracted_text: `Mock extracted text from ${filename}. This would contain the actual document content extracted via OCR and AI processing.`,

@@ -1,28 +1,49 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
+import { useAuth } from "@/contexts/auth-context";
 import { Eye, EyeOff, Shield } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [credentials, setCredentials] = useState({ username: "", password: "" });
+  const [loading, setLoading] = useState(false);
+  const { signIn } = useAuth();
   const router = useRouter();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Demo login - in real app, validate against backend
-    router.push("/dashboard");
+    setLoading(true);
+
+    try {
+      await signIn(credentials.username, credentials.password);
+      toast.success('Signed in successfully!');
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || 'Sign in failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const quickLogin = (email: string) => {
-    setCredentials({ username: email, password: "demo123" });
-    router.push("/dashboard");
+  const quickLogin = async (email: string, password: string) => {
+    setLoading(true);
+    try {
+      await signIn(email, password);
+      toast.success('Signed in successfully!');
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || 'Sign in failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -30,9 +51,9 @@ const LoginPage = () => {
       <Card className="w-full max-w-md shadow-elevated">
         <CardHeader className="text-center space-y-4">
           <div className="flex flex-col items-center justify-center gap-2">
-            <Logo 
-              variant="icon" 
-              size="proportional" 
+            <Logo
+              variant="icon"
+              size="proportional"
               clickable={false}
               showText={true}
               textLayout="vertical"
@@ -75,38 +96,41 @@ const LoginPage = () => {
                 </Button>
               </div>
             </div>
-            <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90">
+            <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90" disabled={loading}>
               <Shield className="h-4 w-4 mr-2" />
-              Sign In
+              {loading ? 'Signing In...' : 'Sign In'}
             </Button>
           </form>
-          
+
           <div className="mt-6">
             <div className="text-center text-sm font-medium text-muted-foreground mb-3">
               Quick Login
             </div>
             <div className="space-y-2">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="w-full text-xs" 
-                onClick={() => quickLogin("admin@kmrl.gov.in")}
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => quickLogin("admin@kmrl.gov.in", "admin123")}
+                disabled={loading}
               >
                 admin@kmrl.gov.in
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="w-full text-xs" 
-                onClick={() => quickLogin("engineer@kmrl.gov.in")}
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => quickLogin("test@kmrl.co.in", "password123")}
+                disabled={loading}
               >
-                engineer@kmrl.gov.in
+                test@kmrl.co.in
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="w-full text-xs" 
-                onClick={() => quickLogin("safety@kmrl.gov.in")}
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => quickLogin("safety@kmrl.gov.in", "safety123")}
+                disabled={loading}
               >
                 safety@kmrl.gov.in
               </Button>

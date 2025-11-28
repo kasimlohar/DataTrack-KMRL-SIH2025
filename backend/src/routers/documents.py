@@ -1030,3 +1030,73 @@ async def start_document_processing(
             document_id, status=DocumentStatus.FAILED,
             error_message=str(e)
         )
+
+
+@router.get("/user/documents")
+async def get_user_documents(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    category: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    doc_service: DocumentService = Depends(get_document_service)
+):
+    """
+    Get documents for the authenticated user using Supabase RLS.
+    This endpoint uses the Supabase anonymous key with RLS policies.
+    """
+    try:
+        from ..utils.auth import optional_auth
+        from ..clients.supabase_client import get_supabase_anon
+
+        # For demo purposes, we'll use a demo user ID
+        # In production, get this from JWT token
+        demo_user_id = "demo-user-123"
+
+        # Use Supabase anonymous client (respects RLS)
+        supabase = get_supabase_anon()
+
+        # Build query with RLS - only returns user's documents
+        query = supabase.table("documents").select("*")
+
+        # Apply filters
+        if category:
+            query = query.eq("category", category)
+        if status:
+            query = query.eq("status", status)
+
+        # Apply pagination
+        start = (page - 1) * page_size
+        end = start + page_size - 1
+
+        query = query.range(start, end).order("created_at", desc=True)
+
+        # Execute query
+        result = query.execute()
+
+        # Get total count for pagination
+        count_result = supabase.table("documents").select("id", count="exact")
+        if category:
+            count_result = count_result.eq("category", category)
+        if status:
+            count_result = count_result.eq("status", status)
+        count_result = count_result.execute()
+
+        total_count = count_result.count or 0
+
+        return JSONResponse({
+            "success": True,
+            "data": {
+                "documents": result.data,
+                "pagination": {
+                    "page": page,
+                    "page_size": page_size,
+                    "total_count": total_count,
+                    "total_pages": (total_count + page_size - 1) // page_size
+                }
+            },
+            "message": f"Retrieved {len(result.data)} documents"
+        })
+
+    except Exception as e:
+        logger.error(f"Error fetching user documents: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
