@@ -1,6 +1,6 @@
 "use client";
 
-import { SSETestComponent } from "@/components/sse-test";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,8 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { UploadDebugger } from "@/components/upload-debugger";
-import { useSSE } from "@/hooks/use-sse";
+
+
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertCircle,
@@ -32,8 +32,7 @@ import {
   Shield,
   Upload,
   Users,
-  Wifi,
-  WifiOff,
+
   X
 } from "lucide-react";
 import React, { useCallback, useState } from "react";
@@ -249,7 +248,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         <div className="space-y-2">
                           <Label className="text-xs font-medium text-muted-foreground">DEPARTMENT</Label>
                           <div className="flex items-center gap-2">
-                            <Building2 className="h-4 w-4 text-success" />
+                            <Building2 className="h-4 w-4 text-green-500" />
                             <span className="font-medium">{file.ocrResults.department}</span>
                           </div>
                         </div>
@@ -341,7 +340,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         </div>
                         <div className="p-3 bg-card rounded border">
                           <div className="flex items-center gap-2 mb-2">
-                            <Building2 className="h-4 w-4 text-success" />
+                            <Building2 className="h-4 w-4 text-green-500" />
                             <span className="font-medium">Target Department</span>
                           </div>
                           <p className="text-sm text-muted-foreground">{file.ocrResults.department}</p>
@@ -425,95 +424,6 @@ const DocumentUploadPage = () => {
   const [dragActive, setDragActive] = useState(false);
   const { toast } = useToast();
 
-  // SSE integration for real-time updates (temporarily disabled)
-  const { isConnected, error: sseError, lastEvent } = useSSE({
-    autoConnect: false, // Disable SSE to prevent server crashes
-    handlers: {
-      onDocumentProcessed: (data) => {
-        console.log('📄 Document processed via SSE:', data);
-
-        // Update the file in our local state
-        setFiles(prev => prev.map(file => {
-          // Match by document ID or filename
-          if (file.documentId === data.document_id || file.name.includes(data.title)) {
-            return {
-              ...file,
-              status: "completed",
-              progress: 100,
-              currentStep: 4,
-              ocrResults: {
-                confidence: Math.round((data.confidence || 0.95) * 100),
-                language: "English",
-                department: data.category?.charAt(0) + data.category?.slice(1).toLowerCase() || "General",
-                priority: data.priority >= 8 ? "High" : data.priority >= 5 ? "Medium" : "Low",
-                classification: `${data.category} Document`,
-                extractedText: data.summary || "Document processed successfully via real-time updates",
-                keyInfo: {
-                  "Document ID": data.document_id || data.id,
-                  "Category": data.category,
-                  "Priority": `${data.priority}/10`,
-                  "Status": data.status,
-                  "Processed": new Date().toLocaleTimeString()
-                },
-                entities: [data.title, data.category, `Priority ${data.priority}`],
-                qualityIssues: []
-              }
-            };
-          }
-          return file;
-        }));
-
-        // Show success toast
-        toast({
-          title: "Document processed",
-          description: `${data.title} - Priority: ${data.priority}/10`,
-        });
-      },
-
-      onJobProgress: (data) => {
-        console.log('⚡ Job progress via SSE:', data);
-
-        // Update progress for matching file
-        setFiles(prev => prev.map(file => {
-          if (file.documentId === data.document_id) {
-            const progressMap: { [key: string]: number } = {
-              "queued": 10,
-              "ocr": 20,
-              "classification": 40,
-              "extraction": 60,
-              "priority_scoring": 80,
-              "finalizing": 95,
-              "completed": 100
-            };
-
-            const stepMap: { [key: string]: number } = {
-              "queued": 0,
-              "ocr": 1,
-              "classification": 1,
-              "extraction": 2,
-              "priority_scoring": 3,
-              "finalizing": 3,
-              "completed": 4
-            };
-
-            return {
-              ...file,
-              status: data.status === "SUCCESS" ? "completed" : "processing",
-              progress: data.progress || progressMap[data.stage] || file.progress,
-              currentStep: stepMap[data.stage] || file.currentStep
-            };
-          }
-          return file;
-        }));
-      },
-
-      onNotification: (data) => {
-        console.log('🔔 Notification via SSE:', data);
-        // Additional notifications will be handled by toast in SSE hook
-      }
-    }
-  });
-
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -592,13 +502,10 @@ const DocumentUploadPage = () => {
               } : file
             ));
 
-            // Note: If SSE is connected, the document_processed event will also update the file
-            if (!isConnected) {
-              toast({
-                title: "Document processed",
-                description: `${actualFile.name} has been processed successfully.`,
-              });
-            }
+            toast({
+              title: "Document processed",
+              description: `${actualFile.name} has been processed successfully.`,
+            });
           },
 
           // Error callback
@@ -822,28 +729,9 @@ const DocumentUploadPage = () => {
         <div>
           <div className="flex items-center gap-3 mb-2">
             <h1 className="text-3xl font-bold text-foreground">Document Upload</h1>
-            {/* Real-time connection status */}
-            <div className="flex items-center gap-1">
-              {isConnected ? (
-                <>
-                  <Wifi className="h-4 w-4 text-green-500" />
-                  <Badge variant="outline" className="text-green-600 border-green-200">
-                    Real-time
-                  </Badge>
-                </>
-              ) : (
-                <>
-                  <WifiOff className="h-4 w-4 text-gray-400" />
-                  <Badge variant="outline" className="text-gray-500">
-                    Offline Mode
-                  </Badge>
-                </>
-              )}
-            </div>
           </div>
           <p className="text-muted-foreground">
             Upload and process documents for the DataTrack system
-            {isConnected && <span className="text-green-600"> • Live progress updates enabled</span>}
           </p>
         </div>
         {files.length > 0 && (
@@ -861,9 +749,6 @@ const DocumentUploadPage = () => {
         </TabsList>
 
         <TabsContent value="upload" className="space-y-6">
-          {/* Debug Information */}
-          <UploadDebugger />
-
           {/* Enhanced Upload Area */}
           <Card>
             <CardContent className="p-6">
@@ -877,8 +762,7 @@ const DocumentUploadPage = () => {
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
               >
-                <Upload className={`h-12 w-12 mx-auto mb-4 transition-colors ${dragActive ? "text-primary" : "text-muted-foreground"
-                  }`} />
+                <Upload className={`h-12 w-12 mx-auto mb-4 transition-colors ${dragActive ? "text-primary" : "text-muted-foreground"}`} />
                 <h3 className="text-lg font-semibold mb-2">Drag and drop files here</h3>
                 <p className="text-muted-foreground mb-4">
                   or click to browse and select files
@@ -897,7 +781,7 @@ const DocumentUploadPage = () => {
             </CardContent>
           </Card>
 
-          {/* Enhanced Sample Documents */}
+
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -1000,9 +884,6 @@ const DocumentUploadPage = () => {
               </CardContent>
             </Card>
           )}
-
-          {/* SSE Testing Component */}
-          <SSETestComponent isConnected={isConnected} />
         </TabsContent>
 
         <TabsContent value="batch" className="space-y-4">
