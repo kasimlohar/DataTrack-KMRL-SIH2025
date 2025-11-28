@@ -6,7 +6,7 @@ from ..config.settings import get_settings
 def make_s3_client():
     """
     Create S3 client configured for AWS S3 or MinIO.
-    Reads S3_ENDPOINT from settings for MinIO compatibility.
+    Reads S3_ENDPOINT_URL from settings for MinIO compatibility.
     """
     settings = get_settings()
 
@@ -14,7 +14,7 @@ def make_s3_client():
         "s3",
         aws_access_key_id=settings.S3_ACCESS_KEY,
         aws_secret_access_key=settings.S3_SECRET_KEY,
-        endpoint_url=settings.S3_ENDPOINT,
+        endpoint_url=settings.S3_ENDPOINT_URL,
         config=Config(
             signature_version="s3v4",
             s3={'addressing_style': 'path'}
