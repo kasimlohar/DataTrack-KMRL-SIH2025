@@ -206,6 +206,14 @@ async def health_check():
     except Exception:
         services["cache"] = "unhealthy"
 
+    # Check Supabase
+    try:
+        from .clients.supabase_client import check_supabase_health
+        supabase_health = check_supabase_health()
+        services["supabase"] = supabase_health["status"]
+    except Exception:
+        services["supabase"] = "unhealthy"
+
     return HealthResponse(
         success=True,
         data=HealthStatus(

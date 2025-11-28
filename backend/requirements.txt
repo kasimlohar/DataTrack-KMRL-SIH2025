@@ -23,6 +23,9 @@ tenacity==8.2.3
 # Vector Store
 pinecone-client==3.0.0
 
+# Database
+supabase==2.1.0
+
 # Utilities
 python-dotenv==1.0.1
 python-jose[cryptography]==3.3.0

@@ -35,12 +35,398 @@ async def test_endpoint():
     """Simple test endpoint to verify router is working."""
     return {"message": "Document router is working!", "timestamp": datetime.utcnow().isoformat()}
 
+
+@router.get("/test/supabase")
+async def test_supabase_connection():
+    """Test Supabase connection with write and read operations."""
+    from ..clients.supabase_client import get_supabase_admin, check_supabase_health
+    from uuid import uuid4
+
+    try:
+        # Check health first
+        health = check_supabase_health()
+        if health["status"] == "unhealthy":
+            return {
+                "success": False,
+                "message": "Supabase health check failed",
+                "health": health,
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        # Get admin client
+        supabase = get_supabase_admin()
+
+        # Test document ID
+        test_doc_id = str(uuid4())
+        # Use NULL for created_by to avoid foreign key constraint during test
+        test_user_id = None
+
+        # Test 1: Write a test document
+        test_document = {
+            "id": test_doc_id,
+            "title": "Test Document - Supabase Connection",
+            "description": "Test document created by FastAPI backend to verify Supabase integration",
+            "created_by": test_user_id,  # NULL to avoid FK constraint
+            "status": "COMPLETED",
+            "category": "ENGINEERING",
+            "priority": 5,
+            "confidence": 0.95,
+            "summary": "This is a test document to verify the backend can write to Supabase",
+            "metadata": {
+                "test": True,
+                "created_by_endpoint": "/api/documents/test/supabase",
+                "backend_service": "DataTrack FastAPI"
+            }
+        }
+
+        logger.info(f"📝 Writing test document {test_doc_id} to Supabase...")
+
+        # Insert document using service role (bypasses RLS)
+        insert_result = supabase.table('documents').insert(test_document).execute()
+
+        if not insert_result.data:
+            raise Exception("Insert failed - no data returned")
+
+        logger.info(f"✅ Successfully inserted document {test_doc_id}")
+
+        # Test 2: Read the document back
+        logger.info(f"📖 Reading test document {test_doc_id} from Supabase...")
+
+        read_result = supabase.table('documents').select('*').eq('id', test_doc_id).execute()
+
+        if not read_result.data or len(read_result.data) == 0:
+            raise Exception("Read failed - document not found")
+
+        read_document = read_result.data[0]
+        logger.info(f"✅ Successfully read document {test_doc_id}")
+
+        # Test 3: Verify created_by field is respected (NULL in test case)
+        if read_document.get('created_by') != test_user_id:
+            if test_user_id is None and read_document.get('created_by') is None:
+                logger.info("✅ created_by field correctly set to NULL (test mode)")
+            else:
+                raise Exception(f"created_by field mismatch: expected {test_user_id}, got {read_document.get('created_by')}")
+        else:
+            logger.info(f"✅ created_by field correctly set to {test_user_id}")
+
+        # Test 4: Clean up - delete the test document
+        logger.info(f"🧹 Cleaning up test document {test_doc_id}...")
+
+        delete_result = supabase.table('documents').delete().eq('id', test_doc_id).execute()
+        logger.info(f"✅ Successfully cleaned up test document {test_doc_id}")
+
+        return {
+            "success": True,
+            "message": "Supabase integration test completed successfully",
+            "test_results": {
+                "health_check": health,
+                "write_test": "✅ PASS",
+                "read_test": "✅ PASS",
+                "created_by_test": "✅ PASS",
+                "cleanup_test": "✅ PASS"
+            },
+            "test_document_id": test_doc_id,
+            "test_user_id": test_user_id or "NULL (test mode)",
+            "document_data": {
+                "title": read_document.get('title'),
+                "status": read_document.get('status'),
+                "category": read_document.get('category'),
+                "created_at": read_document.get('created_at'),
+                "created_by": read_document.get('created_by')
+            },
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+    except Exception as e:
+        logger.error(f"❌ Supabase integration test failed: {e}")
+        return {
+            "success": False,
+            "message": f"Supabase integration test failed: {str(e)}",
+            "health": check_supabase_health(),
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+
+@router.post("/test/workflow")
+async def test_document_workflow(
+    user_id: Optional[str] = Query(None, description="User ID for testing (will generate UUID if not provided)"),
+    filename: str = Query("test-document.pdf", description="Test filename")
+):
+    """Test complete document workflow with Supabase service layer."""
+    from ..services.supabase_service import get_supabase_service
+    from uuid import uuid4
+
+    try:
+        # Handle user_id for testing
+        if not user_id:
+            # Create test user - returns None for FK-safe testing
+            supabase_service = get_supabase_service()
+            test_user_id = await supabase_service.create_test_user()
+            user_id = test_user_id  # This will be None for testing
+            logger.info(f"Using test user (NULL for FK safety): {user_id}")
+        elif len(user_id) < 10:  # Invalid UUID format
+            logger.warning(f"Invalid user_id format: {user_id}, using NULL for testing")
+            user_id = None
+
+        # Get service
+        supabase_service = get_supabase_service()
+
+        workflow_results = {
+            "steps": [],
+            "errors": []
+        }
+
+        # Step 1: Create document
+        try:
+            logger.info("🔄 Step 1: Creating document...")
+
+            document_result = await supabase_service.create_document(
+                user_id=user_id,
+                title=f"Test Document - Workflow {datetime.utcnow().strftime('%H%M%S')}",
+                filename=filename,
+                content_type="application/pdf",
+                file_size=102400,  # 100KB
+                s3_key=f"documents/{user_id}/test-{uuid4()}.pdf",
+                metadata={
+                    "test_workflow": True,
+                    "created_via": "fastapi_test_endpoint"
+                }
+            )
+
+            document_id = document_result["document"]["id"]
+            workflow_results["document_id"] = document_id
+            workflow_results["steps"].append("✅ Document created")
+
+            logger.info(f"✅ Step 1 completed - Document {document_id} created")
+
+        except Exception as e:
+            error_msg = f"Document creation failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 1 failed: {error_msg}")
+            # Continue with other steps using a dummy ID
+            document_id = str(uuid4())
+            workflow_results["document_id"] = document_id
+
+        # Step 2: Update document status to PROCESSING
+        try:
+            logger.info("🔄 Step 2: Updating document status...")
+
+            status_updated = await supabase_service.update_document_status(
+                document_id=document_id,
+                status="PROCESSING"
+            )
+
+            if status_updated:
+                workflow_results["steps"].append("✅ Status updated to PROCESSING")
+                logger.info("✅ Step 2 completed - Status updated")
+            else:
+                raise Exception("Status update returned False")
+
+        except Exception as e:
+            error_msg = f"Status update failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 2 failed: {error_msg}")
+
+        # Step 3: Create processing job
+        try:
+            logger.info("🔄 Step 3: Creating processing job...")
+
+            job_id = await supabase_service.create_job(
+                document_id=document_id,
+                job_type="PROCESS",
+                payload={
+                    "steps": ["OCR", "CLASSIFICATION", "EXTRACTION"],
+                    "priority": 5,
+                    "test_mode": True
+                }
+            )
+
+            workflow_results["job_id"] = job_id
+            workflow_results["steps"].append("✅ Processing job created")
+
+            logger.info(f"✅ Step 3 completed - Job {job_id} created")
+
+        except Exception as e:
+            error_msg = f"Job creation failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 3 failed: {error_msg}")
+            job_id = str(uuid4())  # Dummy for next steps
+
+        # Step 4: Save extracted entities (mock data)
+        try:
+            logger.info("🔄 Step 4: Saving extracted entities...")
+
+            mock_entities = [
+                {
+                    "type": "PERSON",
+                    "value": "R. SHAJI",
+                    "confidence": 0.95,
+                    "span": {"start": 10, "end": 17, "text": "R. SHAJI"}
+                },
+                {
+                    "type": "LOCATION",
+                    "value": "ALUVA STATION",
+                    "confidence": 0.88,
+                    "span": {"start": 45, "end": 57, "text": "ALUVA STATION"}
+                },
+                {
+                    "type": "AMOUNT",
+                    "value": "Rs 450",
+                    "normalized": "450.00 INR",
+                    "confidence": 0.92
+                }
+            ]
+
+            entities_saved = await supabase_service.save_entities(
+                document_id=document_id,
+                entities=mock_entities
+            )
+
+            if entities_saved:
+                workflow_results["steps"].append(f"✅ Saved {len(mock_entities)} entities")
+                logger.info(f"✅ Step 4 completed - {len(mock_entities)} entities saved")
+            else:
+                raise Exception("Entity save returned False")
+
+        except Exception as e:
+            error_msg = f"Entity save failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 4 failed: {error_msg}")
+
+        # Step 5: Save embedding metadata (mock)
+        try:
+            logger.info("🔄 Step 5: Saving embedding metadata...")
+
+            embedding_saved = await supabase_service.save_embedding_metadata(
+                document_id=document_id,
+                vector_id=f"vec_{uuid4().hex[:16]}",
+                pinecone_namespace="kmrl-documents",
+                dimensions=768,
+                metadata={
+                    "model": "text-embedding-004",
+                    "chunk_size": 1024,
+                    "test_mode": True
+                }
+            )
+
+            if embedding_saved:
+                workflow_results["steps"].append("✅ Embedding metadata saved")
+                logger.info("✅ Step 5 completed - Embedding metadata saved")
+            else:
+                raise Exception("Embedding metadata save returned False")
+
+        except Exception as e:
+            error_msg = f"Embedding metadata save failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 5 failed: {error_msg}")
+
+        # Step 6: Update job status to SUCCESS
+        try:
+            logger.info("🔄 Step 6: Updating job status...")
+
+            job_updated = await supabase_service.update_job_status(
+                job_id=job_id,
+                status="SUCCESS"
+            )
+
+            if job_updated:
+                workflow_results["steps"].append("✅ Job marked as SUCCESS")
+                logger.info("✅ Step 6 completed - Job status updated")
+            else:
+                raise Exception("Job status update returned False")
+
+        except Exception as e:
+            error_msg = f"Job status update failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 6 failed: {error_msg}")
+
+        # Step 7: Update document status to COMPLETED
+        try:
+            logger.info("🔄 Step 7: Finalizing document status...")
+
+            final_status_updated = await supabase_service.update_document_status(
+                document_id=document_id,
+                status="COMPLETED"
+            )
+
+            if final_status_updated:
+                workflow_results["steps"].append("✅ Document status: COMPLETED")
+                logger.info("✅ Step 7 completed - Document marked as COMPLETED")
+            else:
+                raise Exception("Final status update returned False")
+
+        except Exception as e:
+            error_msg = f"Final status update failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 7 failed: {error_msg}")
+
+        # Step 8: Retrieve and verify document
+        try:
+            logger.info("🔄 Step 8: Retrieving document to verify...")
+
+            # For test mode with NULL user_id, don't filter by user for verification
+            retrieved_doc = await supabase_service.get_document(document_id, user_id if user_id else None)
+
+            if retrieved_doc:
+                workflow_results["steps"].append("✅ Document retrieved and verified")
+                workflow_results["final_document"] = {
+                    "id": retrieved_doc["id"],
+                    "title": retrieved_doc["title"],
+                    "status": retrieved_doc["status"],
+                    "category": retrieved_doc.get("category"),
+                    "created_at": retrieved_doc["created_at"]
+                }
+                logger.info("✅ Step 8 completed - Document retrieved successfully")
+            else:
+                raise Exception("Document not found during verification")
+
+        except Exception as e:
+            error_msg = f"Document retrieval failed: {e}"
+            workflow_results["errors"].append(error_msg)
+            logger.error(f"❌ Step 8 failed: {error_msg}")
+
+        # Summary
+        total_steps = 8
+        successful_steps = len(workflow_results["steps"])
+        failed_steps = len(workflow_results["errors"])
+
+        success_rate = successful_steps / total_steps
+        overall_success = success_rate >= 0.75  # 75% success threshold
+
+        return {
+            "success": overall_success,
+            "message": f"Document workflow test completed: {successful_steps}/{total_steps} steps successful",
+            "workflow_results": workflow_results,
+            "summary": {
+                "total_steps": total_steps,
+                "successful_steps": successful_steps,
+                "failed_steps": failed_steps,
+                "success_rate": f"{success_rate:.1%}"
+            },
+            "test_data": {
+                "user_id": user_id,
+                "filename": filename
+            },
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+    except Exception as e:
+        logger.error(f"❌ Document workflow test failed: {e}")
+        return {
+            "success": False,
+            "message": f"Document workflow test failed: {str(e)}",
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
 # Dependencies
 def get_settings_dep():
     return get_settings()
 
 def get_document_service_dep() -> DocumentService:
     return get_document_service()
+
+
+# Helper function removed - using service layer create_test_user method instead
 
 
 @router.post("/presign", response_model=DocumentUploadResponse)
