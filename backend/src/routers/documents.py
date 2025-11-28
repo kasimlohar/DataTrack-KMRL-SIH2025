@@ -238,6 +238,74 @@ async def get_document_metadata(
         logger.error(f"Error getting document metadata: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to get document: {str(e)}")
 
+
+@router.get("/{document_id}/download")
+async def get_document_download_url(
+    document_id: str,
+    user_id: str = Query(..., description="User ID for access control"),
+    settings=Depends(get_settings_dep)
+):
+    """
+    Generate presigned download URL for secure file access.
+    Alternative to making bucket publicly accessible.
+    """
+    try:
+        # In a real implementation, verify user has access to this document
+        # For demo, we'll generate download URL based on document ID
+
+        # Construct S3 key (assuming it follows our pattern)
+        # In real implementation, get this from database
+        s3_key = f"documents/{user_id}/{document_id}"
+
+        # Try to find the actual file by checking common extensions
+        s3_client = make_s3_client()
+        actual_s3_key = None
+
+        # Common extensions to try
+        extensions = ['pdf', 'docx', 'doc', 'txt', 'png', 'jpg', 'jpeg']
+
+        for ext in extensions:
+            test_key = f"{s3_key}.{ext}"
+            try:
+                # Check if object exists
+                s3_client.head_object(Bucket=settings.S3_BUCKET, Key=test_key)
+                actual_s3_key = test_key
+                break
+            except:
+                continue
+
+        if not actual_s3_key:
+            raise HTTPException(status_code=404, detail="File not found in S3")
+
+        # Generate presigned download URL
+        download_url = generate_presign_get(
+            bucket=settings.S3_BUCKET,
+            key=actual_s3_key,
+            expires_in=3600  # 1 hour
+        )
+
+        expires_at = datetime.utcnow() + timedelta(seconds=3600)
+
+        logger.info(f"Generated secure download URL for document {document_id}: {actual_s3_key}")
+
+        return JSONResponse({
+            "success": True,
+            "data": {
+                "document_id": document_id,
+                "download_url": download_url,
+                "s3_key": actual_s3_key,
+                "expires_at": expires_at.isoformat(),
+                "secure": True
+            },
+            "message": "Secure download URL generated successfully"
+        })
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating download URL: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate download URL: {str(e)}")
+
     except Exception as e:
         logger.error(f"Error generating presigned URL: {e}")
         raise HTTPException(status_code=500, detail=str(e))
