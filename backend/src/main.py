@@ -34,8 +34,9 @@ from .services.summarizer import SummarizerService
 from .models.gemini_client import get_gemini_client
 from .models.vision_ocr import VisionOCRService
 from .utils.cache import get_cache, CacheService
-from .utils.monitoring import MetricsCollector
+from .utils.monitoring import MetricsCollector, get_metrics_collector, setup_sentry_context
 from .models.embeddings import get_embeddings_service, EmbeddingsService
+from .middleware.monitoring import MetricsMiddleware, HealthCheckMiddleware, ErrorCaptureMiddleware
 
 # Configure logging
 logging.basicConfig(
@@ -68,9 +69,12 @@ async def lifespan(app: FastAPI):
         # Cache will be initialized on-demand if needed
         logger.info("Cache initialization skipped for demo")
 
-        # Initialize metrics collector
-        app.state.metrics = MetricsCollector()
-        logger.info("Metrics collector initialized")
+        # Initialize global metrics collector
+        app.state.metrics = get_metrics_collector()
+        logger.info("Metrics collector initialized with Prometheus and Sentry")
+
+        # Update service info
+        await app.state.metrics.update_service_health("ai_service", "healthy", 0.0, 0.0)
 
     except Exception as e:
         logger.error(f"Startup error: {e}")
@@ -135,6 +139,11 @@ app.add_middleware(
 
 # GZip compression for responses
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+# Add monitoring middleware (order matters - add from innermost to outermost)
+app.add_middleware(ErrorCaptureMiddleware)
+app.add_middleware(HealthCheckMiddleware)
+app.add_middleware(MetricsMiddleware, service_name="datatrack-ai")
 
 
 # Include routers
@@ -219,6 +228,16 @@ async def health_check():
     except Exception:
         services["supabase"] = "unhealthy"
 
+    # Update metrics collector with service health
+    metrics_collector = get_metrics_collector()
+    for service_name, status in services.items():
+        await metrics_collector.update_service_health(
+            service_name=service_name,
+            status=status,
+            latency_ms=0.0,
+            error_rate=0.0
+        )
+
     return HealthResponse(
         success=True,
         data=HealthStatus(
@@ -281,12 +300,15 @@ async def classify_document(
         cached = await cache.get(cache_key)
         if cached:
             logger.info("Classification cache hit")
+            await app.state.metrics.record_cache_operation("classification", hit=True)
             return ClassifyResponse(
                 success=True,
                 data=cached,
                 message="Classification retrieved from cache",
                 processing_time_ms=0
             )
+
+        await app.state.metrics.record_cache_operation("classification", hit=False)
 
         # Classify document using Natural Language API
         result = await classifier.classify(
@@ -623,9 +645,29 @@ async def process_document(
         # Step 2: Classification
         classification_result = None
         try:
+            step_start = time.time()
             classification_result = await classifier.classify(text=text)
+            step_duration = (time.time() - step_start) * 1000
+
+            await app.state.metrics.record_ai_model_request(
+                model_name="gemini_classification",
+                operation="classify_document",
+                duration_ms=step_duration,
+                success=True
+            )
+            await app.state.metrics.record_document_processing_step("classification", True)
             steps_completed.append("classification")
+
         except Exception as e:
+            step_duration = (time.time() - step_start if 'step_start' in locals() else start_time) * 1000
+            await app.state.metrics.record_ai_model_request(
+                model_name="gemini_classification",
+                operation="classify_document",
+                duration_ms=step_duration,
+                success=False,
+                error=str(e)
+            )
+            await app.state.metrics.record_document_processing_step("classification", False)
             errors.append({"step": "classification", "error": str(e)})
 
         # Step 3: Extraction
@@ -936,12 +978,31 @@ def _recommend_best_result(results: dict) -> dict:
     return {"recommended": "natural_language", "reason": "Default recommendation"}
 
 
-# Metrics endpoint
+# Prometheus metrics endpoint
 @app.get("/metrics", tags=["Monitoring"])
-async def get_metrics():
+async def get_prometheus_metrics():
     """Prometheus-style metrics endpoint."""
-    gemini = get_gemini_client()
-    return gemini.get_metrics()
+    from fastapi import Response
+
+    metrics_collector = get_metrics_collector()
+    metrics_data = metrics_collector.get_prometheus_metrics()
+    content_type = metrics_collector.get_prometheus_content_type()
+
+    return Response(content=metrics_data, media_type=content_type)
+
+
+# Internal metrics summary endpoint
+@app.get("/api/v1/metrics/summary", tags=["Monitoring"])
+async def get_metrics_summary():
+    """Internal metrics summary for dashboard."""
+    metrics_collector = get_metrics_collector()
+    summary = metrics_collector.get_summary()
+
+    return {
+        "success": True,
+        "data": summary,
+        "message": "Metrics summary retrieved"
+    }
 
 
 async def send_webhook(url: str, data: Dict[str, Any]):
@@ -952,6 +1013,62 @@ async def send_webhook(url: str, data: Dict[str, Any]):
             await client.post(url, json=data, timeout=10)
         except Exception as e:
             logger.error(f"Webhook failed: {e}")
+
+
+# Error testing endpoints for monitoring validation
+@app.get("/api/v1/test/errors/400", tags=["Testing"])
+async def test_400_error():
+    """Test endpoint to trigger a 400 Bad Request error."""
+    logger.warning("Test 400 error triggered")
+    raise HTTPException(status_code=400, detail="Test 400 error - bad request for monitoring validation")
+
+
+@app.get("/api/v1/test/errors/500", tags=["Testing"])
+async def test_500_error():
+    """Test endpoint to trigger a 500 Internal Server Error."""
+    logger.error("Test 500 error triggered")
+    raise HTTPException(status_code=500, detail="Test 500 error - internal server error for monitoring validation")
+
+
+@app.get("/api/v1/test/errors/exception", tags=["Testing"])
+async def test_unhandled_exception():
+    """Test endpoint to trigger an unhandled exception."""
+    logger.error("Test unhandled exception triggered")
+    # This will be caught by Sentry
+    raise ValueError("Test unhandled exception for Sentry monitoring validation")
+
+
+@app.post("/api/v1/test/errors/ai-failure", tags=["Testing"])
+async def test_ai_failure():
+    """Test endpoint to simulate AI model failure."""
+    logger.error("Test AI failure triggered")
+
+    # Record AI failure in metrics
+    metrics_collector = get_metrics_collector()
+    await metrics_collector.record_ai_model_request(
+        model_name="test_model",
+        operation="test_operation",
+        duration_ms=100.0,
+        success=False,
+        error="Simulated AI model failure for testing"
+    )
+
+    raise HTTPException(status_code=503, detail="Simulated AI service unavailable")
+
+
+@app.get("/api/v1/test/slow-endpoint", tags=["Testing"])
+async def test_slow_endpoint(delay_seconds: int = 2):
+    """Test endpoint with artificial delay to test latency monitoring."""
+    import asyncio
+
+    logger.info(f"Test slow endpoint triggered with {delay_seconds}s delay")
+    await asyncio.sleep(delay_seconds)
+
+    return {
+        "success": True,
+        "message": f"Delayed response after {delay_seconds} seconds",
+        "delay_seconds": delay_seconds
+    }
 
 
 # Root endpoint
