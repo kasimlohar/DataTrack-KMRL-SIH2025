@@ -64,10 +64,9 @@ async def lifespan(app: FastAPI):
         gemini = get_gemini_client()
         logger.info("Gemini client initialized")
 
-        # Initialize cache if enabled
-        if settings.CACHE_ENABLED:
-            cache = await get_cache()
-            logger.info("Cache service initialized")
+        # Skip cache initialization to prevent startup issues
+        # Cache will be initialized on-demand if needed
+        logger.info("Cache initialization skipped for demo")
 
         # Initialize metrics collector
         app.state.metrics = MetricsCollector()
@@ -108,18 +107,38 @@ async def add_process_time_header(request: Request, call_next):
     return response
 
 
-# CORS middleware
+# CORS middleware - Fix for frontend access
 settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:8080",
+        "http://localhost:8001",
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:3000"
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+    allow_headers=[
+        "Accept",
+        "Accept-Language",
+        "Content-Language",
+        "Content-Type",
+        "Authorization",
+        "X-Requested-With",
+        "Access-Control-Request-Method",
+        "Access-Control-Request-Headers"
+    ],
 )
 
 # GZip compression for responses
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+# Include routers
+from .routers import documents_router
+app.include_router(documents_router)
 
 
 # Dependency injection

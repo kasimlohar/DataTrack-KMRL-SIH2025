@@ -10,17 +10,27 @@ def make_s3_client():
     """
     settings = get_settings()
 
-    return boto3.client(
-        "s3",
-        aws_access_key_id=settings.S3_ACCESS_KEY,
-        aws_secret_access_key=settings.S3_SECRET_KEY,
-        endpoint_url=settings.S3_ENDPOINT_URL,
-        config=Config(
-            signature_version="s3v4",
-            s3={'addressing_style': 'path'}
-        ),
-        region_name=settings.S3_REGION,
+    # Create config without proxy settings to avoid conflicts
+    config = Config(
+        signature_version="s3v4",
+        s3={'addressing_style': 'path'},
+        retries={'max_attempts': 3}
     )
+
+    # Build client parameters
+    client_params = {
+        "service_name": "s3",
+        "aws_access_key_id": settings.S3_ACCESS_KEY,
+        "aws_secret_access_key": settings.S3_SECRET_KEY,
+        "region_name": settings.S3_REGION,
+        "config": config
+    }
+
+    # Only add endpoint_url if it's not None (for MinIO compatibility)
+    if settings.S3_ENDPOINT_URL:
+        client_params["endpoint_url"] = settings.S3_ENDPOINT_URL
+
+    return boto3.client(**client_params)
 
 def generate_presign_put(bucket: str, key: str, content_type: str, expires_in: int = 900):
     """

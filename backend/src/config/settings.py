@@ -80,10 +80,10 @@ class Settings(BaseSettings):
             print(f"✅ Set GOOGLE_APPLICATION_CREDENTIALS: {v}")
         return v
 
-    # Redis Cache
+    # Redis Cache - Disabled for demo to prevent startup issues
     REDIS_URL: str = "redis://localhost:6379/0"
     CACHE_TTL: int = 3600  # 1 hour default
-    CACHE_ENABLED: bool = False  # Disabled by default for easier setup
+    CACHE_ENABLED: bool = False  # Disabled for demo - prevents startup issues
 
     # Vector Store (Pinecone)
     PINECONE_API_KEY: Optional[str] = None
@@ -103,7 +103,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_WINDOW: int = 60  # seconds
 
     # CORS
-    ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8000"]
+    ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8080", "http://localhost:8001"]
 
     # Logging
     LOG_LEVEL: str = "INFO"
