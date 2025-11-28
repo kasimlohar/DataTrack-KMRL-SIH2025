@@ -10,11 +10,16 @@ def make_s3_client():
     """
     settings = get_settings()
 
-    # Create config without proxy settings to avoid conflicts
+    # Create config with proper timeouts and retry settings
     config = Config(
         signature_version="s3v4",
         s3={'addressing_style': 'path'},
-        retries={'max_attempts': 3}
+        retries={
+            'max_attempts': 2,
+            'mode': 'standard'
+        },
+        connect_timeout=10,
+        read_timeout=10
     )
 
     # Build client parameters
@@ -44,13 +49,22 @@ def generate_presign_put(bucket: str, key: str, content_type: str, expires_in: i
 
     Returns:
         Presigned URL string
+
+    Raises:
+        Exception: If S3 client fails or times out
     """
-    s3 = make_s3_client()
-    return s3.generate_presigned_url(
-        "put_object",
-        Params={"Bucket": bucket, "Key": key, "ContentType": content_type},
-        ExpiresIn=expires_in,
-    )
+    try:
+        s3 = make_s3_client()
+
+        # Generate presigned URL directly (skip head_bucket validation)
+        # Note: Some IAM policies allow presigned URL generation but deny bucket operations
+        return s3.generate_presigned_url(
+            "put_object",
+            Params={"Bucket": bucket, "Key": key, "ContentType": content_type},
+            ExpiresIn=expires_in,
+        )
+    except Exception as e:
+        raise Exception(f"Failed to generate presigned URL: {str(e)}")
 
 def generate_presign_get(bucket: str, key: str, expires_in: int = 3600):
     """

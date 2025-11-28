@@ -116,7 +116,8 @@ app.add_middleware(
         "http://localhost:8080",
         "http://localhost:8001",
         "http://127.0.0.1:8080",
-        "http://127.0.0.1:3000"
+        "http://127.0.0.1:3000",
+        "null"  # Allow direct file access for testing
     ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
@@ -138,7 +139,9 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 # Include routers
 from .routers import documents_router
+from .routers.realtime import router as realtime_router
 app.include_router(documents_router)
+app.include_router(realtime_router)
 
 
 # Dependency injection

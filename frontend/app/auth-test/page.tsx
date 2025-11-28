@@ -9,7 +9,8 @@ import { CheckCircle, Loader2, XCircle } from "lucide-react";
 import { useState } from 'react';
 
 export default function AuthTestPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
+  const isAuthenticated = !!user;
   const [testResults, setTestResults] = useState<{
     apiTest?: { success: boolean; data?: any; error?: string };
     documentsTest?: { success: boolean; data?: any; error?: string };
@@ -100,8 +101,8 @@ export default function AuthTestPage() {
               <div className="space-y-2">
                 <p><strong>User ID:</strong> {user.id}</p>
                 <p><strong>Email:</strong> {user.email}</p>
-                <p><strong>Role:</strong> {user.user_metadata?.role || 'N/A'}</p>
-                <p><strong>Department:</strong> {user.user_metadata?.department || 'N/A'}</p>
+                <p><strong>Role:</strong> {(user as any)?.user_metadata?.role || 'N/A'}</p>
+                <p><strong>Department:</strong> {(user as any)?.user_metadata?.department || 'N/A'}</p>
               </div>
             ) : (
               <p className="text-muted-foreground">No user data available</p>

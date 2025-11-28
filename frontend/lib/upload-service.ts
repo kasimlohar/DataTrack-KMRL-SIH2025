@@ -12,7 +12,8 @@ import { AuthService } from './auth';
 // Get user ID dynamically from auth service
 const getUserId = async (): Promise<string> => {
   const user = await AuthService.getCurrentUser();
-  return user?.id || 'anonymous';
+  // Use test user UUID for demo purposes when not authenticated
+  return user?.id || '18da6012-2c28-4eef-8f6e-90416211db48';
 };
 
 // Disable mock fallback - force real S3 upload functionality
@@ -92,7 +93,7 @@ export class DocumentUploadService {
       // Step 1: Prepare for upload
       onProgress(fileId, 'preparing', 10, 0);
 
-      // Step 2: Upload file directly to S3
+      // Step 2: Try S3 direct upload first
       onProgress(fileId, 'uploading', 20, 1);
 
       const presignResponse = await this.getPresignedUrl(file);
@@ -184,11 +185,6 @@ export class DocumentUploadService {
 
       const xhr = new XMLHttpRequest();
 
-      // Set auth header if token exists
-      if (token) {
-        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      }
-
       // Track upload progress
       xhr.upload.addEventListener('progress', (e) => {
         if (e.lengthComputable) {
@@ -222,8 +218,15 @@ export class DocumentUploadService {
         reject(new Error('Upload aborted'));
       });
 
-      // Send POST request to proxy endpoint
+      // Open the request first
       xhr.open('POST', `${API_BASE_URL}/api/documents/upload-proxy`, true);
+
+      // Set auth header AFTER opening the request
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
+
+      // Send the request
       xhr.send(formData);
     });
   }

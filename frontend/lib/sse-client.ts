@@ -1,0 +1,335 @@
+/**
+ * SSE (Server-Sent Events) client for real-time updates
+ * Handles connection management, reconnection, and event parsing
+ */
+
+import { toast } from 'sonner';
+
+export interface SSEEvent {
+  type: string;
+  data: any;
+  id?: string;
+}
+
+export interface SSEEventHandlers {
+  onDocumentProcessed?: (data: any) => void;
+  onJobProgress?: (data: any) => void;
+  onNotification?: (data: any) => void;
+  onConnectionEstablished?: (data: any) => void;
+  onPing?: (data: any) => void;
+  onError?: (error: Error) => void;
+  onReconnect?: () => void;
+}
+
+export interface SSEConnectionOptions {
+  /** API URL for SSE endpoint */
+  url: string;
+  /** Auto-reconnect on connection loss */
+  autoReconnect?: boolean;
+  /** Reconnection delay in ms */
+  reconnectDelay?: number;
+  /** Max reconnection attempts */
+  maxReconnectAttempts?: number;
+  /** Show toast notifications for events */
+  showToasts?: boolean;
+  /** Client identifier for debugging */
+  clientId?: string;
+}
+
+export class SSEClient {
+  private eventSource: EventSource | null = null;
+  private handlers: SSEEventHandlers = {};
+  private options: SSEConnectionOptions;
+  private reconnectAttempts = 0;
+  private isConnected = false;
+  private reconnectTimeoutId: NodeJS.Timeout | null = null;
+
+  constructor(options: SSEConnectionOptions) {
+    this.options = {
+      autoReconnect: true,
+      reconnectDelay: 10000, // 10 second delay
+      maxReconnectAttempts: 2, // Only 2 attempts
+      showToasts: false, // Disable toasts to reduce noise
+      ...options
+    };
+  }
+
+  /**
+   * Connect to SSE endpoint
+   */
+  connect(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      try {
+        // Build URL with query parameters
+        const url = new URL(this.options.url);
+        if (this.options.clientId) {
+          url.searchParams.set('client_id', this.options.clientId);
+        }
+
+        console.log(`🔄 Connecting to SSE: ${url.toString()}`);
+
+        this.eventSource = new EventSource(url.toString());
+
+        // Connection opened
+        this.eventSource.onopen = (event) => {
+          console.log('✅ SSE connection established');
+          this.isConnected = true;
+          this.reconnectAttempts = 0;
+
+          if (this.options.showToasts && this.reconnectAttempts > 0) {
+            toast.success('Real-time connection restored');
+          }
+
+          resolve();
+        };
+
+        // Handle messages
+        this.eventSource.onmessage = (event) => {
+          this.handleMessage(event);
+        };
+
+        // Handle errors
+        this.eventSource.onerror = (event) => {
+          console.error('❌ SSE connection error:', event);
+          this.isConnected = false;
+
+          this.handlers.onError?.(new Error('SSE connection error'));
+
+          if (this.options.autoReconnect) {
+            this.scheduleReconnect();
+          } else {
+            reject(new Error('SSE connection failed'));
+          }
+        };
+
+        // Add specific event listeners
+        this.addEventListeners();
+
+      } catch (error) {
+        console.error('❌ Failed to create SSE connection:', error);
+        reject(error);
+      }
+    });
+  }
+
+  /**
+   * Disconnect from SSE
+   */
+  disconnect(): void {
+    console.log('🔌 Disconnecting SSE...');
+
+    if (this.reconnectTimeoutId) {
+      clearTimeout(this.reconnectTimeoutId);
+      this.reconnectTimeoutId = null;
+    }
+
+    if (this.eventSource) {
+      this.eventSource.close();
+      this.eventSource = null;
+    }
+
+    this.isConnected = false;
+  }
+
+  /**
+   * Set event handlers
+   */
+  setHandlers(handlers: SSEEventHandlers): void {
+    this.handlers = { ...this.handlers, ...handlers };
+  }
+
+  /**
+   * Check if connected
+   */
+  getConnectionStatus(): boolean {
+    return this.isConnected && this.eventSource?.readyState === EventSource.OPEN;
+  }
+
+  private addEventListeners(): void {
+    if (!this.eventSource) return;
+
+    // Document processed event
+    this.eventSource.addEventListener('document_processed', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('📄 Document processed:', data);
+
+      this.handlers.onDocumentProcessed?.(data);
+
+      if (this.options.showToasts) {
+        toast.success(
+          `Document processed: ${data.title}`,
+          {
+            description: `Priority: ${data.priority}/10 • Category: ${data.category}`,
+            action: data.document_id ? {
+              label: 'View',
+              onClick: () => window.location.href = `/documents/${data.document_id}`
+            } : undefined
+          }
+        );
+      }
+    });
+
+    // Job progress event
+    this.eventSource.addEventListener('job_progress', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('⚡ Job progress:', data);
+
+      this.handlers.onJobProgress?.(data);
+
+      // Only show toast for significant progress milestones
+      if (this.options.showToasts && data.progress % 25 === 0) {
+        toast.info(
+          `Processing: ${data.stage}`,
+          {
+            description: `${data.progress}% complete`
+          }
+        );
+      }
+    });
+
+    // Notification event
+    this.eventSource.addEventListener('notification', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('🔔 Notification:', data);
+
+      this.handlers.onNotification?.(data);
+
+      if (this.options.showToasts) {
+        const toastFn = data.type === 'error' ? toast.error :
+          data.type === 'warning' ? toast.warning :
+            data.type === 'success' ? toast.success : toast.info;
+
+        toastFn(data.title, {
+          description: data.message,
+          action: data.action_url ? {
+            label: 'View',
+            onClick: () => window.location.href = data.action_url
+          } : undefined
+        });
+      }
+    });
+
+    // Connection established event
+    this.eventSource.addEventListener('connection_established', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('🔗 Connection established:', data);
+
+      this.handlers.onConnectionEstablished?.(data);
+    });
+
+    // Ping event (keep-alive)
+    this.eventSource.addEventListener('ping', (event) => {
+      const data = JSON.parse(event.data);
+      console.debug('🏓 Ping received:', data.timestamp);
+
+      this.handlers.onPing?.(data);
+    });
+  }
+
+  private handleMessage(event: MessageEvent): void {
+    try {
+      const data = JSON.parse(event.data);
+      console.log('📨 SSE message:', data);
+    } catch (error) {
+      console.error('❌ Failed to parse SSE message:', error);
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (this.reconnectAttempts >= (this.options.maxReconnectAttempts || 5)) {
+      console.error('❌ Max reconnection attempts reached');
+
+      if (this.options.showToasts && this.reconnectAttempts === (this.options.maxReconnectAttempts || 5)) {
+        toast.error('Real-time connection failed', {
+          description: 'Please refresh the page to restore connection'
+        });
+      }
+
+      return;
+    }
+
+    // Don't reconnect if already connected
+    if (this.isConnected && this.eventSource?.readyState === EventSource.OPEN) {
+      console.log('🔗 SSE already connected, skipping reconnect');
+      return;
+    }
+
+    // Clear any existing timeout
+    if (this.reconnectTimeoutId) {
+      clearTimeout(this.reconnectTimeoutId);
+    }
+
+    this.reconnectAttempts++;
+    const delay = Math.min((this.options.reconnectDelay || 5000) * Math.pow(2, this.reconnectAttempts - 1), 30000); // Exponential backoff up to 30s
+
+    console.log(`🔄 Scheduling reconnection attempt ${this.reconnectAttempts} in ${delay}ms`);
+
+    // Only show reconnecting toast on first attempt
+    if (this.options.showToasts && this.reconnectAttempts === 1) {
+      toast.loading('Reconnecting...', {
+        description: `Attempting to restore connection`,
+        duration: delay
+      });
+    }
+
+    this.reconnectTimeoutId = setTimeout(() => {
+      // Double-check connection state before reconnecting
+      if (!this.isConnected || this.eventSource?.readyState !== EventSource.OPEN) {
+        this.handlers.onReconnect?.();
+        this.connect().catch(error => {
+          console.error('❌ Reconnection failed:', error);
+        });
+      }
+    }, delay);
+  }
+}
+
+/**
+ * Global SSE client instance
+ */
+let globalSSEClient: SSEClient | null = null;
+
+/**
+ * Initialize global SSE connection
+ */
+export function initializeSSE(options: Partial<SSEConnectionOptions> = {}): SSEClient {
+  const defaultOptions: SSEConnectionOptions = {
+    url: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/realtime/updates`,
+    autoReconnect: true,
+    reconnectDelay: 10000, // 10 second delay
+    maxReconnectAttempts: 2, // Only 2 attempts
+    showToasts: false, // Disable toasts to reduce noise
+    clientId: `user-${Math.random().toString(36).substring(2, 15)}`
+  };
+
+  const finalOptions = { ...defaultOptions, ...options };
+
+  // Only disconnect if we're creating a new connection with different options
+  if (globalSSEClient && (globalSSEClient as any).options?.clientId !== finalOptions.clientId) {
+    globalSSEClient.disconnect();
+    globalSSEClient = null;
+  }
+
+  if (!globalSSEClient) {
+    globalSSEClient = new SSEClient(finalOptions);
+  }
+
+  return globalSSEClient;
+}
+
+/**
+ * Get global SSE client
+ */
+export function getSSEClient(): SSEClient | null {
+  return globalSSEClient;
+}
+
+/**
+ * Disconnect global SSE client
+ */
+export function disconnectSSE(): void {
+  if (globalSSEClient) {
+    globalSSEClient.disconnect();
+    globalSSEClient = null;
+  }
+}

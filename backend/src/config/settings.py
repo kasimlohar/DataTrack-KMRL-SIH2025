@@ -114,12 +114,12 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
 
     # S3 Storage
-    S3_BUCKET: str = "datatrack-dev"
-    S3_REGION: str = "us-east-1"
-    S3_ACCESS_KEY: str = "minioadmin"
-    S3_SECRET_KEY: str = "minioadmin"
-    S3_ENDPOINT_URL: Optional[str] = None
-    S3_FORCE_PATH_STYLE: bool = True
+    S3_BUCKET: str = Field(default="datatrack-dev", env="S3_BUCKET")
+    S3_REGION: str = Field(default="us-east-1", env="S3_REGION")
+    S3_ACCESS_KEY: str = Field(default="minioadmin", env="S3_ACCESS_KEY")
+    S3_SECRET_KEY: str = Field(default="minioadmin", env="S3_SECRET_KEY")
+    S3_ENDPOINT_URL: Optional[str] = Field(default=None, env="S3_ENDPOINT_URL")
+    S3_FORCE_PATH_STYLE: bool = Field(default=True, env="S3_FORCE_PATH_STYLE")
 
     # Google Cloud Natural Language API
     GOOGLE_APPLICATION_CREDENTIALS: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
