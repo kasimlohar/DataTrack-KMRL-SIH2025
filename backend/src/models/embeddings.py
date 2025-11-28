@@ -286,6 +286,7 @@ class EmbeddingsService:
             # Prepare metadata
             doc_metadata = metadata or {}
             doc_metadata.update({
+                "document_id": document_id,  # Ensure document_id is always in metadata
                 "text_preview": text[:500],  # Store preview for retrieval
                 "text_length": len(text),
                 "embedding_model": self.settings.GEMINI_EMBEDDING_MODEL
@@ -344,6 +345,7 @@ class EmbeddingsService:
             for doc, embedding in zip(batch_docs, batch_embeddings):
                 metadata = doc.get("metadata", {})
                 metadata.update({
+                    "document_id": doc["id"],  # Ensure document_id is in metadata
                     "text_preview": doc.get("text", "")[:500],
                     "text_length": len(doc.get("text", ""))
                 })
