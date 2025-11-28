@@ -121,7 +121,13 @@ const DocumentViewerPage = () => {
     }
   };
 
-  const extractedEntities = document?.extraction_result?.entities || [
+  interface ExtractedEntity {
+    type: string;
+    value: string;
+    confidence: number;
+  }
+
+  const extractedEntities: ExtractedEntity[] = (document?.extraction_result?.entities as ExtractedEntity[] | undefined) || [
     { type: "Person", value: "John Doe", confidence: 0.95 },
     { type: "Organization", value: "KMRL", confidence: 0.98 },
     { type: "Date", value: "Q2 2024", confidence: 0.92 },
@@ -319,7 +325,7 @@ const DocumentViewerPage = () => {
                   <div>
                     <Label className="text-sm font-medium text-muted-foreground">Tags</Label>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {(displayDocument.tags || []).map((tag, index) => (
+                      {(displayDocument.tags || []).map((tag: string, index: number) => (
                         <Badge key={`${tag}-${index}`} variant="secondary">
                           <Tag className="h-3 w-3 mr-1" />
                           {tag}
