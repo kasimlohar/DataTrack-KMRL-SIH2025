@@ -76,6 +76,14 @@ async def lifespan(app: FastAPI):
         # Update service info
         await app.state.metrics.update_service_health("ai_service", "healthy", 0.0, 0.0)
 
+        # Optionally start background worker (for development)
+        if settings.DEBUG and getattr(settings, 'START_WORKER', False):
+            from .services.processing_worker import DocumentProcessingWorker
+            app.state.worker = DocumentProcessingWorker("main-worker")
+            import asyncio
+            asyncio.create_task(app.state.worker.start())
+            logger.info("Background document processing worker started")
+
     except Exception as e:
         logger.error(f"Startup error: {e}")
         raise
@@ -227,6 +235,14 @@ async def health_check():
         services["supabase"] = supabase_health["status"]
     except Exception:
         services["supabase"] = "unhealthy"
+
+    # Check SSE connections
+    try:
+        from .services.sse_service import sse_manager
+        connection_count = sse_manager.get_connection_count()
+        services["sse"] = f"healthy ({connection_count} connections)"
+    except Exception:
+        services["sse"] = "unhealthy"
 
     # Update metrics collector with service health
     metrics_collector = get_metrics_collector()
@@ -1013,6 +1029,37 @@ async def send_webhook(url: str, data: Dict[str, Any]):
             await client.post(url, json=data, timeout=10)
         except Exception as e:
             logger.error(f"Webhook failed: {e}")
+
+
+# SSE Broadcasting Helpers
+async def broadcast_document_update(user_id: str, document_data: Dict[str, Any]):
+    """Broadcast document processing updates via SSE."""
+    try:
+        from .services.sse_service import emit_document_processed
+        await emit_document_processed(user_id, document_data)
+        logger.info(f"Broadcasted document update to user {user_id}")
+    except Exception as e:
+        logger.error(f"Failed to broadcast document update: {e}")
+
+
+async def broadcast_job_progress(user_id: str, job_data: Dict[str, Any]):
+    """Broadcast job progress updates via SSE."""
+    try:
+        from .services.sse_service import emit_job_progress
+        await emit_job_progress(user_id, job_data)
+        logger.debug(f"Broadcasted job progress to user {user_id}: {job_data.get('progress', 0)}%")
+    except Exception as e:
+        logger.error(f"Failed to broadcast job progress: {e}")
+
+
+async def broadcast_notification(user_id: str, notification_data: Dict[str, Any]):
+    """Broadcast notifications via SSE."""
+    try:
+        from .services.sse_service import emit_notification
+        await emit_notification(user_id, notification_data)
+        logger.info(f"Broadcasted notification to user {user_id}: {notification_data.get('title', 'No title')}")
+    except Exception as e:
+        logger.error(f"Failed to broadcast notification: {e}")
 
 
 # Error testing endpoints for monitoring validation

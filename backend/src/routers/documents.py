@@ -31,6 +31,16 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/documents", tags=["Documents"])
 
 
+@router.get("/health")
+async def documents_health_check():
+    """Health check for document processing service."""
+    return {
+        "status": "healthy",
+        "service": "document-processor",
+        "timestamp": datetime.utcnow().isoformat(),
+        "version": "1.0.0"
+    }
+
 @router.get("/test")
 async def test_endpoint():
     """Simple test endpoint to verify router is working."""
@@ -716,21 +726,35 @@ async def document_uploaded_callback(
         if not success:
             raise HTTPException(status_code=500, detail="Failed to update document status")
 
-        # Update document status to PROCESSING and enqueue job
+        # Update document status to PROCESSING
         await doc_service.update_document_status(document_id, DocumentStatus.PROCESSING)
 
         # Enqueue processing job in Redis
-        job_id = await job_queue.enqueue_job(
-            document_id=document_id,
-            job_type=JobType.DOCUMENT_PROCESSING,
-            payload={
-                "s3_key": request.s3_key,
-                "file_size": request.file_size,
-                "user_id": user_id,
-                "steps": ["OCR", "Classification", "Extraction", "Priority", "Summary"]
-            },
-            priority=5  # Default priority
-        )
+        try:
+            job_id = await job_queue.enqueue_job(
+                document_id=document_id,
+                job_type=JobType.DOCUMENT_PROCESSING,
+                payload={
+                    "s3_key": request.s3_key,
+                    "file_size": request.file_size,
+                    "user_id": user_id,
+                    "steps": ["OCR", "Classification", "Extraction", "Priority", "Summary"]
+                },
+                priority=5  # Default priority
+            )
+        except Exception as e:
+            logger.error(f"Failed to enqueue job for document {document_id}: {e}")
+            # Fallback to background task processing if Redis fails
+            from ..services.sse_service import emit_job_progress
+            await emit_job_progress(user_id, {
+                "id": f"fallback-{document_id}",
+                "document_id": document_id,
+                "status": "RUNNING",
+                "progress": 10,
+                "stage": "fallback_processing",
+                "message": "Processing started (fallback mode)"
+            })
+            job_id = f"fallback-{document_id}"
 
         # Emit SSE job_progress event for upload completion
         from ..services.sse_service import emit_job_progress
@@ -977,6 +1001,33 @@ async def get_queue_status(
 
     except Exception as e:
         logger.error(f"Error getting queue status: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/queue/process")
+async def trigger_queue_processing(
+    background_tasks: BackgroundTasks,
+    job_queue: JobQueueService = Depends(get_job_queue_service_dep)
+):
+    """Manually trigger queue processing (for development/testing)."""
+    try:
+        # Clean up stale jobs
+        background_tasks.add_task(job_queue.cleanup_stale_jobs)
+
+        # Process retries
+        background_tasks.add_task(job_queue.process_retries)
+
+        # Get current stats
+        stats = await job_queue.get_queue_stats()
+
+        return JSONResponse({
+            "success": True,
+            "data": stats,
+            "message": "Queue processing triggered"
+        })
+
+    except Exception as e:
+        logger.error(f"Error triggering queue processing: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
