@@ -124,7 +124,7 @@ settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000",
+        "http://localhost:8080",
         "http://localhost:8080",
         "http://localhost:8001",
         "http://127.0.0.1:8080",
@@ -158,9 +158,11 @@ app.add_middleware(MetricsMiddleware, service_name="datatrack-ai")
 from .routers import documents_router
 from .routers.realtime import router as realtime_router
 from .routers.notifications import router as notifications_router
+from .routers.auth import router as auth_router
 app.include_router(documents_router)
 app.include_router(realtime_router)
 app.include_router(notifications_router)
+app.include_router(auth_router)
 
 
 # Dependency injection

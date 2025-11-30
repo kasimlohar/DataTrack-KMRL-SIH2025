@@ -172,10 +172,10 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category');
-    
+
     // Business logic
     const documents = await fetchDocuments(category);
-    
+
     return NextResponse.json({
       success: true,
       data: documents
@@ -199,14 +199,14 @@ import { createClient } from '@/lib/supabase/client';
 
 async function getDocuments(userId: string) {
   const supabase = createClient();
-  
+
   const { data, error } = await supabase
     .from('documents')
     .select('*, document_content(*)')
     .eq('created_by', userId)
     .order('created_at', { ascending: false })
     .limit(20);
-  
+
   if (error) throw error;
   return data;
 }
@@ -255,12 +255,12 @@ export function ComponentName({ userId, onComplete }: ComponentProps) {
   // 1. State declarations
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState([]);
-  
+
   // 2. Effects
   useEffect(() => {
     fetchData();
   }, [userId]);
-  
+
   // 3. Event handlers
   const handleSubmit = async () => {
     setLoading(true);
@@ -274,15 +274,15 @@ export function ComponentName({ userId, onComplete }: ComponentProps) {
       setLoading(false);
     }
   };
-  
+
   // 4. Early returns
   if (loading) return ;
-  
+
   // 5. Main render
   return (
-    
+
       {/* JSX */}
-    
+
   );
 }
 ```
@@ -309,15 +309,15 @@ export function DocumentForm() {
       category: 'ENGINEERING',
     },
   });
-  
+
   const onSubmit = async (data: FormData) => {
     // Handle submission
   };
-  
+
   return (
-    
+
       {/* Form fields */}
-    
+
   );
 }
 ```
@@ -350,8 +350,8 @@ export const useDocumentStore = create((set) => ({
   loading: false,
   setDocuments: (documents) => set({ documents }),
   selectDocument: (document) => set({ selectedDocument: document }),
-  addDocument: (document) => set((state) => ({ 
-    documents: [document, ...state.documents] 
+  addDocument: (document) => set((state) => ({
+    documents: [document, ...state.documents]
   })),
   clearSelection: () => set({ selectedDocument: null }),
 }));
@@ -369,7 +369,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
 async function classifyDocument(text: string) {
   const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-  
+
   const prompt = `
 You are a document classifier for KMRL (Kochi Metro Rail Limited).
 Classify this document into one of these categories:
@@ -396,7 +396,7 @@ Return ONLY a JSON object with this structure:
 
   const result = await model.generateContent(prompt);
   const response = result.response.text();
-  
+
   // Clean and parse response
   const cleaned = response.replace(/```json|```/g, '').trim();
   return JSON.parse(cleaned);
@@ -417,7 +417,7 @@ const handleClick = (event: any) => {};
 const [data, setData] = useState();
 
 // Hardcoded values
-const API_URL = 'http://localhost:3000/api';
+const API_URL = 'http://localhost:8080/api';
 
 // Missing types
 export function Component(props) {}
@@ -478,27 +478,27 @@ export function DemoReadyUpload() {
   const handleUpload = async (file: File) => {
     setUploading(true);
     setProgress(0);
-    
+
     try {
       // Simulate progress for demo
       const interval = setInterval(() => {
         setProgress(prev => Math.min(prev + 10, 90));
       }, 200);
-      
+
       // Actual upload
       const formData = new FormData();
       formData.append('file', file);
-      
+
       const response = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
       });
-      
+
       clearInterval(interval);
       setProgress(100);
-      
+
       if (!response.ok) throw new Error('Upload failed');
-      
+
       setCompleted(true);
       toast.success('Document uploaded successfully!');
     } catch (error) {
@@ -509,26 +509,26 @@ export function DemoReadyUpload() {
   };
 
   return (
-    
+
       {uploading && (
-        
-          
-            
+
+
+
             Uploading... {progress}%
-          
-          
-            
-          
-        
+
+
+
+
+
       )}
-      
+
       {completed && (
-        
-          
+
+
           Upload complete!
-        
+
       )}
-    
+
   );
 }
 ```

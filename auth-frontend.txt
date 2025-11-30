@@ -1,0 +1,1359 @@
+./lib/supabase.ts
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+
+---
+
+./lib/auth.ts
+import { supabase } from './supabase'
+
+export interface AuthUser {
+  id: string
+  email: string
+  name?: string
+  role?: string
+}
+
+export class AuthService {
+  /**
+   * Sign in with email and password
+   */
+  static async signIn(email: string, password: string) {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    })
+
+    if (error) throw error
+    return data
+  }
+
+  /**
+   * Sign up with email and password
+   */
+  static async signUp(email: string, password: string, name?: string) {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          name: name || email.split('@')[0]
+        }
+      }
+    })
+
+    if (error) throw error
+    return data
+  }
+
+  /**
+   * Sign out current user
+   */
+  static async signOut() {
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
+  }
+
+  /**
+   * Get current user
+   */
+  static async getCurrentUser(): Promise<AuthUser | null> {
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) return null
+
+    return {
+      id: user.id,
+      email: user.email!,
+      name: user.user_metadata?.name || user.email!.split('@')[0],
+      role: user.user_metadata?.role || 'user'
+    }
+  }
+
+  /**
+   * Get current session with JWT token
+   */
+  static async getSession() {
+    const { data: { session } } = await supabase.auth.getSession()
+    return session
+  }
+
+  /**
+   * Get JWT token for API calls
+   */
+  static async getToken(): Promise<string | null> {
+    const session = await this.getSession()
+    return session?.access_token || null
+  }
+
+  /**
+   * Listen to auth state changes
+   */
+  static onAuthStateChange(callback: (user: AuthUser | null) => void) {
+    return supabase.auth.onAuthStateChange(async (event, session) => {
+      const user = session?.user ? {
+        id: session.user.id,
+        email: session.user.email!,
+        name: session.user.user_metadata?.name || session.user.email!.split('@')[0],
+        role: session.user.user_metadata?.role || 'user'
+      } : null
+
+      callback(user)
+    })
+  }
+}
+
+
+---
+./contexts/auth-context.tsx
+
+'use client'
+
+import { AuthService, type AuthUser } from '@/lib/auth'
+import React, { createContext, useContext, useEffect, useState } from 'react'
+
+interface AuthContextType {
+  user: AuthUser | null
+  loading: boolean
+  signIn: (email: string, password: string) => Promise<void>
+  signUp: (email: string, password: string, name?: string) => Promise<void>
+  signOut: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    // Get initial user
+    AuthService.getCurrentUser().then(setUser).finally(() => setLoading(false))
+
+    // Listen for auth changes
+    const { data: { subscription } } = AuthService.onAuthStateChange(setUser)
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const signIn = async (email: string, password: string) => {
+    await AuthService.signIn(email, password)
+    // User state will be updated via onAuthStateChange
+  }
+
+  const signUp = async (email: string, password: string, name?: string) => {
+    await AuthService.signUp(email, password, name)
+    // User state will be updated via onAuthStateChange
+  }
+
+  const signOut = async () => {
+    await AuthService.signOut()
+    // User state will be updated via onAuthStateChange
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}
+
+
+---
+./components/auth/auth-guard.tsx
+
+'use client'
+
+import { useAuth } from '@/contexts/auth-context'
+import { useRouter } from 'next/navigation'
+import { useEffect } from 'react'
+
+interface AuthGuardProps {
+  children: React.ReactNode
+  redirectTo?: string
+}
+
+export function AuthGuard({ children, redirectTo = '/login' }: AuthGuardProps) {
+  const { user, loading } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push(redirectTo)
+    }
+  }, [user, loading, router, redirectTo])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return null // Will redirect via useEffect
+  }
+
+  return <>{children}</>
+}
+
+
+---
+./app/(auth)/login/page.tsx and ./app/(auth)/register/page.tsx
+
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Logo } from "@/components/ui/logo";
+import { useAuth } from "@/contexts/auth-context";
+import { Eye, EyeOff, Shield } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+
+const LoginPage = () => {
+  const [showPassword, setShowPassword] = useState(false);
+  const [credentials, setCredentials] = useState({ username: "", password: "" });
+  const [loading, setLoading] = useState(false);
+  const { signIn } = useAuth();
+  const router = useRouter();
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      await signIn(credentials.username, credentials.password);
+      toast.success('Signed in successfully!');
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || 'Sign in failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const quickLogin = async (email: string, password: string) => {
+    setLoading(true);
+    try {
+      await signIn(email, password);
+      toast.success('Signed in successfully!');
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast.error(error.message || 'Sign in failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-primary flex items-center justify-center p-4">
+      <Card className="w-full max-w-md shadow-elevated">
+        <CardHeader className="text-center space-y-4">
+          <div className="flex flex-col items-center justify-center gap-2">
+            <Logo
+              variant="icon"
+              size="proportional"
+              clickable={false}
+              showText={true}
+              textLayout="vertical"
+              textAlign="center"
+            />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                type="text"
+                placeholder="Enter your username"
+                value={credentials.username}
+                onChange={(e) => setCredentials({ ...credentials, username: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  value={credentials.password}
+                  onChange={(e) => setCredentials({ ...credentials, password: e.target.value })}
+                  required
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
+            <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90" disabled={loading}>
+              <Shield className="h-4 w-4 mr-2" />
+              {loading ? 'Signing In...' : 'Sign In'}
+            </Button>
+          </form>
+
+          <div className="mt-6">
+            <div className="text-center text-sm font-medium text-muted-foreground mb-3">
+              Quick Login
+            </div>
+            <div className="space-y-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => quickLogin("admin@kmrl.gov.in", "admin123")}
+                disabled={loading}
+              >
+                admin@kmrl.gov.in
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => quickLogin("test@kmrl.co.in", "password123")}
+                disabled={loading}
+              >
+                test@kmrl.co.in
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => quickLogin("safety@kmrl.gov.in", "safety123")}
+                disabled={loading}
+              >
+                safety@kmrl.gov.in
+              </Button>
+            </div>
+          </div>
+          <div className="mt-6 text-center text-xs text-muted-foreground">
+            Kochi Metro Rail Limited - Secure Document Management
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default LoginPage;
+
+
+export default function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <div className="auth-layout">
+      {children}
+    </div>
+  )
+}
+
+
+---
+
+./app/layout.tsx and ./app/(dashboard)/layout.tsx
+
+import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/contexts/auth-context";
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import './globals.css';
+
+const inter = Inter({ subsets: ['latin'] })
+
+export const metadata: Metadata = {
+  title: 'DataTrack - KMRL Document Management System',
+  description: 'Comprehensive document management system for Kochi Metro Rail Limited (KMRL)',
+  keywords: 'document management, KMRL, Kochi Metro, compliance tracking',
+  authors: [{ name: 'KMRL' }],
+  openGraph: {
+    title: 'DataTrack - KMRL Document Management System',
+    description: 'Comprehensive document management system for Kochi Metro Rail Limited',
+    type: 'website',
+  },
+}
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body className={inter.className} suppressHydrationWarning={true}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <AuthProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+              {children}
+            </TooltipProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  )
+}
+
+
+"use client";
+
+import { AuthGuard } from "@/components/auth/auth-guard";
+import { Navbar } from "@/components/layout/Navbar";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { NotificationProvider } from "@/components/notification-provider";
+import { useAuth } from "@/contexts/auth-context";
+import { useSSE } from "@/hooks/use-sse";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+// SSE Provider component
+function SSEProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+
+  // Initialize SSE connection when user is available
+  const { isConnected, error } = useSSE({
+    autoConnect: true,
+    showToasts: true,
+    handlers: {
+      onConnectionEstablished: (data) => {
+        console.log('🎉 Real-time notifications connected for:', user?.email);
+      },
+      onError: (err) => {
+        console.error('🚨 SSE Connection Error:', err);
+      }
+    }
+  });
+
+  useEffect(() => {
+    if (user) {
+      console.log('👤 User logged in, initializing SSE for:', user.email, 'ID:', user.id);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (isConnected) {
+      console.log('🔔 SSE connected, ready to receive notifications');
+    } else if (error) {
+      console.error('❌ SSE connection error:', error);
+    }
+  }, [isConnected, error]);
+
+  return <>{children}</>;
+}
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [queryClient] = useState(() => new QueryClient());
+
+  return (
+    <AuthGuard>
+      <QueryClientProvider client={queryClient}>
+        <NotificationProvider>
+          <SSEProvider>
+            <div className="min-h-screen bg-background">
+              <Navbar />
+              <div className="flex">
+                <Sidebar />
+                <main className="flex-1 p-6">
+                  {children}
+                </main>
+              </div>
+            </div>
+          </SSEProvider>
+        </NotificationProvider>
+      </QueryClientProvider>
+    </AuthGuard>
+  );
+}
+
+---
+
+./app/api/*
+
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function POST(request: NextRequest) {
+  try {
+    const { notificationIds } = await request.json();
+
+    if (!notificationIds || !Array.isArray(notificationIds)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid notification IDs provided' },
+        { status: 400 }
+      );
+    }
+
+    // In a real app, you would update multiple notifications in database
+    console.log(`Marking ${notificationIds.length} notifications as read:`, notificationIds);
+
+    return NextResponse.json({
+      success: true,
+      message: `${notificationIds.length} notifications marked as read`,
+      data: { updatedCount: notificationIds.length }
+    });
+  } catch (error) {
+    console.error('Failed to mark notifications as read:', error);
+    return NextResponse.json(
+      { success: false, error: 'Failed to update notifications' },
+      { status: 500 }
+    );
+  }
+}
+
+
+import { NextRequest, NextResponse } from 'next/server';
+
+// Mock notification data for testing
+const mockNotifications = [
+  {
+    id: 'notif_1',
+    title: 'Document Processing Complete',
+    message: 'Your safety report "Monthly Safety Audit - November 2025" has been successfully processed and categorized.',
+    type: 'success' as const,
+    category: 'document' as const,
+    priority: 'medium' as const,
+    isRead: false,
+    isArchived: false,
+    documentId: 'doc_123',
+    actionUrl: '/dashboard/document/doc_123',
+    actionLabel: 'View Document',
+    createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
+  },
+  {
+    id: 'notif_2',
+    title: 'Compliance Alert',
+    message: 'Document "Engineering Standards Update" requires immediate attention due to regulatory changes.',
+    type: 'warning' as const,
+    category: 'compliance' as const,
+    priority: 'high' as const,
+    isRead: false,
+    isArchived: false,
+    actionUrl: '/dashboard/compliance',
+    actionLabel: 'View Details',
+    createdAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(), // 15 minutes ago
+  },
+  {
+    id: 'notif_3',
+    title: 'System Maintenance',
+    message: 'Scheduled maintenance will occur tonight from 2:00 AM to 4:00 AM. Document processing may be temporarily unavailable.',
+    type: 'info' as const,
+    category: 'system' as const,
+    priority: 'low' as const,
+    isRead: true,
+    isArchived: false,
+    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
+  },
+  {
+    id: 'notif_4',
+    title: 'Document Upload Failed',
+    message: 'Upload of "Financial Report Q4" failed due to file corruption. Please try uploading again.',
+    type: 'error' as const,
+    category: 'document' as const,
+    priority: 'medium' as const,
+    isRead: false,
+    isArchived: false,
+    actionUrl: '/dashboard/upload',
+    actionLabel: 'Try Again',
+    createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // 30 minutes ago
+  },
+  {
+    id: 'notif_5',
+    title: 'New User Registered',
+    message: 'Sarah Johnson (Operations Manager) has joined the system and requires access approval.',
+    type: 'info' as const,
+    category: 'user' as const,
+    priority: 'medium' as const,
+    isRead: false,
+    isArchived: false,
+    actionUrl: '/dashboard/users',
+    actionLabel: 'Manage Users',
+    createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(), // 45 minutes ago
+  }
+];
+
+export async function GET(request: NextRequest) {
+  try {
+    // In a real app, you would fetch from database based on user ID
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get('userId');
+    const limit = parseInt(searchParams.get('limit') || '50');
+    const offset = parseInt(searchParams.get('offset') || '0');
+    const category = searchParams.get('category');
+    const isRead = searchParams.get('isRead');
+
+    let filteredNotifications = [...mockNotifications];
+
+    // Apply filters
+    if (category) {
+      filteredNotifications = filteredNotifications.filter(n => n.category === category);
+    }
+
+    if (isRead !== null) {
+      const readFilter = isRead === 'true';
+      filteredNotifications = filteredNotifications.filter(n => n.isRead === readFilter);
+    }
+
+    // Apply pagination
+    const paginatedNotifications = filteredNotifications
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(offset, offset + limit);
+
+    const unreadCount = mockNotifications.filter(n => !n.isRead && !n.isArchived).length;
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        notifications: paginatedNotifications,
+        unreadCount,
+        total: filteredNotifications.length,
+        hasMore: offset + limit < filteredNotifications.length,
+      }
+    });
+  } catch (error) {
+    console.error('Failed to fetch notifications:', error);
+    return NextResponse.json(
+      { success: false, error: 'Failed to fetch notifications' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { title, message, type, category, priority, userId, documentId, actionUrl } = body;
+
+    // Validate required fields
+    if (!title || !message || !type || !category) {
+      return NextResponse.json(
+        { success: false, error: 'Missing required fields' },
+        { status: 400 }
+      );
+    }
+
+    // In a real app, you would save to database
+    const notification = {
+      id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      title,
+      message,
+      type,
+      category,
+      priority: priority || 'medium',
+      isRead: false,
+      isArchived: false,
+      userId,
+      documentId,
+      actionUrl,
+      actionLabel: actionUrl ? 'View Details' : undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    // Here you would also trigger real-time updates via WebSocket/SSE
+
+    return NextResponse.json({
+      success: true,
+      data: notification,
+      message: 'Notification created successfully'
+    });
+  } catch (error) {
+    console.error('Failed to create notification:', error);
+    return NextResponse.json(
+      { success: false, error: 'Failed to create notification' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const notificationId = searchParams.get('id');
+    const body = await request.json();
+
+    if (!notificationId) {
+      return NextResponse.json(
+        { success: false, error: 'Notification ID required' },
+        { status: 400 }
+      );
+    }
+
+    // In a real app, you would update in database
+    console.log(`Updating notification ${notificationId}:`, body);
+
+    return NextResponse.json({
+      success: true,
+      message: 'Notification updated successfully'
+    });
+  } catch (error) {
+    console.error('Failed to update notification:', error);
+    return NextResponse.json(
+      { success: false, error: 'Failed to update notification' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const notificationId = searchParams.get('id');
+
+    if (!notificationId) {
+      return NextResponse.json(
+        { success: false, error: 'Notification ID required' },
+        { status: 400 }
+      );
+    }
+
+    // In a real app, you would delete from database
+    console.log(`Deleting notification ${notificationId}`);
+
+    return NextResponse.json({
+      success: true,
+      message: 'Notification deleted successfully'
+    });
+  } catch (error) {
+    console.error('Failed to delete notification:', error);
+    return NextResponse.json(
+      { success: false, error: 'Failed to delete notification' },
+      { status: 500 }
+    );
+  }
+}
+
+
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function GET(request: NextRequest) {
+  // Simple test endpoint to trigger frontend notification
+  return NextResponse.json({
+    success: true,
+    message: 'Test notification endpoint called successfully',
+    timestamp: new Date().toISOString()
+  });
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+
+    // Simulate some processing
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    return NextResponse.json({
+      success: true,
+      message: 'Test operation completed successfully',
+      data: body,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    return NextResponse.json({
+      success: false,
+      error: 'Test operation failed',
+      timestamp: new Date().toISOString()
+    }, { status: 500 });
+  }
+}
+
+
+---
+./lib/api-client.ts and ./lib/api-service.ts
+
+// frontend/lib/api-client.ts
+import { AuthService } from './auth';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'
+
+/**
+ * Enhanced fetch wrapper that automatically includes auth headers and parses JSON.
+ * Returns a normalized object { ok, status, data, error, raw }.
+ */
+export async function apiClient(
+  url: string,
+  options: RequestInit = {}
+): Promise<{ ok: boolean; status: number; data?: any; error?: any; raw?: Response }> {
+  const token = await AuthService.getToken?.() // may be undefined if not implemented
+
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string> || {})
+  }
+
+  // only set JSON content-type for JSON body requests; do not force for presigned uploads etc.
+  if (options.body && !(options.body instanceof FormData) && !(options.body instanceof URLSearchParams) && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+
+  const config: RequestInit = {
+    ...options,
+    headers
+  }
+
+  const fullUrl = url.startsWith('http') ? url : `${API_BASE_URL}${url}`
+
+  try {
+    const res = await fetch(fullUrl, config)
+
+    const contentType = res.headers.get('content-type') || ''
+    let parsed: any = null
+    if (contentType.includes('application/json')) {
+      parsed = await res.json()
+    } else {
+      // not JSON — preserve text
+      parsed = await res.text()
+    }
+
+    if (!res.ok) {
+      return { ok: false, status: res.status, error: parsed, raw: res }
+    }
+
+    // Normalized success shape
+    return { ok: true, status: res.status, data: parsed, raw: res }
+  } catch (err) {
+    return { ok: false, status: 0, error: err, raw: undefined as any }
+  }
+}
+
+/**
+ * Convenience helpers
+ */
+export const api = {
+  get: (url: string, options?: RequestInit) => apiClient(url, { method: 'GET', ...options }),
+  post: (url: string, data?: any, options?: RequestInit) =>
+    apiClient(url, { method: 'POST', body: data ? JSON.stringify(data) : undefined, ...options }),
+  put: (url: string, data?: any, options?: RequestInit) =>
+    apiClient(url, { method: 'PUT', body: data ? JSON.stringify(data) : undefined, ...options }),
+  delete: (url: string, options?: RequestInit) => apiClient(url, { method: 'DELETE', ...options })
+}
+
+
+/**
+ * API service layer for DataTrack backend integration.
+ * Maps UI actions to stable API endpoints.
+ */
+
+import { AuthService } from './auth';
+
+// API base URL
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
+
+// Get user ID for API calls
+const getUserId = async (): Promise<string> => {
+  const user = await AuthService.getCurrentUser();
+  return user?.id || '18da6012-2c28-4eef-8f6e-90416211db48'; // Default test user
+};
+
+// Common headers for API calls
+const getHeaders = async (includeAuth: boolean = true): Promise<Record<string, string>> => {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  if (includeAuth) {
+    const token = await AuthService.getToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+  }
+
+  return headers;
+};
+
+// Upload-related API calls
+export const uploadAPI = {
+  /**
+   * Get presigned upload URL from backend
+   */
+  async getPresignedUrl(file: File) {
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/presign?user_id=${userId}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        filename: file.name,
+        content_type: file.type,
+        file_size: file.size,
+        metadata: {
+          original_filename: file.name,
+          upload_timestamp: new Date().toISOString()
+        }
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Failed to get upload URL' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  },
+
+  /**
+   * Notify backend that file upload is complete
+   */
+  async notifyUploadComplete(documentId: string, s3Key: string, fileSize: number) {
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/uploaded?user_id=${userId}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        s3_key: s3Key,
+        file_size: fileSize,
+        etag: null
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Failed to notify upload complete' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  },
+
+  /**
+   * Proxy upload (fallback method)
+   */
+  async proxyUpload(file: File) {
+    const userId = await getUserId();
+    const token = await AuthService.getToken();
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('user_id', userId);
+
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/upload-proxy`, {
+      method: 'POST',
+      headers,
+      body: formData
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Proxy upload failed' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+};
+
+// Document management API calls
+export const documentAPI = {
+  /**
+   * Get document metadata and processing results
+   */
+  async getDocument(documentId: string) {
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}?user_id=${userId}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error('Document not found');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to get document' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  },
+
+  /**
+   * List user's documents with filtering
+   */
+  async listDocuments(filters: {
+    category?: string;
+    status?: string;
+    query?: string;
+    page?: number;
+    page_size?: number;
+  } = {}) {
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const searchParams = new URLSearchParams({
+      user_id: userId,
+      page: (filters.page || 1).toString(),
+      page_size: (filters.page_size || 20).toString()
+    });
+
+    if (filters.category) searchParams.append('category', filters.category);
+    if (filters.status) searchParams.append('status', filters.status);
+    if (filters.query) searchParams.append('query', filters.query);
+
+    const response = await fetch(`${API_BASE_URL}/api/documents?${searchParams}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Failed to list documents' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  },
+
+  /**
+   * Request reprocessing of a document
+   */
+  async reprocessDocument(documentId: string, forceReprocess: boolean = false) {
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/process?user_id=${userId}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        document_id: documentId,
+        force_reprocess: forceReprocess,
+        include_ocr: true,
+        include_classification: true,
+        include_extraction: true,
+        include_priority: true,
+        include_summary: true
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Failed to start reprocessing' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  },
+
+  /**
+   * Get download URL for a document
+   */
+  async getDownloadUrl(documentId: string) {
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/download?user_id=${userId}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Failed to get download URL' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+};
+
+// Search API calls
+export const searchAPI = {
+  /**
+   * Perform semantic search across documents
+   */
+  async semanticSearch(query: string, options: {
+    top_k?: number;
+    filters?: Record<string, any>;
+    include_metadata?: boolean;
+  } = {}) {
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/search`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        query,
+        top_k: options.top_k || 10,
+        filters: options.filters || null,
+        include_metadata: options.include_metadata !== false
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Search failed' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  },
+
+  /**
+   * Get similar documents to a given document
+   */
+  async getSimilarDocuments(documentId: string, topK: number = 5) {
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/similar/${documentId}?top_k=${topK}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Failed to get similar documents' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+};
+
+// Processing API calls
+export const processingAPI = {
+  /**
+   * Process document using the AI pipeline (alternative to document-specific processing)
+   */
+  async processDocument(request: {
+    document_id: string;
+    text?: string;
+    image_base64?: string;
+    file_url?: string;
+    file_type?: string;
+    processing_mode?: string;
+    metadata?: Record<string, any>;
+  }) {
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/process`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        document_id: request.document_id,
+        text: request.text || null,
+        image_base64: request.image_base64 || null,
+        file_url: request.file_url || null,
+        file_type: request.file_type || 'pdf',
+        processing_mode: request.processing_mode || 'full',
+        callback_url: null,
+        metadata: request.metadata || null
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Processing failed' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+};
+
+// Analytics and stats
+export const analyticsAPI = {
+  /**
+   * Get processing statistics
+   */
+  async getProcessingStats() {
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/stats/processing?user_id=${userId}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Failed to get stats' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+};
+
+// Utility functions
+export const apiUtils = {
+  /**
+   * Test backend connectivity
+   */
+  async testConnection(): Promise<{ success: boolean; data?: any; error?: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/health`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json' }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      return { success: true, data };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      return { success: false, error: message };
+    }
+  },
+
+  /**
+   * Get service health status
+   */
+  async getHealth() {
+    const response = await fetch(`${API_BASE_URL}/health`, {
+      method: 'GET'
+    });
+
+    if (!response.ok) {
+      throw new Error(`Health check failed: ${response.status}`);
+    }
+
+    return await response.json();
+  }
+};
+
+// Export all APIs as default
+export default {
+  upload: uploadAPI,
+  document: documentAPI,
+  search: searchAPI,
+  processing: processingAPI,
+  analytics: analyticsAPI,
+  utils: apiUtils
+};
+
+---
+.env.local and .env.example
+
+# ==============================================
+# DATATRACK FRONTEND - CLIENT ENVIRONMENT
+# ==============================================
+# Client-safe variables (exposed to browser)
+
+# ==============================================
+# SUPABASE (Client - Anonymous Key Only)
+# ==============================================
+NEXT_PUBLIC_SUPABASE_URL=https://shysrabubahrrosznqrv.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNoeXNyYWJ1YmFocnJvc3pucXJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg0ODE5NzEsImV4cCI6MjA3NDA1Nzk3MX0.TMri2aOLvIG5FqBWttgCxggx6gYxaJFcH3zyfxgKev8
+
+# ==============================================
+# API ENDPOINTS
+# ==============================================
+NEXT_PUBLIC_API_URL=http://localhost:8001
+NEXT_PUBLIC_AI_SERVICE_URL=http://localhost:8001
+
+# ==============================================
+# UPLOAD SETTINGS (Client)
+# ==============================================
+NEXT_PUBLIC_MAX_FILE_SIZE=52428800
+NEXT_PUBLIC_ALLOWED_FILE_TYPES=.pdf,.doc,.docx,.txt,.png,.jpg,.jpeg
+
+# ==============================================
+# FEATURE FLAGS
+# ==============================================
+NEXT_PUBLIC_ENABLE_ANALYTICS=true
+NEXT_PUBLIC_ENABLE_REAL_TIME=true
+NEXT_PUBLIC_ENABLE_OFFLINE_MODE=false
+
+# ==============================================
+# DEBUG (Development Only)
+# ==============================================
+NEXT_PUBLIC_DEBUG=true
+NEXT_PUBLIC_ENVIRONMENT=development
+
+
+-
+# Frontend Environment Variables
+# Copy to .env.local and update values as needed
+
+# Backend API URL - should match your running backend server
+NEXT_PUBLIC_API_URL=http://localhost:8001
+
+# Supabase Configuration (client-side, anonymous key only)
+NEXT_PUBLIC_SUPABASE_URL=https://qlyyazgvnmeczuaetyok.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFseXlhemdkbm1lY3p1YWV0eW9rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzI0MTU2MjcsImV4cCI6MjA0Nzk5MTYyN30.Ob5KxQJXKAvHzVNxibOFMIKoWA8dBPVif-qvpwFqAPQ
+
+# Feature Flags
+NEXT_PUBLIC_ENABLE_REAL_UPLOAD=true
+NEXT_PUBLIC_ENABLE_MOCK_MODE=false
+
+# Development Settings
+NEXT_PUBLIC_DEBUG_MODE=true
+RESEND_API_KEY=re_78u7mosW_HQfsHVJ8bq6GxdmUJVDpYuSE
+
+---
+next.config.js
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  env: {
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
+  },
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+      },
+      {
+        protocol: 'https',
+        hostname: 'localhost',
+      }
+    ],
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${process.env.NEXT_PUBLIC_API_URL}/api/:path*`,
+      },
+    ];
+  },
+  transpilePackages: ['lucide-react'],
+}
+
+---

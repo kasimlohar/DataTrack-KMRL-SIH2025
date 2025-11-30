@@ -72,11 +72,51 @@ export class AuthService {
   }
 
   /**
-   * Get JWT token for API calls
+   * Get JWT access token for API calls
    */
   static async getToken(): Promise<string | null> {
-    const session = await this.getSession()
-    return session?.access_token || null
+    try {
+      const session = await this.getSession()
+      return session?.access_token || null
+    } catch (error) {
+      console.error('Failed to get access token:', error)
+      return null
+    }
+  }
+
+  /**
+   * Get refresh token
+   */
+  static async getRefreshToken(): Promise<string | null> {
+    try {
+      const session = await this.getSession()
+      return session?.refresh_token || null
+    } catch (error) {
+      console.error('Failed to get refresh token:', error)
+      return null
+    }
+  }
+
+  /**
+   * Refresh the current session
+   */
+  static async refreshSession() {
+    const { data, error } = await supabase.auth.refreshSession()
+    if (error) throw error
+    return data
+  }
+
+  /**
+   * Check if user is authenticated
+   */
+  static async isAuthenticated(): Promise<boolean> {
+    try {
+      const session = await this.getSession()
+      return !!session?.access_token
+    } catch (error) {
+      console.error('Failed to check authentication status:', error)
+      return false
+    }
   }
 
   /**
@@ -84,6 +124,10 @@ export class AuthService {
    */
   static onAuthStateChange(callback: (user: AuthUser | null) => void) {
     return supabase.auth.onAuthStateChange(async (event, session) => {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Auth state change:', event, !!session)
+      }
+
       const user = session?.user ? {
         id: session.user.id,
         email: session.user.email!,

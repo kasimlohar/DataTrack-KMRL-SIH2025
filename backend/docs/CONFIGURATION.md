@@ -58,7 +58,7 @@ RATE_LIMIT_REQUESTS=100
 RATE_LIMIT_WINDOW=60
 
 # CORS
-ALLOWED_ORIGINS=["http://localhost:3000","http://localhost:8000", "http://localhost:8080"]
+ALLOWED_ORIGINS=["http://localhost:8080","http://localhost:8000", "http://localhost:8080"]
 
 # Logging
 LOG_LEVEL=INFO
@@ -185,7 +185,7 @@ Internal Gemini `RateLimiter` uses `GEMINI_RPM_LIMIT` and `GEMINI_TPM_LIMIT` rat
 
 | Variable          | Required | Default                                        | Description |
 |-------------------|----------|------------------------------------------------|-------------|
-| `ALLOWED_ORIGINS` | No       | `["http://localhost:3000","http://localhost:8000"]` | List of allowed origins for CORS middleware. |
+| `ALLOWED_ORIGINS` | No       | `["http://localhost:8080","http://localhost:8000"]` | List of allowed origins for CORS middleware. |
 | `LOG_LEVEL`       | No       | `INFO`                                         | Logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
 | `LOG_FORMAT`      | No       | `json`                                         | Log format indicator (used by infra/logging stack). |
 

@@ -1,14 +1,43 @@
-# DataTrack AI Service – API Documentation
+# DataTrack API Documentation
 
-Base URL (local development): `http://localhost:8001`
+## Overview
 
-FastAPI auto-docs:
+DataTrack is an AI-powered document automation system for Kochi Metro Rail Limited (KMRL). This documentation covers both the AI processing service and the document management APIs.
+
+### Base URLs
+- **AI Service** (local development): `http://localhost:8001`
+- **Document API** (local development): `http://localhost:8001/api`
+- **Frontend** (local development): `http://localhost:8080`
+
+### Interactive Documentation
 - Swagger UI: `GET /docs`
 - ReDoc: `GET /redoc`
 
 ---
 
-## Conventions
+## Authentication
+
+DataTrack uses JWT-based authentication with role-based access control (RBAC).
+
+### User Roles
+- **ADMIN**: Full system access, user management
+- **EXECUTIVE**: Document oversight, analytics access
+- **MANAGER**: Department document management
+- **STAFF**: Document upload and processing
+- **VIEWER**: Read-only document access
+
+### Authentication Flow
+1. **Login**: `POST /auth/login` - Get JWT token
+2. **Token Refresh**: `POST /auth/refresh` - Refresh expired token
+3. **Logout**: `POST /auth/logout` - Invalidate session
+
+### Headers
+All authenticated requests must include:
+```
+Authorization: Bearer <jwt_token>
+```
+
+## Response Conventions
 
 All JSON responses use a common envelope:
 
@@ -23,35 +52,77 @@ interface BaseResponse<T> {
 }
 ```
 
-Unless otherwise noted, error responses follow:
+### Error Responses
+- **400 Bad Request**: Invalid request data
+- **401 Unauthorized**: Missing or invalid authentication
+- **403 Forbidden**: Insufficient permissions
+- **404 Not Found**: Resource not found
+- **429 Too Many Requests**: Rate limit exceeded
+- **500 Internal Server Error**: Server error
 
+Example error response:
 ```json
 {
-  "detail": "Error message here"
+  "success": false,
+  "error": "Document not found",
+  "message": "The requested document could not be located",
+  "timestamp": "2025-11-30T10:30:00Z"
 }
 ```
 
-Rate limiting (logical, enforced via settings):
-- `RATE_LIMIT_REQUESTS`: default 100 requests
-- `RATE_LIMIT_WINDOW`: 60 seconds
+### Rate Limiting
+- **AI Processing**: 100 requests per 60 seconds per user
+- **Document Upload**: 50 uploads per hour per user
+- **Search Queries**: 200 requests per minute per user
 
 ---
 
-## 1. `GET /health` – Health Check
+## Document Management API
 
-Returns service health status, version, uptime, and dependency health.
+### Document Status Flow
+```
+PENDING → UPLOADED → PROCESSING → PROCESSED/FAILED
+                                ↓
+                             ARCHIVED
+```
+
+### Document Categories
+- **ENGINEERING**: Technical specifications, blueprints
+- **MAINTENANCE**: Service reports, repair logs
+- **SAFETY**: Incident reports, safety protocols
+- **FINANCIAL**: Invoices, budgets, financial reports
+- **REGULATORY**: Compliance documents, permits
+- **HR**: Employee records, policies
+- **LEGAL**: Contracts, legal notices
+- **OPERATIONAL**: Daily reports, schedules
+
+---
+
+## Health & System Status
+
+### 1. `GET /health` – System Health Check
+
+Returns comprehensive system health status including all dependencies.
 
 **Method & Path**
 - `GET /health`
+
+**Authentication**: None required
 
 **Response Schema**
 
 ```ts
 interface HealthStatus {
-  status: string;                // "healthy" | "degraded"
+  status: string;                // "healthy" | "degraded" | "unhealthy"
   version: string;               // e.g. "1.0.0"
   uptime_seconds: number;
-  services: Record<string, string>; // e.g. { gemini: "healthy", cache: "disabled" }
+  services: {
+    gemini: string;              // "healthy" | "unhealthy"
+    google_natural_language: string; // "healthy" | "fallback_mode" | "unavailable"
+    supabase: string;            // "healthy" | "unhealthy"
+    cache: string;               // "healthy" | "disabled" | "unhealthy"
+    sse: string;                 // "healthy (X connections)" | "unhealthy"
+  };
 }
 
 type HealthResponse = BaseResponse<HealthStatus>;
@@ -68,23 +139,484 @@ type HealthResponse = BaseResponse<HealthStatus>;
     "uptime_seconds": 1234.56,
     "services": {
       "gemini": "healthy",
-      "cache": "disabled"
+      "google_natural_language": "healthy",
+      "supabase": "healthy",
+      "cache": "disabled",
+      "sse": "healthy (3 connections)"
     }
   },
   "message": "AI Service operational",
-  "timestamp": "2025-11-25T08:30:00Z"
+  "timestamp": "2025-11-30T08:30:00Z"
 }
 ```
 
-**Error Responses**
-- `500` – if startup dependencies fail (Gemini, cache); FastAPI-style `{ "detail": "..." }`.
+### 2. `GET /api/v1/services/google-cloud/status` – Google Cloud Services Status
 
-**Rate Limiting**
-- Very lightweight; typically exempt from strict throttling.
+Detailed status check for Google Cloud Natural Language API.
+
+**Method & Path**
+- `GET /api/v1/services/google-cloud/status`
+
+**Authentication**: None required
+
+**Response Schema**
+
+```ts
+interface GoogleCloudStatus {
+  service_available: boolean;
+  client_initialized: boolean;
+  credentials_path: string | null;
+  fallback_mode: boolean;
+  error?: string;
+}
+```
+
+**Example Response**
+
+```json
+{
+  "success": true,
+  "data": {
+    "service_available": true,
+    "client_initialized": true,
+    "credentials_path": "/path/to/service-account.json",
+    "fallback_mode": false
+  },
+  "message": "Available"
+}
+```
 
 ---
 
-## 2. `POST /api/v1/process` – Full Document Processing Pipeline
+## Document Upload & Management API
+
+### 1. `POST /api/documents/presign` – Generate Presigned Upload URL
+
+Creates a document record and returns a presigned URL for direct browser-to-S3 upload.
+
+**Method & Path**
+- `POST /api/documents/presign?user_id={user_id}`
+
+**Authentication**: Required
+
+**Request Schema**
+
+```ts
+interface PresignedUploadRequest {
+  filename: string;              // Original filename (1-255 chars)
+  content_type: string;          // MIME type (application/pdf, image/jpeg, etc.)
+  file_size: number;             // File size in bytes (max 50MB)
+  category?: DocumentCategory;    // Optional expected category
+  metadata?: Record<string, any>; // Additional metadata
+}
+```
+
+**Response Schema**
+
+```ts
+interface PresignedUploadResponse {
+  document_id: string;           // Generated document ID
+  upload_url: string;            // Presigned S3 upload URL (PUT)
+  s3_key: string;               // S3 object key for the file
+  expires_at: string;           // URL expiration (ISO-8601)
+  max_file_size: number;        // Maximum allowed file size
+}
+
+type DocumentUploadResponse = BaseResponse<PresignedUploadResponse>;
+```
+
+**Example Request**
+
+```json
+{
+  "filename": "safety-report-nov2024.pdf",
+  "content_type": "application/pdf",
+  "file_size": 1024000,
+  "category": "SAFETY",
+  "metadata": {
+    "department": "safety",
+    "priority": "high"
+  }
+}
+```
+
+**Example Response**
+
+```json
+{
+  "success": true,
+  "data": {
+    "document_id": "doc-550e8400-e29b-41d4-a716-446655440000",
+    "upload_url": "https://s3.amazonaws.com/kmrl-docs/documents/user123/doc-550e8400.pdf?X-Amz-Algorithm=...",
+    "s3_key": "documents/user123/doc-550e8400.pdf",
+    "expires_at": "2025-11-30T11:15:00Z",
+    "max_file_size": 1024000
+  },
+  "message": "Presigned upload URL generated successfully"
+}
+```
+
+### 2. `POST /api/documents/{document_id}/uploaded` – Upload Completion Callback
+
+Notifies backend that file upload to S3 is complete and starts processing.
+
+**Method & Path**
+- `POST /api/documents/{document_id}/uploaded?user_id={user_id}`
+
+**Authentication**: Required
+
+**Request Schema**
+
+```ts
+interface DocumentUploadedRequest {
+  s3_key: string;                // S3 object key where file was uploaded
+  file_size: number;             // Actual uploaded file size
+  etag?: string;                 // S3 ETag for verification (optional)
+}
+```
+
+**Response Schema**
+
+```ts
+interface DocumentUploadedResponse {
+  document_id: string;
+  job_id: string;               // Background processing job ID
+  status: "PROCESSING";         // New document status
+  message: string;
+}
+```
+
+**Example Request**
+
+```json
+{
+  "s3_key": "documents/user123/doc-550e8400.pdf",
+  "file_size": 1024000,
+  "etag": "\"9bb58f26192e4ba00f01e2e7b136bbd8\""
+}
+```
+
+**Example Response**
+
+```json
+{
+  "success": true,
+  "document_id": "doc-550e8400-e29b-41d4-a716-446655440000",
+  "job_id": "job-991234-processing",
+  "status": "PROCESSING",
+  "message": "Upload confirmed, processing job enqueued"
+}
+```
+
+### 3. `GET /api/documents/{document_id}` – Get Document Metadata
+
+Retrieves document metadata and processing results.
+
+**Method & Path**
+- `GET /api/documents/{document_id}?user_id={user_id}`
+
+**Authentication**: Required
+
+**Response Schema**
+
+```ts
+interface DocumentMetadata {
+  id: string;
+  filename: string;
+  content_type: string;
+  file_size: number;
+  s3_key?: string;
+  status: DocumentStatus;        // PENDING | UPLOADED | PROCESSING | PROCESSED | FAILED | ARCHIVED
+  category?: DocumentCategory;
+  created_by: string;
+  created_at: string;           // ISO-8601
+  updated_at: string;           // ISO-8601
+
+  // Processing results (populated after processing)
+  extracted_text?: string;
+  classification_result?: {
+    category: string;
+    subcategory?: string;
+    confidence: number;
+    reasoning?: string;
+  };
+  extraction_result?: {
+    entities: Array<{
+      type: string;
+      value: string;
+      confidence: number;
+    }>;
+    key_information?: Record<string, any>;
+  };
+  priority_result?: {
+    priority_score: number;       // 1-10
+    priority_level: string;       // CRITICAL | HIGH | MEDIUM | LOW | ROUTINE
+    recommended_routing: string[];
+  };
+  summary_result?: {
+    executive_summary: string;
+    key_points: string[];
+    action_items: Array<{
+      action: string;
+      assignee?: string;
+      deadline?: string;
+    }>;
+  };
+
+  metadata?: Record<string, any>;
+  error_message?: string;
+  processing_time_ms?: number;
+}
+
+type DocumentMetadataResponse = BaseResponse<DocumentMetadata>;
+```
+
+### 4. `GET /api/documents` – List User Documents
+
+Lists documents with filtering, search, and pagination.
+
+**Method & Path**
+- `GET /api/documents?user_id={user_id}&page=1&page_size=20&category={category}&status={status}&query={query}`
+
+**Authentication**: Required
+
+**Query Parameters**
+- `user_id`: string (required) - User ID for access control
+- `page`: number (default: 1) - Page number
+- `page_size`: number (default: 20, max: 100) - Results per page
+- `category`: DocumentCategory (optional) - Filter by category
+- `status`: DocumentStatus (optional) - Filter by status
+- `query`: string (optional) - Search query
+
+**Response Schema**
+
+```ts
+interface DocumentListResponse {
+  documents: DocumentMetadata[];
+  total: number;                // Total documents matching criteria
+  page: number;
+  page_size: number;
+  has_more: boolean;
+}
+
+type DocumentListAPIResponse = BaseResponse<DocumentListResponse>;
+```
+
+### 5. `GET /api/documents/{document_id}/download` – Generate Download URL
+
+Creates a presigned URL for secure document download.
+
+**Method & Path**
+- `GET /api/documents/{document_id}/download?user_id={user_id}`
+
+**Authentication**: Required
+
+**Response Schema**
+
+```ts
+interface DocumentDownloadResponse {
+  download_url: string;          // Presigned S3 download URL
+  expires_at: string;           // URL expiration (ISO-8601)
+  filename: string;
+  content_type: string;
+  file_size: number;
+}
+
+type DocumentDownloadAPIResponse = BaseResponse<DocumentDownloadResponse>;
+```
+
+### 6. `DELETE /api/documents/{document_id}` – Archive Document
+
+Archives (soft deletes) a document.
+
+**Method & Path**
+- `DELETE /api/documents/{document_id}?user_id={user_id}`
+
+**Authentication**: Required
+
+**Response**
+
+```json
+{
+  "success": true,
+  "document_id": "doc-550e8400-e29b-41d4-a716-446655440000",
+  "message": "Document archived successfully"
+}
+```
+
+### 7. `POST /api/documents/{document_id}/process` – Manual Processing Trigger
+
+Manually starts or restarts document processing.
+
+**Method & Path**
+- `POST /api/documents/{document_id}/process?user_id={user_id}`
+
+**Authentication**: Required
+
+**Request Schema**
+
+```ts
+interface DocumentProcessingStart {
+  document_id: string;
+  force_reprocess: boolean;      // Force reprocessing if already processed
+  include_ocr: boolean;          // Include OCR step
+  include_classification: boolean;
+  include_extraction: boolean;
+  include_priority: boolean;
+  include_summary: boolean;
+}
+```
+
+### 8. Test Endpoints
+
+#### `GET /api/documents/test/supabase` – Test Database Connection
+
+Tests Supabase integration with write/read operations.
+
+**Method & Path**
+- `GET /api/documents/test/supabase`
+
+**Authentication**: None required (test endpoint)
+
+#### `POST /api/documents/test/workflow` – Test Complete Workflow
+
+Simulates complete document processing workflow.
+
+**Method & Path**
+- `POST /api/documents/test/workflow?user_id={user_id}&filename={filename}`
+
+---
+
+## Real-time Updates API
+
+### 1. `GET /api/realtime/updates` – Server-Sent Events Stream
+
+Subscribe to real-time document processing updates.
+
+**Method & Path**
+- `GET /api/realtime/updates?client_id={client_id}`
+
+**Authentication**: Optional (uses client_id if no auth)
+
+**Event Types**
+- `document_processed`: Document finished processing
+- `job_progress`: Processing progress updates
+- `notification`: System notifications
+
+**Example Events**
+
+```javascript
+// Job Progress Event
+data: {
+  "type": "job_progress",
+  "payload": {
+    "id": "job-456",
+    "document_id": "doc-789",
+    "status": "RUNNING",
+    "progress": 75,
+    "stage": "classification",
+    "message": "Classifying document type (75% complete)"
+  }
+}
+
+// Document Processed Event
+data: {
+  "type": "document_processed",
+  "payload": {
+    "id": "doc-789",
+    "title": "Safety Report Nov 2024",
+    "category": "SAFETY",
+    "status": "COMPLETED",
+    "priority": 8,
+    "summary": "Safety incident report processed successfully",
+    "confidence": 0.95
+  }
+}
+```
+
+### 2. `GET /api/realtime/status` – Real-time Connection Status
+
+Get current SSE connection statistics.
+
+**Method & Path**
+- `GET /api/realtime/status`
+
+**Response**
+
+```json
+{
+  "total_connections": 5,
+  "user_connections": 2,
+  "user_id": "user123"
+}
+```
+
+### 3. Test Real-time Endpoints
+
+- `POST /api/realtime/test/document-processed` – Send test document processed event
+- `POST /api/realtime/test/job-progress` – Send test job progress event
+- `POST /api/realtime/test/notification` – Send test notification
+
+---
+
+## Notification API
+
+### 1. `POST /api/notifications/test/critical` – Test Critical Notification
+
+Sends a test critical priority notification (email + in-app).
+
+**Method & Path**
+- `POST /api/notifications/test/critical?user_id={user_id}&recipient_email={email}`
+
+**Example Response**
+
+```json
+{
+  "success": true,
+  "message": "Critical test notification sent to demo-user-123 (test@kmrl.gov.in)",
+  "details": {
+    "type": "CRITICAL SAFETY INCIDENT",
+    "priority": 9,
+    "channels": ["email", "in_app"],
+    "recipients": ["Safety Officer", "Operations Manager", "Managing Director"]
+  }
+}
+```
+
+### 2. `POST /api/notifications/test/routine` – Test Routine Notification
+
+Sends a test routine notification (in-app only).
+
+### 3. `GET /api/notifications/config` – Get Notification Configuration
+
+Returns current notification system configuration and routing rules.
+
+**Response Schema**
+
+```ts
+interface NotificationConfig {
+  email_enabled: boolean;
+  notification_settings: {
+    enable_email_notifications: boolean;
+    critical_threshold: number;
+    high_threshold: number;
+    from_email: string;
+    admin_email: string;
+  };
+  routing_rules: Record<string, string[]>;
+  channels: {
+    critical: string[];
+    high: string[];
+    normal: string[];
+  };
+}
+```
+
+---
+
+## AI Processing Pipeline API
+
+### 2. `POST /api/v1/process` – Full Document Processing Pipeline
 
 Runs OCR (if needed), classification, entity extraction, priority scoring, and summarization in a single call.
 
@@ -1012,3 +1544,279 @@ Application-level logical limits:
 - `RATE_LIMIT_WINDOW` seconds (default 60)
 
 You can tighten these for production deployments using environment variables.
+
+---
+
+## Frontend API Integration
+
+The DataTrack frontend integrates with the backend APIs through a normalized API client that handles authentication, error handling, and request/response formatting.
+
+### API Client Configuration
+
+**Base Configuration**
+```typescript
+// frontend/lib/api-client.ts
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'
+
+// Normalized API response
+interface APIResponse<T> {
+  ok: boolean;
+  status: number;
+  data?: T;
+  error?: any;
+  raw?: Response;
+}
+```
+
+**Authentication Integration**
+```typescript
+// Automatic token inclusion
+const token = await AuthService.getToken?.()
+if (token) {
+  headers['Authorization'] = `Bearer ${token}`
+}
+```
+
+### Frontend API Usage Patterns
+
+**Document Upload Flow**
+```typescript
+// 1. Request presigned URL
+const presignResp = await api.post(`/api/documents/presign?user_id=${userId}`, {
+  filename: file.name,
+  content_type: file.type,
+  file_size: file.size,
+  category: 'SAFETY'
+});
+
+// 2. Upload to S3 directly
+const uploadResult = await xhrUpload(presignData.upload_url, file);
+
+// 3. Notify backend of completion
+const notifyResp = await api.post(`/api/documents/${document_id}/uploaded?user_id=${userId}`, {
+  s3_key: s3_key,
+  file_size: file.size,
+  etag: uploadResult.etag
+});
+```
+
+**Real-time Updates Integration**
+```typescript
+// SSE connection with automatic reconnection
+const sse = useSSE({
+  autoConnect: true,
+  showToasts: true,
+  handlers: {
+    onDocumentProcessed: handleDocumentUpdate,
+    onJobProgress: handleProgressUpdate,
+    onNotification: handleNotification
+  }
+});
+```
+
+**Authentication Flow**
+```typescript
+// Login with credential validation
+const { signIn } = useAuth();
+await signIn(username, password);
+
+// Quick login for demo users
+await quickLogin("admin@kmrl.gov.in", "admin123");
+await quickLogin("safety@kmrl.gov.in", "safety123");
+```
+
+### Expected API Endpoints (Frontend Requirements)
+
+The frontend expects these endpoints to be available:
+
+**Authentication APIs**
+- `POST /auth/login` - User authentication
+- `POST /auth/refresh` - Token refresh
+- `POST /auth/logout` - User logout
+- `GET /auth/me` - Get current user profile
+
+**User Management APIs**
+- `GET /api/users` - List users (admin only)
+- `GET /api/users/{user_id}` - Get user profile
+- `PUT /api/users/{user_id}` - Update user profile
+- `POST /api/users` - Create new user (admin only)
+
+**Analytics APIs**
+- `GET /api/analytics/dashboard` - Dashboard statistics
+- `GET /api/analytics/documents` - Document processing metrics
+- `GET /api/analytics/departments` - Department-wise analytics
+
+**Search APIs**
+- `POST /api/search/documents` - Document search with filters
+- `POST /api/search/semantic` - Semantic document search
+- `GET /api/search/suggestions` - Search autocomplete
+
+**Compliance APIs**
+- `GET /api/compliance/reports` - Compliance reports
+- `GET /api/compliance/audit-trail` - Audit trail for documents
+
+---
+
+## Missing Endpoints Implementation Status
+
+Based on the frontend analysis, the following endpoints are referenced but not yet fully implemented:
+
+### 🔴 Missing Authentication Endpoints
+- `POST /auth/login` - **MISSING** (frontend expects this)
+- `POST /auth/refresh` - **MISSING**
+- `POST /auth/logout` - **MISSING**
+- `GET /auth/me` - **MISSING**
+
+### 🔴 Missing User Management Endpoints
+- `GET /api/users` - **MISSING**
+- `GET /api/users/{user_id}` - **MISSING**
+- `PUT /api/users/{user_id}` - **MISSING**
+- `POST /api/users` - **MISSING**
+
+### 🔴 Missing Analytics Endpoints
+- `GET /api/analytics/dashboard` - **MISSING**
+- `GET /api/analytics/documents` - **MISSING**
+- `GET /api/analytics/departments` - **MISSING**
+
+### 🔴 Missing Search Endpoints
+- `POST /api/search/documents` - **PARTIALLY IMPLEMENTED** (semantic search exists)
+- `GET /api/search/suggestions` - **MISSING**
+
+### 🔴 Missing Compliance Endpoints
+- `GET /api/compliance/reports` - **MISSING**
+- `GET /api/compliance/audit-trail` - **MISSING**
+
+### 🟡 Partially Implemented
+- Document search functionality exists via semantic search but lacks traditional filtering
+- Real-time notifications work but lack persistent notification management
+- User profile management exists in frontend but no backend API
+
+### 🟢 Fully Implemented
+- Document upload and processing workflow
+- Real-time updates via SSE
+- AI processing pipeline (classification, extraction, etc.)
+- Document metadata management
+- Health monitoring and system status
+
+---
+
+## Data Models & Database Schema
+
+### Core Document Model
+```typescript
+interface Document {
+  id: string;                    // UUID primary key
+  filename: string;              // Original filename
+  content_type: string;          // MIME type
+  file_size: number;            // Size in bytes
+  s3_key: string;               // S3 storage key
+  status: DocumentStatus;        // Processing status
+  category: DocumentCategory;    // Document classification
+  created_by: string;           // User ID (foreign key)
+  created_at: timestamp;        // Creation time
+  updated_at: timestamp;        // Last update time
+
+  // Processing results
+  extracted_text?: text;
+  classification_result?: jsonb;
+  extraction_result?: jsonb;
+  priority_result?: jsonb;
+  summary_result?: jsonb;
+
+  // Metadata
+  metadata?: jsonb;
+  error_message?: text;
+  processing_time_ms?: number;
+}
+```
+
+### User Model
+```typescript
+interface User {
+  id: string;                   // UUID primary key
+  email: string;               // Unique email
+  username: string;            // Unique username
+  password_hash: string;       // Hashed password
+  role: UserRole;              // RBAC role
+  department: string;          // Department assignment
+  created_at: timestamp;
+  updated_at: timestamp;
+  last_login?: timestamp;
+  is_active: boolean;
+}
+```
+
+### Job Queue Model
+```typescript
+interface Job {
+  id: string;                  // UUID primary key
+  document_id: string;         // Foreign key to documents
+  job_type: JobType;           // DOCUMENT_PROCESSING, etc.
+  status: JobStatus;           // PENDING, RUNNING, SUCCESS, FAILED
+  payload: jsonb;              // Job parameters
+  priority: number;            // Priority level (1-10)
+  created_at: timestamp;
+  started_at?: timestamp;
+  completed_at?: timestamp;
+  error_message?: text;
+}
+```
+
+### Notification Model
+```typescript
+interface Notification {
+  id: string;                  // UUID primary key
+  user_id: string;            // Recipient user ID
+  document_id?: string;       // Related document (optional)
+  type: NotificationType;     // DOCUMENT_PROCESSED, CRITICAL_ALERT, etc.
+  title: string;              // Notification title
+  message: text;              // Notification content
+  read: boolean;              // Read status
+  created_at: timestamp;
+  read_at?: timestamp;
+}
+```
+
+---
+
+## Production Deployment Notes
+
+### Environment Variables Required
+```bash
+# Database
+SUPABASE_URL=your_supabase_url
+SUPABASE_SERVICE_KEY=your_service_key
+
+# AI Services
+GEMINI_API_KEY=your_gemini_key
+GOOGLE_APPLICATION_CREDENTIALS=path_to_service_account.json
+
+# Storage
+AWS_ACCESS_KEY_ID=your_aws_key
+AWS_SECRET_ACCESS_KEY=your_aws_secret
+S3_BUCKET=your_s3_bucket
+
+# Email
+RESEND_API_KEY=your_resend_key
+
+# Authentication (when implemented)
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRATION=24h
+```
+
+### Required Infrastructure
+- **Supabase**: PostgreSQL database with Row Level Security (RLS)
+- **AWS S3**: Document storage with presigned URLs
+- **Google Cloud**: Natural Language API and Vision API
+- **Gemini**: AI processing and embeddings
+- **Pinecone**: Vector database for semantic search (optional)
+- **Resend**: Email notification service
+
+### Security Considerations
+- All API endpoints should validate JWT tokens when implemented
+- S3 bucket should not be public (use presigned URLs only)
+- Supabase RLS policies should enforce user isolation
+- File uploads should be validated for type and size
+- Rate limiting should be enforced in production
+
+This documentation reflects the current state of the DataTrack API as of November 30, 2025, based on the actual codebase analysis.

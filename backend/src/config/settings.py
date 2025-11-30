@@ -108,7 +108,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_WINDOW: int = 60  # seconds
 
     # CORS
-    ALLOWED_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8080", "http://localhost:8001"]
+    ALLOWED_ORIGINS: List[str] = ["http://localhost:8080", "http://localhost:8080", "http://localhost:8001"]
 
     # Logging
     LOG_LEVEL: str = "INFO"

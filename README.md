@@ -154,7 +154,7 @@ DataTrack is an intelligent document management and automation system designed s
    ```
 
 4. **Access Services**
-   - Frontend: `http://localhost:3000`
+   - Frontend: `http://localhost:8080`
    - Backend API: `http://localhost:8001`
    - API Docs: `http://localhost:8001/docs`
    - MinIO Console: `http://localhost:9001` (minioadmin/minioadmin)
@@ -212,11 +212,11 @@ npm run dev
 ```bash
 cd client
 npm run dev
-# App runs on http://localhost:3000
+# App runs on http://localhost:8080
 ```
 
 ### 6️⃣ Access Application
-- **Frontend**: http://localhost:3000
+- **Frontend**: http://localhost:8080
 - **Backend API**: http://localhost:5000/api
 - **API Docs**: http://localhost:5000/api/docs (planned)
 

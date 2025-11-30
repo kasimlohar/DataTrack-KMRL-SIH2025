@@ -13,8 +13,10 @@ import { AuthService } from './auth';
 // Get user ID dynamically from auth service
 const getUserId = async (): Promise<string> => {
   const user = await AuthService.getCurrentUser();
-  // Use test user UUID for demo purposes when not authenticated
-  return user?.id || '18da6012-2c28-4eef-8f6e-90416211db48';
+  if (!user?.id) {
+    throw new Error('User not authenticated. Please log in to upload documents.');
+  }
+  return user.id;
 };
 
 // Disable mock fallback - force real S3 upload functionality

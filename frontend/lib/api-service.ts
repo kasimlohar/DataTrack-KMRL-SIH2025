@@ -8,10 +8,21 @@ import { AuthService } from './auth';
 // API base URL
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
 
-// Get user ID for API calls
+// Get user ID for API calls - throws if not authenticated
 const getUserId = async (): Promise<string> => {
   const user = await AuthService.getCurrentUser();
-  return user?.id || '18da6012-2c28-4eef-8f6e-90416211db48'; // Default test user
+  if (!user?.id) {
+    throw new Error('User not authenticated. Please log in to continue.');
+  }
+  return user.id;
+};
+
+// Check if user is authenticated
+const requireAuth = async (): Promise<void> => {
+  const isAuth = await AuthService.isAuthenticated();
+  if (!isAuth) {
+    throw new Error('Authentication required. Please log in to continue.');
+  }
 };
 
 // Common headers for API calls
@@ -36,6 +47,7 @@ export const uploadAPI = {
    * Get presigned upload URL from backend
    */
   async getPresignedUrl(file: File) {
+    await requireAuth(); // Ensure user is authenticated
     const userId = await getUserId();
     const headers = await getHeaders();
 
@@ -54,6 +66,9 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
       const error = await response.json().catch(() => ({ detail: 'Failed to get upload URL' }));
       throw new Error(error.detail || `HTTP ${response.status}`);
     }
@@ -65,6 +80,7 @@ export const uploadAPI = {
    * Notify backend that file upload is complete
    */
   async notifyUploadComplete(documentId: string, s3Key: string, fileSize: number) {
+    await requireAuth();
     const userId = await getUserId();
     const headers = await getHeaders();
 
@@ -79,6 +95,9 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
       const error = await response.json().catch(() => ({ detail: 'Failed to notify upload complete' }));
       throw new Error(error.detail || `HTTP ${response.status}`);
     }
@@ -90,17 +109,21 @@ export const uploadAPI = {
    * Proxy upload (fallback method)
    */
   async proxyUpload(file: File) {
+    await requireAuth();
     const userId = await getUserId();
     const token = await AuthService.getToken();
+
+    if (!token) {
+      throw new Error('Authentication token not available. Please log in again.');
+    }
 
     const formData = new FormData();
     formData.append('file', file);
     formData.append('user_id', userId);
 
-    const headers: Record<string, string> = {};
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
+    const headers: Record<string, string> = {
+      'Authorization': `Bearer ${token}`
+    };
 
     const response = await fetch(`${API_BASE_URL}/api/documents/upload-proxy`, {
       method: 'POST',
@@ -109,6 +132,9 @@ export const uploadAPI = {
     });
 
     if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
       const error = await response.json().catch(() => ({ detail: 'Proxy upload failed' }));
       throw new Error(error.detail || `HTTP ${response.status}`);
     }
@@ -123,6 +149,7 @@ export const documentAPI = {
    * Get document metadata and processing results
    */
   async getDocument(documentId: string) {
+    await requireAuth();
     const userId = await getUserId();
     const headers = await getHeaders();
 
@@ -132,6 +159,9 @@ export const documentAPI = {
     });
 
     if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
       if (response.status === 404) {
         throw new Error('Document not found');
       }
@@ -152,6 +182,7 @@ export const documentAPI = {
     page?: number;
     page_size?: number;
   } = {}) {
+    await requireAuth();
     const userId = await getUserId();
     const headers = await getHeaders();
 
@@ -171,6 +202,9 @@ export const documentAPI = {
     });
 
     if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
       const error = await response.json().catch(() => ({ detail: 'Failed to list documents' }));
       throw new Error(error.detail || `HTTP ${response.status}`);
     }
@@ -182,6 +216,7 @@ export const documentAPI = {
    * Request reprocessing of a document
    */
   async reprocessDocument(documentId: string, forceReprocess: boolean = false) {
+    await requireAuth();
     const userId = await getUserId();
     const headers = await getHeaders();
 
@@ -211,6 +246,7 @@ export const documentAPI = {
    * Get download URL for a document
    */
   async getDownloadUrl(documentId: string) {
+    await requireAuth();
     const userId = await getUserId();
     const headers = await getHeaders();
 
@@ -325,6 +361,7 @@ export const analyticsAPI = {
    * Get processing statistics
    */
   async getProcessingStats() {
+    await requireAuth();
     const userId = await getUserId();
     const headers = await getHeaders();
 
