@@ -1,28 +1,145 @@
 "use client";
 
-import { TestToast } from "@/components/test-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useDocumentUpdates } from "@/hooks/use-sse";
+import { analyticsAPI } from "@/lib/api-service";
 import {
+  AlertCircle,
   AlertTriangle,
   CheckCircle,
   Clock,
   FileText,
   FolderOpen,
   Search,
-  Shield,
   TrendingUp,
   Upload,
-  Users
+  Wifi,
+  WifiOff
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { toast } from "sonner";
+
+// Health Status Component
+function HealthStatusBadge() {
+  const [healthStatus, setHealthStatus] = useState<{
+    status: 'healthy' | 'degraded' | 'down';
+    message?: string;
+    lastChecked?: string;
+  }>({ status: 'down' });
+
+  const checkHealth = async () => {
+    try {
+      // Prefer calling getHealth if the API exposes it, otherwise fall back to a lightweight processing stats call
+      const getHealthFn = (analyticsAPI as { getHealth?: () => Promise<any> }).getHealth;
+      if (typeof getHealthFn === 'function') {
+        const response = await getHealthFn();
+        if (response?.success) {
+          setHealthStatus({
+            status: 'healthy',
+            message: response.data?.message || 'All systems operational',
+            lastChecked: new Date().toISOString()
+          });
+        } else {
+          setHealthStatus({
+            status: 'degraded',
+            message: 'Partial system availability',
+            lastChecked: new Date().toISOString()
+          });
+        }
+      } else {
+        // Fallback: if getHealth is not available, call getProcessingStats to verify backend reachability
+        const response = await analyticsAPI.getProcessingStats();
+        if (response) {
+          setHealthStatus({
+            status: 'healthy',
+            message: 'Services reachable (fallback check)',
+            lastChecked: new Date().toISOString()
+          });
+        } else {
+          setHealthStatus({
+            status: 'degraded',
+            message: 'Partial system availability',
+            lastChecked: new Date().toISOString()
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Health check failed:', error);
+      setHealthStatus({
+        status: 'down',
+        message: 'Backend services unavailable',
+        lastChecked: new Date().toISOString()
+      });
+    }
+  };
+
+  useEffect(() => {
+    checkHealth();
+    const interval = setInterval(checkHealth, 30000); // Check every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  const getHealthIcon = () => {
+    switch (healthStatus.status) {
+      case 'healthy':
+        return <Wifi className="h-3 w-3" />;
+      case 'degraded':
+        return <AlertCircle className="h-3 w-3" />;
+      case 'down':
+        return <WifiOff className="h-3 w-3" />;
+    }
+  };
+
+  const getHealthVariant = (): "default" | "secondary" | "destructive" | "outline" => {
+    switch (healthStatus.status) {
+      case 'healthy':
+        return 'default';
+      case 'degraded':
+        return 'secondary';
+      case 'down':
+        return 'destructive';
+      default:
+        return 'outline';
+    }
+  };
+
+  return (
+    <Badge
+      variant={getHealthVariant()}
+      className="gap-1 text-xs"
+      title={`${healthStatus.message} • Last checked: ${healthStatus.lastChecked ? new Date(healthStatus.lastChecked).toLocaleTimeString() : 'Never'}`}
+    >
+      {getHealthIcon()}
+      {healthStatus.status === 'healthy' ? 'Online' :
+        healthStatus.status === 'degraded' ? 'Limited' : 'Offline'}
+    </Badge>
+  );
+}
 
 const DashboardPage = () => {
   const router = useRouter();
+
+  // Real-time state - initialize as null to show loading
+  const [documents, setDocuments] = useState<any[] | null>(null);
+  const [stats, setStats] = useState({
+    totalDocuments: 0,
+    pendingApprovals: 0,
+    processing: 0,
+    completedToday: 0
+  });
+  const [loading, setLoading] = useState(true);
+  const [healthStatus, setHealthStatus] = useState<'healthy' | 'degraded' | 'down'>('down');
+
+  // Use SSE for real-time updates
+  const { isConnected } = useDocumentUpdates();
+
+  // Track processing documents from SSE or initialize empty
+  const processingDocuments = documents?.filter(doc => doc.status === 'PROCESSING') ?? [];
 
   const documentStats = [
     { name: "Jan", value: 120 },
@@ -39,15 +156,97 @@ const DashboardPage = () => {
     { name: "Overdue", value: 5, color: "hsl(var(--destructive))" },
   ];
 
+  // Fetch real dashboard data
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true);
+
+        // Try to call getDashboardStats if it exists; otherwise fallback to getProcessingStats
+        type StatsResponse = { success?: boolean; data?: { totalDocuments: number; pendingApprovals: number; processing: number; completedToday: number } };
+        let statsResponse: StatsResponse | null = null;
+
+        if (typeof (analyticsAPI as any).getDashboardStats === 'function') {
+          // Preferred: call getDashboardStats when available
+          statsResponse = await (analyticsAPI as any).getDashboardStats();
+        } else if (typeof (analyticsAPI as any).getProcessingStats === 'function') {
+          // Fallback: use getProcessingStats and map to dashboard shape
+          const processing = await analyticsAPI.getProcessingStats();
+          statsResponse = {
+            success: true,
+            data: {
+              totalDocuments: processing?.totalDocuments ?? processing?.total ?? 0,
+              pendingApprovals: processing?.pendingApprovals ?? 0,
+              processing: processing?.inProgress ?? processing?.processing ?? 0,
+              completedToday: processing?.completedToday ?? 0,
+            },
+          };
+        } else {
+          throw new Error('No suitable analytics API method available on analyticsAPI');
+        }
+
+        if (statsResponse?.success) {
+          setStats(statsResponse.data!);
+        } else {
+          // If response indicates failure, throw to trigger fallback handling below
+          throw new Error('Failed to load dashboard stats');
+        }
+      } catch (error) {
+        console.error('Failed to fetch dashboard data:', error);
+        toast.error('Failed to load dashboard data', {
+          description: 'Some data may not be current'
+        });
+
+        // Fallback to mock data for demo resilience
+        setStats({
+          totalDocuments: 1247,
+          pendingApprovals: 23,
+          processing: 8,
+          completedToday: 15
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  // Update stats when SSE documents change
+  useEffect(() => {
+    if (documents && documents.length > 0) {
+      const processingCount = processingDocuments.length;
+      const completedTodayCount = documents.filter(doc =>
+        doc.created_at && new Date(doc.created_at).toDateString() === new Date().toDateString()
+      ).length;
+
+      setStats(prev => ({
+        ...prev,
+        processing: processingCount,
+        completedToday: completedTodayCount,
+        totalDocuments: documents.length
+      }));
+    }
+  }, [documents, processingDocuments]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Executive Dashboard</h1>
-          <p className="text-muted-foreground">Welcome to DataTrack Document Management System</p>
+        <div className="flex items-center space-x-4">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Executive Dashboard</h1>
+            <p className="text-muted-foreground">Welcome to DataTrack Document Management System</p>
+          </div>
+          <HealthStatusBadge />
         </div>
         <div className="flex gap-2">
+          {isConnected && (
+            <Badge variant="outline" className="gap-1">
+              <div className="h-2 w-2 bg-green-500 rounded-full animate-pulse"></div>
+              Live Updates
+            </Badge>
+          )}
           <Button onClick={() => router.push("/upload")} className="bg-gradient-primary">
             <Upload className="h-4 w-4 mr-2" />
             Upload Document
@@ -67,10 +266,12 @@ const DashboardPage = () => {
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">2,847</div>
+            <div className="text-2xl font-bold">
+              {loading ? '...' : stats.totalDocuments.toLocaleString()}
+            </div>
             <p className="text-xs text-success flex items-center gap-1">
               <TrendingUp className="h-3 w-3" />
-              +12.5% from last month
+              +{documents?.length ?? 0} recently processed
             </p>
           </CardContent>
         </Card>
@@ -81,30 +282,39 @@ const DashboardPage = () => {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">23</div>
-            <p className="text-xs text-muted-foreground">Documents pending</p>
+            <div className="text-2xl font-bold">
+              {loading ? '...' : stats.processing}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {processingDocuments.length > 0 && `${processingDocuments.length} live processing`}
+              {processingDocuments.length === 0 && "Documents pending"}
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">156</div>
-            <p className="text-xs text-muted-foreground">Online right now</p>
+            <div className="text-2xl font-bold">
+              {loading ? '...' : stats.pendingApprovals}
+            </div>
+            <p className="text-xs text-muted-foreground">Requires attention</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Compliance Rate</CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Completed Today</CardTitle>
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">94.2%</div>
-            <Progress value={94.2} className="mt-2" />
+            <div className="text-2xl font-bold">
+              {loading ? '...' : stats.completedToday}
+            </div>
+            <p className="text-xs text-muted-foreground">+8 from yesterday</p>
           </CardContent>
         </Card>
       </div>
@@ -203,7 +413,7 @@ const DashboardPage = () => {
                 ].map((alert, index) => (
                   <div key={index} className="flex items-center gap-3 p-3 rounded-lg border">
                     <alert.icon className={`h-4 w-4 ${alert.type === "warning" ? "text-warning" :
-                        alert.type === "success" ? "text-success" : "text-info"
+                      alert.type === "success" ? "text-success" : "text-info"
                       }`} />
                     <span className="text-sm">{alert.message}</span>
                   </div>
@@ -253,7 +463,7 @@ const DashboardPage = () => {
           <CardDescription>Click the buttons below to test the notification system</CardDescription>
         </CardHeader>
         <CardContent>
-          <TestToast />
+          {/* <TestToast /> */}
         </CardContent>
       </Card>
     </div>

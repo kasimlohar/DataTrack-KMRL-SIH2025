@@ -184,14 +184,22 @@ export function useDocumentUpdates() {
   const sse = useSSE({
     handlers: {
       onDocumentProcessed: (data) => {
-        // Update document in list
-        setDocuments(prev =>
-          prev.map(doc =>
-            doc.id === data.document_id
-              ? { ...doc, ...data, status: 'COMPLETED' }
-              : doc
-          )
-        );
+        console.log('🔄 Processing document update:', data);
+
+        // Update existing document or add new one
+        setDocuments(prev => {
+          const existing = prev.find(doc => doc.id === data.document_id);
+          if (existing) {
+            return prev.map(doc =>
+              doc.id === data.document_id
+                ? { ...doc, ...data, status: 'PROCESSED' }
+                : doc
+            );
+          } else {
+            // Add new document at top
+            return [{ ...data, id: data.document_id, status: 'PROCESSED' }, ...prev];
+          }
+        });
 
         // Remove from processing list
         setProcessingDocuments(prev => {
@@ -201,8 +209,8 @@ export function useDocumentUpdates() {
         });
 
         // Show completion toast
-        toast.success(`Document processed: ${data.title}`, {
-          description: `Priority: ${data.priority}/10 • Category: ${data.category}`
+        toast.success(`Document processed: ${data.title || data.filename}`, {
+          description: `Category: ${data.category || 'Unknown'}`
         });
       },
 
@@ -213,6 +221,15 @@ export function useDocumentUpdates() {
           next.set(data.document_id, data);
           return next;
         });
+
+        // Also update documents list if document exists
+        setDocuments(prev =>
+          prev.map(doc =>
+            doc.id === data.document_id
+              ? { ...doc, status: 'PROCESSING' }
+              : doc
+          )
+        );
       }
     }
   });

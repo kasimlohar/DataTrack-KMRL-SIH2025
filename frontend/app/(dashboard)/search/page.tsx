@@ -51,26 +51,65 @@ const DocumentSearchPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const router = useRouter();
 
-  // Load documents from API
+  // Load documents from API with semantic search support
   const loadDocuments = async (query?: string, page = 1) => {
     try {
       setLoading(true);
-      const result = await documentAPI.listDocuments({
-        query,
-        page,
-        page_size: 20
-      });
+      let result;
 
-      if (result.success && result.data) {
-        setDocuments(result.data.documents);
-        setTotalCount(result.data.total);
-        setCurrentPage(page);
+      if (query && query.trim().length > 0) {
+        // Use backend search endpoint
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/documents/search`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: query.trim(), top_k: 10 })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Search failed: ${response.statusText}`);
+        }
+
+        result = { success: true, data: await response.json() };
+
+        if (result.success) {
+          // Transform semantic search results to match document interface
+          const documents = result.data.results || result.data;
+          setDocuments(documents);
+          setTotalCount(documents.length);
+          setCurrentPage(page);
+
+          toast.success(`Semantic search completed`, {
+            description: `Found ${documents.length} relevant documents`
+          });
+        }
       } else {
-        toast.error('Failed to load documents');
+        // Regular document listing for browsing
+        result = await documentAPI.listDocuments({
+          page,
+          page_size: 20,
+          status: selectedFilters.includes('completed') ? 'COMPLETED' : undefined,
+        });
+
+        if (result.success && result.data) {
+          setDocuments(result.data.documents || result.data);
+          setTotalCount(result.data.total || result.data.length);
+          setCurrentPage(page);
+        }
       }
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to load documents');
+      }
+
     } catch (error) {
       console.error('Error loading documents:', error);
-      toast.error('Failed to load documents');
+      toast.error('Search failed', {
+        description: 'Please check your connection and try again'
+      });
+
+      // Fallback to empty state for clean UX
+      setDocuments([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
@@ -95,7 +134,7 @@ const DocumentSearchPage = () => {
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [searchQuery, selectedFilters]); // Re-search when filters change
 
   // Use documents from API directly
   const filteredDocuments = documents;

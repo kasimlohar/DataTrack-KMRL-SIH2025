@@ -9,8 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+// near other imports
+import { api } from "@/lib/api-client"; // new normalized client
+import { AuthService } from "@/lib/auth"; // if you have it, else replace with local dev user logic
 
 
+import { useSSE } from "@/hooks/use-sse";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertCircle,
@@ -26,13 +30,10 @@ import {
   FileSpreadsheet,
   FileText,
   Image,
-  IndianRupee,
   Loader2,
   Plus,
   Shield,
   Upload,
-  Users,
-
   X
 } from "lucide-react";
 import React, { useCallback, useState } from "react";
@@ -421,8 +422,80 @@ const getFileIcon = (type: string) => {
 
 const DocumentUploadPage = () => {
   const [files, setFiles] = useState<UploadedFile[]>([]);
+  const [uploadingClientIds, setUploadingClientIds] = useState<Set<string>>(new Set());
   const [dragActive, setDragActive] = useState(false);
   const { toast } = useToast();
+
+  // SSE handler for real-time document updates
+  const handleSSEEvent = useCallback((event: any) => {
+    try {
+      const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+      const { type, payload: body } = payload; // adjust if your SSE packs differently
+
+      if (type === 'document_created' || type === 'document_processed' || type === 'document_updated') {
+        const serverDoc = body.document || body;
+        setFiles(prev => {
+          // if there's an optimistic row with this document's clientId (if server returned clientId), replace
+          if (!serverDoc.id) return prev;
+
+          // remove any optimistic entry whose documentId or s3Key matches, then add the server doc as a canonical row
+          const filtered = prev.filter(f =>
+            !(f.documentId && f.documentId === serverDoc.id) &&
+            f.id !== serverDoc.clientId
+          );
+
+          // transform serverDoc into UploadedFile shape (minimal)
+          const newRow: UploadedFile = {
+            id: serverDoc.id,
+            documentId: serverDoc.id,
+            name: serverDoc.title || serverDoc.filename || 'Document',
+            size: serverDoc.size || 0,
+            type: serverDoc.mime || serverDoc.content_type || 'application/pdf',
+            status: (serverDoc.status?.toLowerCase() || 'processing') as UploadedFile['status'],
+            progress: serverDoc.status === 'COMPLETED' ? 100 : 50,
+            currentStep: serverDoc.status === 'COMPLETED' ? 4 : 3,
+            s3Key: serverDoc.s3_key || serverDoc.s3Key,
+            ocrResults: serverDoc.summary ? {
+              confidence: serverDoc.confidence || 85,
+              language: serverDoc.language || 'English',
+              department: serverDoc.department || 'General',
+              priority: serverDoc.priority || 'Medium',
+              classification: serverDoc.category || 'General Document',
+              extractedText: serverDoc.content || serverDoc.text || '',
+              keyInfo: serverDoc.entities ? serverDoc.entities.reduce((acc: any, entity: any) => {
+                acc[entity.type] = entity.value;
+                return acc;
+              }, {}) : {},
+              entities: serverDoc.entities?.map((e: any) => e.value) || [],
+              qualityIssues: []
+            } : undefined
+          };
+
+          return [newRow, ...filtered];
+        });
+
+        // Show completion notification
+        if (type === 'document_processed' && serverDoc.status === 'COMPLETED') {
+          toast({
+            title: "Document processed",
+            description: `${serverDoc.title || serverDoc.filename} has been processed successfully.`,
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to parse SSE event', e);
+    }
+  }, [toast, setFiles]);
+
+  // Initialize SSE connection
+  const sse = useSSE({
+    autoConnect: true,
+    showToasts: true,
+    handlers: {
+      onDocumentProcessed: handleSSEEvent,
+      onNotification: handleSSEEvent,
+    }
+  });
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -445,100 +518,198 @@ const DocumentUploadPage = () => {
 
 
 
+  // Helper: upload file via XHR to enable progress events.
+  const xhrUpload = (url: string, file: File, contentType?: string) =>
+    new Promise<{ status: number; etag?: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('PUT', url, true)
+
+      // Only set Content-Type header if provided - leave unset otherwise (some presigned urls expect exact signature)
+      if (contentType) {
+        try { xhr.setRequestHeader('Content-Type', contentType) } catch (e) { /* ignore */ }
+      }
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const progress = Math.round((e.loaded / e.total) * 100)
+          setFiles(prev => prev.map(f => f.id === clientIdForProgress ? { ...f, progress } : f))
+        }
+      }
+
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          // ETag header may exist
+          const etag = xhr.getResponseHeader('ETag') || undefined
+          resolve({ status: xhr.status, etag })
+        } else {
+          reject(new Error(`Upload failed with status ${xhr.status}: ${xhr.statusText}`))
+        }
+      }
+      xhr.onerror = function () {
+        reject(new Error('Network error during file upload'))
+      }
+      xhr.onabort = function () {
+        reject(new Error('Upload aborted'))
+      }
+
+      xhr.send(file)
+      // small hack: let outer scope know clientId currently uploading for progress mapping
+      clientIdForProgress = fileClientId
+    })
+
+  // We'll store current clientId for progress mapping (closure)
+  let clientIdForProgress: string | null = null
+  let fileClientId = ''
+
   const processFiles = async (fileList: File[]) => {
-    // Import the upload service
-    const { documentUploadService } = await import('@/lib/upload-service');
+    // minimal dev user id retrieval (supports multiple AuthService shapes and local dev fallback)
+    let maybeUserId: string | null = null;
+    try {
+      const authAny = AuthService as unknown as any;
 
-    // Create file entries immediately for UI feedback
-    const newFiles: UploadedFile[] = fileList.map(file => ({
-      id: Math.random().toString(36).substring(7),
-      name: file.name,
-      size: file.size,
-      type: file.type,
-      status: "preparing" as const,
-      progress: 0,
-      currentStep: 0,
-    }));
+      // Try common AuthService shapes in order of preference
+      if (authAny && typeof authAny.getUserId === "function") {
+        maybeUserId = await authAny.getUserId();
+      } else if (authAny && typeof authAny.getCurrentUser === "function") {
+        const user = await authAny.getCurrentUser();
+        maybeUserId = user?.id || user?.userId || null;
+      } else if (authAny && typeof authAny.getUser === "function") {
+        const user = await authAny.getUser();
+        maybeUserId = user?.id || user?.userId || null;
+      } else if (typeof window !== "undefined") {
+        // Fallback to local dev value
+        maybeUserId = localStorage.getItem("dev_user_id");
+      }
+    } catch (err) {
+      console.warn("Error resolving user id from AuthService:", err);
+      maybeUserId = localStorage.getItem("dev_user_id") || null;
+    }
 
-    setFiles(prev => [...prev, ...newFiles]);
+    if (!maybeUserId) {
+      console.warn('No user_id available in AuthService or localStorage.dev_user_id. Presign may fail with FK errors.')
+    }
 
-    toast({
-      title: "Files uploading",
-      description: `${fileList.length} file(s) added to upload queue.`,
-    });
+    // Dedupe by "name|size"
+    const existingKeys = new Set(files.map(f => `${f.name}|${f.size}`))
 
-    // Process each file through real upload service
-    newFiles.forEach(async (uploadFile, index) => {
-      const actualFile = fileList[index];
+    // Process each file individually (keeps indexes safe)
+    for (const actualFile of fileList) {
+      const key = `${actualFile.name}|${actualFile.size}`
+      if (existingKeys.has(key)) {
+        toast({ title: 'Duplicate ignored', description: `${actualFile.name} is already in queue.` })
+        continue
+      }
+
+      const clientId = crypto.randomUUID()
+      fileClientId = clientId
+      existingKeys.add(key)
+
+      // create optimistic local row (temporary)
+      const tempRow: UploadedFile = {
+        id: clientId,
+        name: actualFile.name,
+        size: actualFile.size,
+        type: actualFile.type || 'application/octet-stream',
+        status: 'preparing',
+        progress: 0,
+        currentStep: 0
+      }
+
+      // add optimistic row
+      setFiles(prev => [...prev, tempRow])
+      setUploadingClientIds(prev => new Set(prev).add(clientId))
 
       try {
-        await documentUploadService.uploadFile(
-          actualFile,
+        // 1) Request presign
+        setFiles(prev => prev.map(f => f.id === clientId ? { ...f, status: 'preparing', currentStep: 0 } : f))
 
-          // Progress callback
-          (fileId, status, progress, step) => {
-            setFiles(prev => prev.map(file =>
-              file.id === uploadFile.id ? {
-                ...file,
-                status,
-                progress: Math.round(progress),
-                currentStep: step
-              } : file
-            ));
-          },
+        // Note: adapt this call to your api-service function name if different
+        const presignResp = await api.post(`/api/documents/presign?user_id=${maybeUserId || ''}`, {
+          filename: actualFile.name,
+          content_type: actualFile.type || 'application/octet-stream',
+          file_size: actualFile.size,
+          category: 'SAFETY'
+        })
 
-          // Success callback
-          (fileId, results) => {
-            const ocrResults = documentUploadService.convertToUploadedFile(results).ocrResults;
+        if (!presignResp.ok) {
+          const message = presignResp.error && typeof presignResp.error === 'object' ? JSON.stringify(presignResp.error) : String(presignResp.error)
+          throw new Error(`Presign failed: ${message}`)
+        }
 
-            setFiles(prev => prev.map(file =>
-              file.id === uploadFile.id ? {
-                ...file,
-                status: "completed" as const,
-                progress: 100,
-                currentStep: 4,
-                documentId: results.document_id || fileId, // Store document ID for SSE tracking
-                ocrResults
-              } : file
-            ));
+        // Debug: log the response structure
+        console.log('Presign response:', presignResp)
 
-            toast({
-              title: "Document processed",
-              description: `${actualFile.name} has been processed successfully.`,
-            });
-          },
+        // support either shape: upload_url (PUT) or { url, fields } (form POST)
+        // Try multiple levels of data nesting
+        const presignData = presignResp.data?.data || presignResp.data || presignResp
+        console.log('Presign data:', presignData)
 
-          // Error callback
-          (fileId, error) => {
-            setFiles(prev => prev.map(file =>
-              file.id === uploadFile.id ? {
-                ...file,
-                status: "error" as const,
-                error
-              } : file
-            ));
+        const document_id = presignData.document_id || presignData.documentId
+        const putUrl = presignData.upload_url || presignData.presigned_url || presignData.url
+        const s3_key = presignData.s3_key || presignData.s3Key
 
-            toast({
-              title: "Upload failed",
-              description: `${actualFile.name}: ${error}`,
-              variant: "destructive"
-            });
-          }
-        );
+        if (!document_id) {
+          console.warn('Presign response has no document_id:', presignData)
+        }
 
-      } catch (error) {
-        console.error('Upload error for', actualFile.name, error);
+        // Update temp row with documentId if provided
+        setFiles(prev => prev.map(f => f.id === clientId ? { ...f, documentId: document_id, s3Key: s3_key } : f))
 
-        setFiles(prev => prev.map(file =>
-          file.id === uploadFile.id ? {
-            ...file,
-            status: "error" as const,
-            error: error instanceof Error ? error.message : 'Upload failed'
-          } : file
-        ));
+        // 2) Upload to S3 (PUT) - use XHR for progress
+        setFiles(prev => prev.map(f => f.id === clientId ? { ...f, status: 'uploading', currentStep: 1 } : f))
+
+        let uploadResult
+        if (presignData.fields && presignData.url) {
+          // form POST case
+          const form = new FormData()
+          Object.entries(presignData.fields).forEach(([k, v]) => form.append(k, v as string))
+          form.append('file', actualFile)
+          // Use fetch for multipart form POST
+          const formPost = await fetch(presignData.url, { method: 'POST', body: form })
+          if (!formPost.ok) throw new Error(`FormPOST upload failed: ${formPost.statusText}`)
+          uploadResult = { status: formPost.status, etag: formPost.headers.get('ETag') || undefined }
+        } else if (putUrl) {
+          // PUT case - use XHR for progress
+          uploadResult = await xhrUpload(putUrl, actualFile, actualFile.type)
+        } else {
+          throw new Error('Presign response missing upload target (upload_url or url+fields)')
+        }
+
+        // Step: mark uploaded locally
+        setFiles(prev => prev.map(f => f.id === clientId ? { ...f, status: 'uploaded', currentStep: 2, progress: 100 } : f))
+
+        // 3) Notify backend
+        const notifyResp = await api.post(`/api/documents/${document_id}/uploaded?user_id=${maybeUserId || ''}`, {
+          s3_key,
+          file_size: actualFile.size,
+          etag: uploadResult?.etag || null
+        })
+
+        if (!notifyResp.ok) {
+          throw new Error(`Upload notify failed: ${JSON.stringify(notifyResp.error)}`)
+        }
+
+        // set to processing, SSE should push actual results later
+        setFiles(prev => prev.map(f => f.id === clientId ? { ...f, status: 'processing', currentStep: 3 } : f))
+
+        toast({ title: 'Upload started', description: `${actualFile.name} is uploaded and processing.` })
+      } catch (err) {
+        console.error('Upload error', err)
+        const errorMsg = (err instanceof Error) ? err.message : String(err)
+        setFiles(prev => prev.map(f => f.id === clientId ? { ...f, status: 'error', error: errorMsg } : f))
+        toast({ title: 'Upload failed', description: `${actualFile.name}: ${errorMsg}`, variant: 'destructive' })
+      } finally {
+        // Remove from uploading set
+        setUploadingClientIds(prev => {
+          const next = new Set(Array.from(prev))
+          next.delete(clientId)
+          return next
+        })
+        // reset progress mapping
+        clientIdForProgress = null
       }
-    });
-  };
+    } // end for each file
+  } // end processFiles
 
   const getSampleOCRResults = (fileName: string): UploadedFile['ocrResults'] => {
     const samples: { [key: string]: UploadedFile['ocrResults'] } = {
@@ -647,58 +818,26 @@ const DocumentUploadPage = () => {
     });
   };
 
-  // Reduced to 3 language variant samples
-  const sampleDocuments = [
-    {
-      name: "Safety Report Q2 2024.pdf",
-      size: 2.4 * 1024 * 1024,
-      type: "application/pdf",
-      department: "Safety & Compliance",
-      confidence: 94,
-      description: "English safety incident report with detailed analysis",
-      icon: Shield
-    },
-    {
-      name: "Invoice Mixed Language.pdf",
-      size: 1.2 * 1024 * 1024,
-      type: "application/pdf",
-      department: "Finance",
-      confidence: 87,
-      description: "Mixed English/Malayalam invoice demonstrating bilingual OCR",
-      icon: IndianRupee
-    },
-    {
-      name: "Employee Notice Malayalam.pdf",
-      size: 890 * 1024,
-      type: "application/pdf",
-      department: "Human Resources",
-      confidence: 91,
-      description: "Full Malayalam employee notice showcasing native language OCR",
-      icon: Users
-    }
-  ];
+  // Sample documents removed - using real upload flow only
 
-  const handleSampleUpload = (sampleDoc: typeof sampleDocuments[0]) => {
-    const newFile: UploadedFile = {
-      id: Math.random().toString(36).substring(7),
-      name: sampleDoc.name,
-      size: sampleDoc.size,
-      type: sampleDoc.type,
-      status: "completed",
-      progress: 100,
-      currentStep: 4,
-      ocrResults: getSampleOCRResults(sampleDoc.name)
-    };
-
-    setFiles(prev => [...prev, newFile]);
-
+  // Real upload encouragement
+  const handleSampleEncouragement = () => {
     toast({
-      title: "Sample document processed",
-      description: `${sampleDoc.name} processed instantly (demo data).`,
+      title: "Upload your own documents!",
+      description: "This system now processes real documents with AI-powered analysis",
     });
   };
 
   const handleUploadButtonClick = () => {
+    // Prevent new uploads if any are in progress
+    if (uploadingClientIds.size > 0) {
+      toast({
+        title: "Upload in progress",
+        description: "Please wait for current uploads to complete.",
+      });
+      return;
+    }
+
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
@@ -769,9 +908,19 @@ const DocumentUploadPage = () => {
                 </p>
                 <Button
                   onClick={handleUploadButtonClick}
+                  disabled={uploadingClientIds.size > 0}
                 >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Select Files
+                  {uploadingClientIds.size > 0 ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Select Files
+                    </>
+                  )}
                 </Button>
                 <p className="text-xs text-muted-foreground mt-4">
                   <strong>Supported formats:</strong> PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, JPG, PNG<br />
@@ -787,66 +936,69 @@ const DocumentUploadPage = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Try with Sample Documents
+                    <Shield className="h-5 w-5" />
+                    Ready for Real Documents
                   </CardTitle>
                   <CardDescription>
-                    Test the system with realistic KMRL documents (Demo Mode)
+                    Production system connected to AI processing pipeline
                   </CardDescription>
                 </div>
-                <Badge variant="secondary" className="bg-primary/10 text-primary">
-                  Demo Data
+                <Badge variant="default" className="bg-green-500/10 text-green-600 border-green-500/20">
+                  Live System
                 </Badge>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {sampleDocuments.map((doc, index) => {
-                  const IconComponent = doc.icon;
-                  return (
-                    <Card
-                      key={index}
-                      className="transition-all duration-200 hover:shadow-md hover:scale-105 cursor-pointer border-2"
-                      onClick={() => handleSampleUpload(doc)}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-3 mb-3">
-                          <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <IconComponent className="h-5 w-5 text-primary" />
-                          </div>
-                          <div className="flex-1">
-                            <p className="text-sm font-medium leading-tight mb-1">{doc.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {formatFileSize(doc.size)} • {doc.confidence}% OCR accuracy
-                            </p>
-                          </div>
-                        </div>
-                        <p className="text-xs text-muted-foreground mb-3 overflow-hidden" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                          {doc.description}
-                        </p>
-                        <div className="flex items-center justify-between">
-                          <Badge
-                            className={`text-xs border ${getDepartmentBadgeColor(doc.department)}`}
-                            variant="secondary"
-                          >
-                            {doc.department}
-                          </Badge>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-6 px-2 text-xs"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleUploadButtonClick();
-                            }}
-                          >
-                            Upload
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+              <div className="text-center py-8 space-y-4">
+                <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
+                  <CheckCircle className="h-8 w-8 text-primary" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold">System Ready for Production</h3>
+                  <p className="text-muted-foreground max-w-md mx-auto">
+                    Your DataTrack system is now connected to real AI processing. Upload any document to see:
+                  </p>
+                </div>
+                <div className="grid gap-2 text-sm text-left max-w-md mx-auto">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                    <span>Real OCR text extraction</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                    <span>AI-powered document classification</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                    <span>Bilingual support (English/Malayalam)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                    <span>Priority scoring and routing</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                    <span>Real-time progress tracking</span>
+                  </div>
+                </div>
+                <Button
+                  onClick={handleUploadButtonClick}
+                  className="mt-4"
+                  size="lg"
+                  disabled={uploadingClientIds.size > 0}
+                >
+                  {uploadingClientIds.size > 0 ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4 mr-2" />
+                      Upload Your First Document
+                    </>
+                  )}
+                </Button>
               </div>
             </CardContent>
           </Card>

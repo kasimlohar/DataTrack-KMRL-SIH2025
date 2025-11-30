@@ -57,36 +57,17 @@ const DocumentViewerPage = () => {
       try {
         setLoading(true);
         const result = await documentAPI.getDocument(id);
-        setDocument(result.data);
+        if (result.success) {
+          setDocument(result.data);
+        } else {
+          throw new Error(result.message || 'Document not found');
+        }
       } catch (error) {
         console.error('Failed to fetch document:', error);
+        console.error('Error details:', error instanceof Error ? error.message : 'Unknown error');
         toast.error('Failed to load document');
-        // Fallback to mock data for demo
-        setDocument({
-          id: id || "1",
-          title: "Safety Compliance Report Q2 2024",
-          filename: "safety-report-q2-2024.pdf",
-          content_type: "application/pdf",
-          status: "PROCESSED",
-          category: "SAFETY",
-          created_by: "John Doe",
-          created_at: "2024-06-15T10:30:00Z",
-          updated_at: "2024-06-16T15:45:00Z",
-          file_size: 2516582, // 2.4 MB
-          summary: "Comprehensive safety compliance report covering Q2 2024 operations.",
-          priority: 7,
-          classification_result: {
-            category: "SAFETY",
-            confidence: 0.95
-          },
-          extraction_result: {
-            entities: [
-              { type: "PERSON", value: "John Doe", confidence: 0.95 },
-              { type: "ORGANIZATION", value: "KMRL", confidence: 0.98 },
-              { type: "DATE", value: "Q2 2024", confidence: 0.92 }
-            ]
-          }
-        });
+        // No fallback - document remains null to show not found state
+        setDocument(null);
       } finally {
         setLoading(false);
       }
@@ -97,22 +78,58 @@ const DocumentViewerPage = () => {
     }
   }, [id]);
 
-  // Handle reprocessing
+  // Handle document download using presign-download endpoint
+  const handleDownload = async () => {
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/documents/${id}/presign-download`,
+        { method: 'GET' }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Download failed: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      if (data.download_url) {
+        // Open in new tab for PDF viewing or trigger download
+        window.open(data.download_url, '_blank');
+        toast.success('Download started');
+      } else {
+        throw new Error('No download URL available');
+      }
+    } catch (error) {
+      console.error('Download failed:', error);
+      toast.error('Download failed', {
+        description: 'Please try again or contact support'
+      });
+    }
+  };  // Handle reprocessing
   const handleReprocess = async () => {
     try {
       setReprocessing(true);
-      await documentAPI.reprocessDocument(id, true);
-      toast.success('Document reprocessing started');
+      const response = await documentAPI.reprocessDocument(id, true);
 
-      // Refresh document data after a delay
-      setTimeout(async () => {
-        try {
-          const result = await documentAPI.getDocument(id);
-          setDocument(result.data);
-        } catch (error) {
-          console.error('Failed to refresh document:', error);
-        }
-      }, 2000);
+      if (response.success) {
+        toast.success('Document reprocessing started', {
+          description: 'Processing may take a few minutes'
+        });
+
+        // Refresh document data after a delay
+        setTimeout(async () => {
+          try {
+            const result = await documentAPI.getDocument(id);
+            if (result.success) {
+              setDocument(result.data);
+            }
+          } catch (error) {
+            console.error('Failed to refresh document:', error);
+            toast.error('Failed to refresh document status');
+          }
+        }, 2000);
+      } else {
+        throw new Error(response.message || 'Reprocessing request failed');
+      };
     } catch (error) {
       console.error('Failed to reprocess document:', error);
       toast.error('Failed to start reprocessing');
@@ -240,7 +257,7 @@ const DocumentViewerPage = () => {
             <Share2 className="h-4 w-4 mr-2" />
             Share
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={handleDownload}>
             <Download className="h-4 w-4 mr-2" />
             Download
           </Button>
