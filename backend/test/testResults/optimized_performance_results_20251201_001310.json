@@ -1,0 +1,387 @@
+{
+  "test_info": {
+    "file_name": "saction_order.pdf",
+    "file_path": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\new\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\engineering\\saction_order.pdf",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-12-01 00:12:32",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 311.958984375,
+    "preparation_time_ms": 1.2345314025878906,
+    "base64_length": 425928
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        26140.074491500854
+      ],
+      "avg_time_ms": 26140.074491500854,
+      "min_time_ms": 26140.074491500854,
+      "max_time_ms": 26140.074491500854,
+      "success_rate": 100.0
+    },
+    "classification": {
+      "times_ms": [
+        12036.307334899902
+      ],
+      "avg_time_ms": 12036.307334899902,
+      "min_time_ms": 12036.307334899902,
+      "max_time_ms": 12036.307334899902,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        575.0155448913574
+      ],
+      "avg_time_ms": 575.0155448913574,
+      "min_time_ms": 575.0155448913574,
+      "max_time_ms": 575.0155448913574,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        4.8656463623046875
+      ],
+      "avg_time_ms": 4.8656463623046875,
+      "min_time_ms": 4.8656463623046875,
+      "max_time_ms": 4.8656463623046875,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        4.092931747436523
+      ],
+      "avg_time_ms": 4.092931747436523,
+      "min_time_ms": 4.092931747436523,
+      "max_time_ms": 4.092931747436523,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 38760.355949401855,
+      "total_min_time_ms": 38760.355949401855,
+      "total_max_time_ms": 38760.355949401855,
+      "total_avg_time_seconds": 38.760355949401855,
+      "total_min_time_seconds": 38.760355949401855,
+      "total_max_time_seconds": 38.760355949401855
+    },
+    "individual_operations": {
+      "total_operations": 5,
+      "overall_avg_time_ms": 7752.071189880371,
+      "overall_min_time_ms": 4.092931747436523,
+      "overall_max_time_ms": 26140.074491500854
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 5
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "ocr": {
+      "success": true,
+      "data": {
+        "extracted_text": "--- Page 6 ---\n4.\nSecretary, Department of Economic Affairs, Ministry of Finance, North\nBlock, New Delhi.\n5.\nSecretary, Department of Expenditure, Ministry of Finance, North Block,\nNew Delhi.\n6.\nSecretary, M/o Environment and Forests, Paryavaran Bhavan, New\nDelhi.\n7.\nSecretary, M/o Statistics and Programme Implementation, Sardar\nPatel Bhavan, Sansad Marg, New Delhi.\n8.\nSecretary (UD), MoUD.\nCopy also forwarded, for information, to:\n1.\nDirector, Cabinet Secretariat with reference to their communication\nNo.21/CM/2012 dated 5th July 2012.\n2.\nچھا\n4.\n5.\n6.\n7.\n8.\n9.\nPrincipal Secretary, Local Self Government Deptt, Government\nSecretariat, 6th Floor, Secretary Annexe, Govt. of Kerala,\nThiruvananthapuram.\nShri Tom Jose, Principal Secretary, transport Deptt., Government of\nKerala & Managing Director, Kochi Metro Rail Ltd. Revenue Tower,\n8th Floor, Park Avenue, Cochin-682011 (Fax no. 0484 2380686).\nResident Commissioner, Government of Kerala House, Kerala\nHouse, 3 Jantar Mantar Road, New Delhi - 110 001\nManaging Director, Delhi Metro Rail Corporation Ltd., Metro Bhavan,\nFire Brigade lane, Barakhamba Road, New Delhi.\nPS to UDM.\nSr.PPS to Secretary (UD), MoUD, New Delhi.\nJS & FA, MoUD / OSD (UT) & E.O.JS, MoUD, New Delhi\nDirector (UT) / Director (MRTS-I) MOUD, New Delhi.\nLachho\n(Rachna Kumar)\nUnder Secretary to the Govt. of India",
+        "confidence": 0.9,
+        "language_detected": "en",
+        "page_count": 6,
+        "word_count": 202,
+        "quality_issues": [],
+        "enhanced": false,
+        "corrections_made": null
+      },
+      "message": "Extracted 202 words with 90.0% confidence",
+      "error": null,
+      "processing_time_ms": 25852.835655212402,
+      "timestamp": "2025-11-30T18:42:58.314024"
+    },
+    "classification": {
+      "success": true,
+      "data": {
+        "category": "OPERATIONAL",
+        "subcategory": null,
+        "confidence": 0.5,
+        "reasoning": "Keyword-based classification (fallback mode)",
+        "keywords_found": [],
+        "language_detected": "en",
+        "alternative_categories": null,
+        "api_provider": "keyword_fallback",
+        "sentiment_score": null,
+        "processing_metadata": {
+          "text_length": 1339,
+          "truncated": false,
+          "google_categories": []
+        }
+      },
+      "message": "Document classified successfully",
+      "error": null,
+      "processing_time_ms": 2.050638198852539,
+      "timestamp": "2025-11-30T18:43:10.353563"
+    },
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [
+          {
+            "type": "DATE",
+            "value": "5th July 2012",
+            "confidence": 0.95,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "DEPARTMENT OF ECONOMIC AFFAIRS",
+            "confidence": 0.95,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "GOVERNMENT OF KERALA",
+            "confidence": 0.95,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "Shri Tom Jose",
+            "confidence": 0.95,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "July 2012",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "DEPARTMENT OF EXPENDITURE MINISTRY OF FINANCE",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "DELHI METRO RAIL CORPORATION LTD",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "M/O ENVIRONMENT AND FORESTS",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "LOCAL SELF GOVERNMENT DEPTT",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "PROGRAMME IMPLEMENTATION",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "KOCHI METRO RAIL LTD",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "CABINET SECRETARIAT",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "PARYAVARAN BHAVAN",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "KERALA & MANAGING",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "M/O STATISTICS",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "REVENUE TOWER",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "PATEL BHAVAN",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "NO21/CM/2012",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "KERALA HOUSE",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "METRO BHAVAN",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "FIRE BRIGADE",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "NORTH BLOCK",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "MOUD / OSD",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "Sansad Marg",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "MoUD",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "Rachna Kumar",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PHONE",
+            "value": "0484 2380686",
+            "confidence": 0.8,
+            "context": null,
+            "normalized_value": null,
+            "position": null
+          }
+        ],
+        "summary": "--- Page 6 ---\n4.\nSecretary, Department of Economic Affairs, Ministry of Finance, North\nBlock, New Delhi.\n5.\nSecretary, Department of Expenditure, Ministry of Finance, North Block,\nNew Delhi.\n6.\nSecretary, M/o Environment and Forests, Paryavaran Bhavan, New\nDelhi.\n7.\nSecretary, M/o Statistics and Pr...",
+        "key_information": {
+          "primary_subject": null,
+          "action_required": false,
+          "deadline": null,
+          "responsible_party": null
+        },
+        "entity_count": 27
+      },
+      "message": "Extracted 27 entities",
+      "error": null,
+      "processing_time_ms": 570.7602500915527,
+      "timestamp": "2025-11-30T18:43:10.930989"
+    },
+    "priority": {
+      "detail": "1 validation error for PriorityResult\ndeadline_detected\n  Input should be a valid string [type=string_type, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.5/v/string_type"
+    },
+    "summarization": {
+      "success": true,
+      "data": {
+        "executive_summary": "Principal Secretary, Local Self Government Deptt, Government\nSecretariat, 6th Floor, Secretary Annexe, Govt Revenue Tower,\n8th Floor, Park Avenue, Cochin-682011 (Fax no Secretary, Department of Economic Affairs, Ministry of Finance, North\nBlock, New Delhi",
+        "key_points": [],
+        "action_items": [],
+        "important_dates": [],
+        "document_language": "en"
+      },
+      "message": "Document summarized successfully",
+      "error": null,
+      "processing_time_ms": 1.3434886932373047,
+      "timestamp": "2025-11-30T18:43:10.941318"
+    },
+    "total_avg_time_ms": 38760.355949401855,
+    "total_avg_time_seconds": 38.760355949401855
+  }
+}

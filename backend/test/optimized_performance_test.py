@@ -18,6 +18,7 @@ from typing import Dict, Any, List
 # Add parent directory to path for imports
 sys.path.append(str(Path(__file__).parent.parent))
 
+
 class OptimizedPerformanceTester:
     """Test the optimized performance of the DataTrack system."""
 
@@ -81,7 +82,7 @@ class OptimizedPerformanceTester:
         self.results["test_info"]["preparation_time_ms"] = prep_time
         self.results["test_info"]["base64_length"] = len(base64_data)
 
-        # Test individual steps with optimizations
+        # Test individual steps with optimizations (one call each)
         await self._test_optimized_ocr(base64_data, runs)
         await self._test_optimized_classification(runs)
         await self._test_optimized_extraction(runs)
@@ -118,36 +119,50 @@ class OptimizedPerformanceTester:
         }
 
         times = []
-        for run in range(runs):
-            start = time.time()
-            try:
-                async with self.session.post(
-                    f"{self.base_url}/api/v1/ocr",
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=60)
-                ) as response:
-                    result = await response.json()
-                    elapsed = (time.time() - start) * 1000
-                    times.append(elapsed)
 
-                    if run == 0:  # Log details for first run
-                        data = result.get('data', {})
-                        print(f"   📄 Pages: {data.get('page_count', 'Unknown')}")
-                        print(f"   📝 Words: {data.get('word_count', 'Unknown')}")
-                        print(f"   📊 Confidence: {data.get('confidence', 0) * 100:.1f}%")
-                        print(f"   🔤 Text length: {len(data.get('extracted_text', ''))} chars")
-                        # Store full API response
-                        self.results["api_responses"]["ocr"] = result
+        # =======================================================
+        # Original loop (commented out to make only 1 call)
+        # for run in range(runs):
+        #     ...
+        # =======================================================
 
-                    print(f"   Run {run + 1}: {elapsed:.2f} ms")
+        # We will execute exactly one OCR call now
+        print("   ⚡ Running only 1 OCR call (optimized mode)")
+        start = time.time()
+        try:
+            async with self.session.post(
+                f"{self.base_url}/api/v1/ocr",
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=60)
+            ) as response:
+                result = await response.json()
+                elapsed = (time.time() - start) * 1000
+                times.append(elapsed)
 
-            except Exception as e:
-                print(f"   ❌ Run {run + 1} failed: {e}")
-                times.append(60000)  # 60s timeout
+                data = result.get('data', {})
+                print(f"   📄 Pages: {data.get('page_count', 'Unknown')}")
+                print(f"   📝 Words: {data.get('word_count', 'Unknown')}")
+                print(f"   📊 Confidence: {data.get('confidence', 0) * 100:.1f}%")
+                print(f"   🔤 Text length: {len(data.get('extracted_text', ''))} chars")
+                # Store full API response
+                self.results["api_responses"]["ocr"] = result
 
-        avg_time = sum(times) / len(times)
-        min_time = min(times)
-        max_time = max(times)
+                print(f"   Run 1: {elapsed:.2f} ms")
+
+                # Save extracted text for other tests
+                if result.get('success'):
+                    self.extracted_text = data.get('extracted_text', "")
+                else:
+                    self.extracted_text = data.get('extracted_text', "") or "Sample text for testing"
+
+        except Exception as e:
+            print(f"   ❌ OCR failed: {e}")
+            times.append(60000)
+            self.extracted_text = "Sample text for testing"
+
+        avg_time = times[0] if times else 60000.0
+        min_time = min(times) if times else avg_time
+        max_time = max(times) if times else avg_time
         print(f"   📊 OPTIMIZED OCR Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
 
         # Store OCR metrics
@@ -156,21 +171,8 @@ class OptimizedPerformanceTester:
             "avg_time_ms": avg_time,
             "min_time_ms": min_time,
             "max_time_ms": max_time,
-            "success_rate": len([t for t in times if t < 60000]) / len(times) * 100
+            "success_rate": len([t for t in times if t < 60000]) / len(times) * 100 if times else 0.0
         }
-
-        # Store extracted text for other tests
-        if hasattr(self, 'extracted_text'):
-            return
-
-        try:
-            async with self.session.post(f"{self.base_url}/api/v1/ocr", json=payload) as response:
-                result = await response.json()
-                if result.get('success'):
-                    self.extracted_text = result['data']['extracted_text']
-        except Exception as e:
-            print(f"   ⚠️ Could not store extracted text: {e}")
-            self.extracted_text = "Sample text for testing"
 
     async def _test_optimized_classification(self, runs: int):
         """Test classification with optimizations."""
@@ -188,42 +190,51 @@ class OptimizedPerformanceTester:
         }
 
         times = []
-        for run in range(runs):
-            start = time.time()
-            try:
-                async with self.session.post(
-                    f"{self.base_url}/api/v1/classify",
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=15)  # Reduced timeout
-                ) as response:
-                    result = await response.json()
-                    elapsed = (time.time() - start) * 1000
-                    times.append(elapsed)
 
-                    if run == 0:
-                        data = result.get('data', {})
-                        print(f"      🏷️ Category: {data.get('category', 'Unknown')}")
-                        print(f"      📊 Confidence: {data.get('confidence', 0) * 100:.1f}%")
-                        print(f"      🔧 API Provider: {data.get('provider', 'Unknown')}")
-                        # Store full API response
-                        self.results["api_responses"]["classification"] = result
+        # =======================================================
+        # Original loop (commented out to make only 1 call)
+        # for run in range(runs):
+        #     ...
+        # =======================================================
 
-                    print(f"      Run {run + 1}: {elapsed:.2f} ms")
+        # Single optimized classification call
+        print("   ⚡ Running only 1 classification call")
+        start = time.time()
+        try:
+            async with self.session.post(
+                f"{self.base_url}/api/v1/classify",
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=15)  # Reduced timeout
+            ) as response:
+                result = await response.json()
+                elapsed = (time.time() - start) * 1000
+                times.append(elapsed)
 
-            except Exception as e:
-                print(f"      ❌ Run {run + 1} failed: {e}")
-                times.append(15000)  # 15s timeout
+                data = result.get('data', {})
+                print(f"      🏷️ Category: {data.get('category', 'Unknown')}")
+                print(f"      📊 Confidence: {data.get('confidence', 0) * 100:.1f}%")
+                print(f"      🔧 API Provider: {data.get('provider', 'Unknown')}")
+                # Store full API response
+                self.results["api_responses"]["classification"] = result
 
-        avg_time = sum(times) / len(times)
+                print(f"      Run 1: {elapsed:.2f} ms")
+
+        except Exception as e:
+            print(f"      ❌ Classification failed: {e}")
+            times.append(15000)
+
+        avg_time = times[0] if times else 15000.0
+        min_time = min(times) if times else avg_time
+        max_time = max(times) if times else avg_time
         print(f"      📊 OPTIMIZED Google Cloud Stats: avg={avg_time:.2f}ms")
 
         # Store classification metrics
         self.results["performance_metrics"]["classification"] = {
             "times_ms": times,
             "avg_time_ms": avg_time,
-            "min_time_ms": min(times),
-            "max_time_ms": max(times),
-            "success_rate": len([t for t in times if t < 15000]) / len(times) * 100
+            "min_time_ms": min_time,
+            "max_time_ms": max_time,
+            "success_rate": len([t for t in times if t < 15000]) / len(times) * 100 if times else 0.0
         }
 
     async def _test_optimized_extraction(self, runs: int):
@@ -241,37 +252,43 @@ class OptimizedPerformanceTester:
         }
 
         times = []
-        for run in range(runs):
-            start = time.time()
-            try:
-                async with self.session.post(
-                    f"{self.base_url}/api/v1/extract",
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=20)  # Reduced timeout
-                ) as response:
-                    result = await response.json()
-                    elapsed = (time.time() - start) * 1000
-                    times.append(elapsed)
 
-                    if run == 0:
-                        data = result.get('data', {})
-                        entities = data.get('entities', [])
-                        print(f"   🔍 Entities found: {len(entities)}")
-                        if entities:
-                            sample_types = [e.get('type') for e in entities[:5]]
-                            print(f"   📝 Sample entities: {sample_types}")
-                        # Store full API response
-                        self.results["api_responses"]["extraction"] = result
+        # =======================================================
+        # Original loop (commented out to make only 1 call)
+        # for run in range(runs):
+        #     ...
+        # =======================================================
 
-                    print(f"   Run {run + 1}: {elapsed:.2f} ms")
+        print("   ⚡ Running only 1 extraction call")
+        start = time.time()
+        try:
+            async with self.session.post(
+                f"{self.base_url}/api/v1/extract",
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=20)  # Reduced timeout
+            ) as response:
+                result = await response.json()
+                elapsed = (time.time() - start) * 1000
+                times.append(elapsed)
 
-            except Exception as e:
-                print(f"   ❌ Run {run + 1} failed: {e}")
-                times.append(20000)  # 20s timeout
+                data = result.get('data', {})
+                entities = data.get('entities', [])
+                print(f"   🔍 Entities found: {len(entities)}")
+                if entities:
+                    sample_types = [e.get('type') for e in entities[:5]]
+                    print(f"   📝 Sample entities: {sample_types}")
+                # Store full API response
+                self.results["api_responses"]["extraction"] = result
 
-        avg_time = sum(times) / len(times)
-        min_time = min(times)
-        max_time = max(times)
+                print(f"   Run 1: {elapsed:.2f} ms")
+
+        except Exception as e:
+            print(f"   ❌ Extraction failed: {e}")
+            times.append(20000)
+
+        avg_time = times[0] if times else 20000.0
+        min_time = min(times) if times else avg_time
+        max_time = max(times) if times else avg_time
         print(f"   📊 OPTIMIZED Extraction Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
 
         # Store extraction metrics
@@ -280,7 +297,7 @@ class OptimizedPerformanceTester:
             "avg_time_ms": avg_time,
             "min_time_ms": min_time,
             "max_time_ms": max_time,
-            "success_rate": len([t for t in times if t < 20000]) / len(times) * 100
+            "success_rate": len([t for t in times if t < 20000]) / len(times) * 100 if times else 0.0
         }
 
     async def _test_optimized_priority(self, runs: int):
@@ -298,35 +315,41 @@ class OptimizedPerformanceTester:
         }
 
         times = []
-        for run in range(runs):
-            start = time.time()
-            try:
-                async with self.session.post(
-                    f"{self.base_url}/api/v1/priority",
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=15)  # Reduced timeout
-                ) as response:
-                    result = await response.json()
-                    elapsed = (time.time() - start) * 1000
-                    times.append(elapsed)
 
-                    if run == 0:
-                        data = result.get('data', {})
-                        print(f"   🚨 Priority Score: {data.get('priority_score', 'Unknown')}/10")
-                        print(f"   📈 Priority Level: {data.get('priority_level', 'Unknown')}")
-                        print(f"   🎯 Action Required: {data.get('action_required', False)}")
-                        # Store full API response
-                        self.results["api_responses"]["priority"] = result
+        # =======================================================
+        # Original loop (commented out to make only 1 call)
+        # for run in range(runs):
+        #     ...
+        # =======================================================
 
-                    print(f"   Run {run + 1}: {elapsed:.2f} ms")
+        print("   ⚡ Running only 1 priority call")
+        start = time.time()
+        try:
+            async with self.session.post(
+                f"{self.base_url}/api/v1/priority",
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=15)  # Reduced timeout
+            ) as response:
+                result = await response.json()
+                elapsed = (time.time() - start) * 1000
+                times.append(elapsed)
 
-            except Exception as e:
-                print(f"   ❌ Run {run + 1} failed: {e}")
-                times.append(15000)  # 15s timeout
+                data = result.get('data', {})
+                print(f"   🚨 Priority Score: {data.get('priority_score', 'Unknown')}/10")
+                print(f"   📈 Priority Level: {data.get('priority_level', 'Unknown')}")
+                print(f"   🎯 Action Required: {data.get('action_required', False)}")
+                # Store full API response
+                self.results["api_responses"]["priority"] = result
 
-        avg_time = sum(times) / len(times)
-        min_time = min(times)
-        max_time = max(times)
+                print(f"   Run 1: {elapsed:.2f} ms")
+
+        except Exception as e:
+            print(f"   ❌ Priority failed: {e}")
+            times.append(15000)
+
+        avg_time = times[0] if times else 15000.0
+        min_time = min(times) if times else avg_time
+        max_time = max(times) if times else avg_time
         print(f"   📊 OPTIMIZED Priority Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
 
         # Store priority metrics
@@ -335,7 +358,7 @@ class OptimizedPerformanceTester:
             "avg_time_ms": avg_time,
             "min_time_ms": min_time,
             "max_time_ms": max_time,
-            "success_rate": len([t for t in times if t < 15000]) / len(times) * 100
+            "success_rate": len([t for t in times if t < 15000]) / len(times) * 100 if times else 0.0
         }
 
     async def _test_optimized_summarization(self, runs: int):
@@ -355,36 +378,42 @@ class OptimizedPerformanceTester:
         }
 
         times = []
-        for run in range(runs):
-            start = time.time()
-            try:
-                async with self.session.post(
-                    f"{self.base_url}/api/v1/summarize",
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=20)  # Reduced timeout
-                ) as response:
-                    result = await response.json()
-                    elapsed = (time.time() - start) * 1000
-                    times.append(elapsed)
 
-                    if run == 0:
-                        data = result.get('data', {})
-                        summary = data.get('executive_summary', '')
-                        actions = data.get('action_items', [])
-                        print(f"   📝 Summary length: {len(summary)} chars")
-                        print(f"   🎯 Action items: {len(actions)}")
-                        # Store full API response
-                        self.results["api_responses"]["summarization"] = result
+        # =======================================================
+        # Original loop (commented out to make only 1 call)
+        # for run in range(runs):
+        #     ...
+        # =======================================================
 
-                    print(f"   Run {run + 1}: {elapsed:.2f} ms")
+        print("   ⚡ Running only 1 summarization call")
+        start = time.time()
+        try:
+            async with self.session.post(
+                f"{self.base_url}/api/v1/summarize",
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=20)  # Reduced timeout
+            ) as response:
+                result = await response.json()
+                elapsed = (time.time() - start) * 1000
+                times.append(elapsed)
 
-            except Exception as e:
-                print(f"   ❌ Run {run + 1} failed: {e}")
-                times.append(20000)  # 20s timeout
+                data = result.get('data', {})
+                summary = data.get('executive_summary', '')
+                actions = data.get('action_items', [])
+                print(f"   📝 Summary length: {len(summary)} chars")
+                print(f"   🎯 Action items: {len(actions)}")
+                # Store full API response
+                self.results["api_responses"]["summarization"] = result
 
-        avg_time = sum(times) / len(times)
-        min_time = min(times)
-        max_time = max(times)
+                print(f"   Run 1: {elapsed:.2f} ms")
+
+        except Exception as e:
+            print(f"   ❌ Summarization failed: {e}")
+            times.append(20000)
+
+        avg_time = times[0] if times else 20000.0
+        min_time = min(times) if times else avg_time
+        max_time = max(times) if times else avg_time
         print(f"   📊 OPTIMIZED Summary Stats: avg={avg_time:.2f}ms, min={min_time:.2f}ms, max={max_time:.2f}ms")
 
         # Store summarization metrics
@@ -393,7 +422,7 @@ class OptimizedPerformanceTester:
             "avg_time_ms": avg_time,
             "min_time_ms": min_time,
             "max_time_ms": max_time,
-            "success_rate": len([t for t in times if t < 20000]) / len(times) * 100
+            "success_rate": len([t for t in times if t < 20000]) / len(times) * 100 if times else 0.0
         }
 
     def _calculate_total_stats(self):

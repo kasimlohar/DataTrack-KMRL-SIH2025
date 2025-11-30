@@ -21,7 +21,7 @@ redis==5.0.1
 tenacity==8.2.3
 
 # Vector Store
-pinecone-client==3.0.0
+pinecone-client==3.2.2
 
 # Utilities
 python-dotenv==1.0.1

@@ -1,0 +1,653 @@
+{
+  "test_info": {
+    "file_name": "saction_order.pdf",
+    "file_path": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\new\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\engineering\\saction_order.pdf",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-11-30 21:03:00",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 311.958984375,
+    "preparation_time_ms": 1.430511474609375,
+    "base64_length": 425928
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        23744.49634552002,
+        28779.90674972534,
+        26053.613424301147
+      ],
+      "avg_time_ms": 26192.67217318217,
+      "min_time_ms": 23744.49634552002,
+      "max_time_ms": 28779.90674972534,
+      "success_rate": 100.0
+    },
+    "classification": {
+      "times_ms": [
+        12020.966529846191,
+        3.609180450439453,
+        2.2232532501220703
+      ],
+      "avg_time_ms": 4008.9329878489175,
+      "min_time_ms": 2.2232532501220703,
+      "max_time_ms": 12020.966529846191,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        16889.87922668457,
+        16069.61965560913,
+        17219.676971435547
+      ],
+      "avg_time_ms": 16726.391951243084,
+      "min_time_ms": 16069.61965560913,
+      "max_time_ms": 17219.676971435547,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        3267.4927711486816,
+        3535.201072692871,
+        3482.574701309204
+      ],
+      "avg_time_ms": 3428.4228483835855,
+      "min_time_ms": 3267.4927711486816,
+      "max_time_ms": 3535.201072692871,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        9.824275970458984,
+        6.945133209228516,
+        7.607698440551758
+      ],
+      "avg_time_ms": 8.125702540079752,
+      "min_time_ms": 6.945133209228516,
+      "max_time_ms": 9.824275970458984,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 50364.54566319784,
+      "total_min_time_ms": 43090.77715873718,
+      "total_max_time_ms": 61565.57559967041,
+      "total_avg_time_seconds": 50.36454566319784,
+      "total_min_time_seconds": 43.09077715873718,
+      "total_max_time_seconds": 61.56557559967041
+    },
+    "individual_operations": {
+      "total_operations": 15,
+      "overall_avg_time_ms": 10072.909132639566,
+      "overall_min_time_ms": 2.2232532501220703,
+      "overall_max_time_ms": 28779.90674972534
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 5
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "ocr": {
+      "success": true,
+      "data": {
+        "extracted_text": "--- Page 1 ---\nNo.K-14011/37/2005-MRTS-IV\nGovernment of India\nMinistry of Urban Development\nMetro Rail Cell\nNirman Bhawan, New Delhi-110108,\nDated 12th July 2012.\nTo\nShri K.Jayakumar,\nChief Secretary,\nGovernment of Kerala,\nSecretariat,\nThiruvanthapuram.\nKerala.\nSubject: Kochi Metro Rail Project.\nSir,\nI am directed to convey the approval of the Government of India (Gol) for\nthe implementation of the rail-based mass rapid transit system called Kochi Metro\nRail Project, Kochi covering a length of 25.612 km at a completion cost of\nRs.5181.79 crore (including escalation and estimated Central & State taxes) by\nKochi Metro Rail Ltd. with contribution of Gol in the form of Equity (15.24%) and\nSubordinate Debt (5.02%). The share of Government of Kerala will be 35.83% of\nthe project cost subject to the conditions as detailed in para-7 below. The project is\nscheduled to be completed in four years from the date of start of work.\n2. The Kochi Metro Rail Ltd. shall function as a Special Purpose Vehicle\n(SPV) for the implementation of the project.\n3.\nLegal Frame work\nLegal coverage of the project shall be under the Metro Railways\n(Construction of Works) Act, 1978, the Railways Act 1989 and the Delhi Metro\nRailways (Operation and Maintenance) Act, 2002 as amended through Metro\nRailways (Amendment) Act, 2009.\n4. Corridor\nThe corridor of the project is 25.612 km (fully elevated) from Alwaye to\nPetta (Tripunithura) with 23 metro stations.\n\n--- Page 6 ---\n4.\nSecretary, Department of Economic Affairs, Ministry of Finance, North\nBlock, New Delhi.\n5.\nSecretary, Department of Expenditure, Ministry of Finance, North Block,\nNew Delhi.\n6.\nSecretary, M/o Environment and Forests, Paryavaran Bhavan, New\nDelhi.\n7.\nSecretary, M/o Statistics and Programme Implementation, Sardar\nPatel Bhavan, Sansad Marg, New Delhi.\n8.\nSecretary (UD), MoUD.\nCopy also forwarded, for information, to:\n1.\nDirector, Cabinet Secretariat with reference to their communication\nNo.21/CM/2012 dated 5th July 2012.\n2.\nچھا\n4.\n5.\n6.\n7.\n8.\n9.\nPrincipal Secretary, Local Self Government Deptt, Government\nSecretariat, 6th Floor, Secretary Annexe, Govt. of Kerala,\nThiruvananthapuram.\nShri Tom Jose, Principal Secretary, transport Deptt., Government of\nKerala & Managing Director, Kochi Metro Rail Ltd. Revenue Tower,\n8th Floor, Park Avenue, Cochin-682011 (Fax no. 0484 2380686).\nResident Commissioner, Government of Kerala House, Kerala\nHouse, 3 Jantar Mantar Road, New Delhi - 110 001\nManaging Director, Delhi Metro Rail Corporation Ltd., Metro Bhavan,\nFire Brigade lane, Barakhamba Road, New Delhi.\nPS to UDM.\nSr.PPS to Secretary (UD), MoUD, New Delhi.\nJS & FA, MoUD / OSD (UT) & E.O.JS, MoUD, New Delhi\nDirector (UT) / Director (MRTS-I) MOUD, New Delhi.\nLachho\n(Rachna Kumar)\nUnder Secretary to the Govt. of India",
+        "confidence": 0.9,
+        "language_detected": "en",
+        "page_count": 6,
+        "word_count": 433,
+        "quality_issues": [],
+        "enhanced": false,
+        "corrections_made": null
+      },
+      "message": "Extracted 433 words with 90.0% confidence",
+      "error": null,
+      "processing_time_ms": 23444.04697418213,
+      "timestamp": "2025-11-30T15:33:24.422281"
+    },
+    "classification": {
+      "success": true,
+      "data": {
+        "category": "OPERATIONAL",
+        "subcategory": null,
+        "confidence": 0.4,
+        "reasoning": "Keyword-based classification (fallback mode)",
+        "keywords_found": [
+          "operation",
+          "schedule"
+        ],
+        "language_detected": "en",
+        "alternative_categories": null,
+        "api_provider": "keyword_fallback",
+        "sentiment_score": null,
+        "processing_metadata": {
+          "text_length": 2784,
+          "truncated": false,
+          "google_categories": []
+        }
+      },
+      "message": "Document classified successfully",
+      "error": null,
+      "processing_time_ms": 2.000570297241211,
+      "timestamp": "2025-11-30T15:34:46.949645"
+    },
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of India",
+            "confidence": 0.98,
+            "context": "Government of India",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Ministry of Urban Development",
+            "confidence": 0.98,
+            "context": "Ministry of Urban Development",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Metro Rail Cell",
+            "confidence": 0.95,
+            "context": "Metro Rail Cell",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "12th July 2012",
+            "confidence": 0.98,
+            "context": "Dated 12th July 2012",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "Shri K.Jayakumar",
+            "confidence": 0.98,
+            "context": "To\nShri K.Jayakumar",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of Kerala",
+            "confidence": 0.98,
+            "context": "Government of Kerala",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of India",
+            "confidence": 0.98,
+            "context": "approval of the Government of India",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Gol",
+            "confidence": 0.9,
+            "context": "Government of India (Gol)",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "25.612 km",
+            "confidence": 0.95,
+            "context": "length of 25.612 km",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "Rs.5181.79 crore",
+            "confidence": 0.98,
+            "context": "cost of\nRs.5181.79 crore",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Kochi Metro Rail Ltd",
+            "confidence": 0.98,
+            "context": "by\nKochi Metro Rail Ltd.",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Gol",
+            "confidence": 0.9,
+            "context": "contribution of Gol",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "15.24%",
+            "confidence": 0.95,
+            "context": "Equity (15.24%)",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "5.02%",
+            "confidence": 0.95,
+            "context": "Debt (5.02%)",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of Kerala",
+            "confidence": 0.98,
+            "context": "Government of Kerala",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "35.83%",
+            "confidence": 0.95,
+            "context": "will be 35.83%",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Kochi Metro Rail Ltd",
+            "confidence": 0.98,
+            "context": "The Kochi Metro Rail Ltd.",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "SPV",
+            "confidence": 0.9,
+            "context": "as a Special Purpose Vehicle\n(SPV)",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "1978",
+            "confidence": 0.9,
+            "context": "Act, 1978",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "1989",
+            "confidence": 0.9,
+            "context": "Act 1989",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Delhi Metro",
+            "confidence": 0.9,
+            "context": "Delhi Metro",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "2002",
+            "confidence": 0.9,
+            "context": "Act, 2002",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "2009",
+            "confidence": 0.9,
+            "context": "Act, 2009",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "25.612 km",
+            "confidence": 0.95,
+            "context": "project is 25.612 km",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "23",
+            "confidence": 0.9,
+            "context": "with 23 metro stations",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Department of Economic Affairs",
+            "confidence": 0.95,
+            "context": "Department of Economic Affairs",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Ministry of Finance",
+            "confidence": 0.98,
+            "context": "Ministry of Finance",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Department of Expenditure",
+            "confidence": 0.95,
+            "context": "Department of Expenditure",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Ministry of Finance",
+            "confidence": 0.98,
+            "context": "Ministry of Finance",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "M/o Environment and Forests",
+            "confidence": 0.95,
+            "context": "M/o Environment and Forests",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "M/o Statistics and Programme Implementation",
+            "confidence": 0.95,
+            "context": "M/o Statistics and Programme Implementation",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "MoUD",
+            "confidence": 0.9,
+            "context": "Secretary (UD), MoUD",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Cabinet Secretariat",
+            "confidence": 0.95,
+            "context": "Cabinet Secretariat",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "5th July 2012",
+            "confidence": 0.98,
+            "context": "dated 5th July 2012",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Local Self Government Deptt",
+            "confidence": 0.95,
+            "context": "Local Self Government Deptt",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government Secretariat",
+            "confidence": 0.95,
+            "context": "Government\nSecretariat",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Govt. of Kerala",
+            "confidence": 0.95,
+            "context": "Govt. of Kerala",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "Shri Tom Jose",
+            "confidence": 0.98,
+            "context": "Shri Tom Jose",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "transport Deptt.",
+            "confidence": 0.95,
+            "context": "transport Deptt.",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of\nKerala",
+            "confidence": 0.98,
+            "context": "Government of\nKerala",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Kochi Metro Rail Ltd",
+            "confidence": 0.98,
+            "context": "Kochi Metro Rail Ltd",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "0484 2380686",
+            "confidence": 0.9,
+            "context": "Fax no. 0484 2380686",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Government of Kerala House",
+            "confidence": 0.95,
+            "context": "Government of Kerala House",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Delhi Metro Rail Corporation Ltd.",
+            "confidence": 0.98,
+            "context": "Delhi Metro Rail Corporation Ltd.",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "UDM",
+            "confidence": 0.9,
+            "context": "PS to UDM",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "MoUD",
+            "confidence": 0.9,
+            "context": "Secretary (UD), MoUD",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "MoUD",
+            "confidence": 0.9,
+            "context": "JS & FA, MoUD",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "MoUD",
+            "confidence": 0.9,
+            "context": "E.O.JS, MoUD",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "MOUD",
+            "confidence": 0.9,
+            "context": "Director (MRTS-I) MOUD",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "Rachna Kumar",
+            "confidence": 0.98,
+            "context": "(Rachna Kumar)",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Govt. of India",
+            "confidence": 0.95,
+            "context": "Govt. of India",
+            "normalized_value": null,
+            "position": null
+          }
+        ],
+        "summary": "Document regarding Kochi Metro Rail Project approval from Government of India.",
+        "key_information": {
+          "primary_subject": "Kochi Metro Rail Project",
+          "action_required": false,
+          "deadline": null,
+          "responsible_party": "Rachna Kumar"
+        },
+        "entity_count": 51
+      },
+      "message": "Extracted 51 entities",
+      "error": null,
+      "processing_time_ms": 16885.376930236816,
+      "timestamp": "2025-11-30T15:35:03.847022"
+    },
+    "priority": {
+      "success": true,
+      "data": {
+        "priority_score": 7,
+        "priority_level": "HIGH",
+        "urgency_factors": [
+          {
+            "factor": "Category: DocumentCategory.ENGINEERING",
+            "weight": 0.4,
+            "evidence": "Base weight: 5"
+          },
+          {
+            "factor": "Safety-related content",
+            "weight": 0.2,
+            "evidence": "Found 1 safety indicators"
+          },
+          {
+            "factor": "Authority document",
+            "weight": 0.15,
+            "evidence": "Government/official source indicators: 2"
+          },
+          {
+            "factor": "Government Approval",
+            "weight": 0.4,
+            "evidence": "I am directed to convey the approval of the Government of India (Gol) for the implementation of the rail-based mass rapid transit system called Kochi Metro Rail Project"
+          },
+          {
+            "factor": "Project Completion Timeline",
+            "weight": 0.3,
+            "evidence": "The project is scheduled to be completed in four years from the date of start of work."
+          },
+          {
+            "factor": "Financial Commitment",
+            "weight": 0.3,
+            "evidence": "at a completion cost of Rs.5181.79 crore"
+          }
+        ],
+        "deadline_detected": "2016-07-12",
+        "action_required": true,
+        "recommended_routing": [
+          "ENGINEERING_MANAGER",
+          "EXECUTIVE_DIRECTOR"
+        ],
+        "escalation_needed": false,
+        "reasoning": "This document conveys the official approval from the Government of India for the Kochi Metro Rail Project. It outlines the project scope, cost, funding contributions, and legal framework. The four-year completion timeline and significant financial commitment necessitate prompt action and coordination across multiple departments. While the document is from 2012, the approval itself is a critical milestone that would have triggered numerous subsequent actions and ongoing monitoring. Therefore, understanding the context and implications of this approval remains highly relevant."
+      },
+      "message": "Priority: HIGH (7/10)",
+      "error": null,
+      "processing_time_ms": 3262.950658798218,
+      "timestamp": "2025-11-30T15:35:40.406853"
+    },
+    "summarization": {
+      "success": true,
+      "data": {
+        "executive_summary": "shall function as a Special Purpose Vehicle\n(SPV) for the implementation of the project Sir,\nI am directed to convey the approval of the Government of India (Gol) for\nthe implementation of the rail-based mass rapid transit system called Kochi Metro\nRail Project, Kochi covering a length of 25 Legal Frame work\nLegal coverage of the project shall be under the Metro Railways\n(Construction of Works) Act, 1978, the Railways Act 1989 and the Delhi Metro\nRailways (Operation and Maintenance) Act, 2002...",
+        "key_points": [],
+        "action_items": [
+          {
+            "action": "function as a special purpose vehicle\n(spv) for the implementation of the project.",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          },
+          {
+            "action": "be under the metro railways\n(construction of works) act, 1978, the railways act 1989 and the delhi metro\nrailways (operation and maintenance) act, 2002 as amended through metro\nrailways (amendment) act, 2009.",
+            "assignee": null,
+            "deadline": null,
+            "priority": null
+          }
+        ],
+        "important_dates": [],
+        "document_language": "en"
+      },
+      "message": "Document summarized successfully",
+      "error": null,
+      "processing_time_ms": 5.997180938720703,
+      "timestamp": "2025-11-30T15:35:47.435823"
+    },
+    "total_avg_time_ms": 50364.54566319784,
+    "total_avg_time_seconds": 50.36454566319784
+  }
+}
