@@ -127,6 +127,13 @@ class JobQueueService:
         Returns:
             Job ID
         """
+        # TEMP_SYNC: Skip Redis operations if queue disabled
+        from ..config.settings import get_settings
+        settings = get_settings()
+        if not settings.is_queue_enabled:
+            from uuid import uuid4
+            return f"disabled-{uuid4()}"
+
         try:
             # Connect if needed
             if not await self.connect():

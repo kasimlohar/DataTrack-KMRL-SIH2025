@@ -18,6 +18,49 @@ from ..config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
+
+# TEMP_SYNC: Synchronous processing helper for when queue is disabled
+async def process_document_sync(
+    document_id: str,
+    s3_key: str,
+    user_id: str,
+    file_size: int,
+    job_id: Optional[str] = None
+) -> bool:
+    """
+    Process document synchronously without Redis queue.
+    Reuses the same processing logic as the worker.
+    """
+    try:
+        # Create a temporary worker instance to reuse processing logic
+        worker = DocumentProcessingWorker("sync-worker")
+
+        # Create a minimal job object
+        from uuid import uuid4
+        job = Job(
+            id=job_id or f"sync-{uuid4()}",
+            document_id=document_id,
+            job_type=JobType.DOCUMENT_PROCESSING,
+            status=JobStatus.RUNNING,
+            payload={
+                "s3_key": s3_key,
+                "file_size": file_size,
+                "user_id": user_id,
+                "steps": ["OCR", "Classification", "Extraction", "Priority", "Summary"]
+            },
+            priority=5,
+            created_at=datetime.utcnow(),
+            started_at=datetime.utcnow()
+        )
+
+        # Process using worker logic
+        await worker._process_document_job(job, user_id)
+        return True
+
+    except Exception as e:
+        logger.error(f"Sync processing failed for document {document_id}: {e}")
+        return False
+
 class DocumentProcessingWorker:
     """Background worker for processing documents from Redis queue."""
 
@@ -38,6 +81,11 @@ class DocumentProcessingWorker:
 
     async def start(self):
         """Start the worker main loop."""
+        # TEMP_SYNC: Skip worker if queue is disabled
+        if not self.settings.is_queue_enabled:
+            logger.info(f"⏸️ Queue disabled, worker {self.worker_id} not starting")
+            return
+
         logger.info(f"🚀 Starting document processing worker: {self.worker_id}")
         self.running = True
         self.start_time = datetime.utcnow()

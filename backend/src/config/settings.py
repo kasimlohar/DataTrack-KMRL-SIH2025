@@ -1,6 +1,11 @@
 """
 Configuration settings for DataTrack AI Service.
 Updated with Google Cloud Natural Language API settings.
+
+TEMP_SYNC CHANGES:
+- Added QUEUE_ENABLED and FORCE_SYNC_PROCESSING flags for demo mode
+- To disable queue system: set QUEUE_ENABLED=false or FORCE_SYNC_PROCESSING=true
+- Revert: Remove TEMP_SYNC sections and restore original enqueue_job behavior
 """
 
 import os
@@ -136,6 +141,10 @@ class Settings(BaseSettings):
     S3_ENDPOINT_URL: Optional[str] = Field(default=None, env="S3_ENDPOINT_URL")
     S3_FORCE_PATH_STYLE: bool = Field(default=True, env="S3_FORCE_PATH_STYLE")
 
+    # TEMP_SYNC: Feature flags for queue system
+    QUEUE_ENABLED: bool = Field(default=True, env="QUEUE_ENABLED")
+    FORCE_SYNC_PROCESSING: bool = Field(default=False, env="FORCE_SYNC_PROCESSING")
+
     # Google Cloud Natural Language API
     GOOGLE_APPLICATION_CREDENTIALS: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
     GOOGLE_CLOUD_PROJECT: str = os.getenv("GOOGLE_CLOUD_PROJECT", "")
@@ -147,6 +156,13 @@ class Settings(BaseSettings):
     # Fallback settings
     ENABLE_GEMINI_FALLBACK: bool = os.getenv("ENABLE_GEMINI_FALLBACK", "true").lower() == "true"
     ENABLE_KEYWORD_FALLBACK: bool = os.getenv("ENABLE_KEYWORD_FALLBACK", "true").lower() == "true"
+
+    @property
+    def is_queue_enabled(self) -> bool:
+        """TEMP_SYNC: Check if queue system should be used."""
+        if self.FORCE_SYNC_PROCESSING:
+            return False
+        return self.QUEUE_ENABLED
 
     @field_validator("GEMINI_API_KEY", mode="before")
     @classmethod

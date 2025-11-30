@@ -539,6 +539,12 @@ class DocumentProcessingWorker:
 
 async def main():
     """Main worker entry point."""
+    # TEMP_SYNC: Skip standalone worker if queue disabled
+    settings = get_settings()
+    if not settings.is_queue_enabled:
+        print("⏸️ Queue disabled (QUEUE_ENABLED=false), worker not starting")
+        return
+
     parser = argparse.ArgumentParser(description="DataTrack Redis Job Worker")
     parser.add_argument("--worker-id", default=socket.gethostname(), help="Worker ID")
     parser.add_argument("--concurrency", type=int, default=1, help="Number of concurrent jobs")

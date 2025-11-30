@@ -729,32 +729,62 @@ async def document_uploaded_callback(
         # Update document status to PROCESSING
         await doc_service.update_document_status(document_id, DocumentStatus.PROCESSING)
 
-        # Enqueue processing job in Redis
-        try:
-            job_id = await job_queue.enqueue_job(
-                document_id=document_id,
-                job_type=JobType.DOCUMENT_PROCESSING,
-                payload={
-                    "s3_key": request.s3_key,
-                    "file_size": request.file_size,
-                    "user_id": user_id,
-                    "steps": ["OCR", "Classification", "Extraction", "Priority", "Summary"]
-                },
-                priority=5  # Default priority
-            )
-        except Exception as e:
-            logger.error(f"Failed to enqueue job for document {document_id}: {e}")
-            # Fallback to background task processing if Redis fails
+        # TEMP_SYNC: Choose processing method based on queue setting
+        settings = get_settings()
+        if not settings.is_queue_enabled:
+            # Process synchronously without queue
+            from ..services.processing_worker import process_document_sync
+            from uuid import uuid4
+
+            job_id = f"sync-{uuid4()}"
+
+            # Emit initial progress via SSE
             from ..services.sse_service import emit_job_progress
             await emit_job_progress(user_id, {
-                "id": f"fallback-{document_id}",
+                "id": job_id,
                 "document_id": document_id,
                 "status": "RUNNING",
-                "progress": 10,
-                "stage": "fallback_processing",
-                "message": "Processing started (fallback mode)"
+                "progress": 5,
+                "stage": "sync_processing_started",
+                "message": "Starting synchronous processing"
             })
-            job_id = f"fallback-{document_id}"
+
+            # Start background processing (non-blocking)
+            import asyncio
+            asyncio.create_task(process_document_sync(
+                document_id=document_id,
+                s3_key=request.s3_key,
+                user_id=user_id,
+                file_size=request.file_size,
+                job_id=job_id
+            ))
+        else:
+            # Enqueue processing job in Redis (original behavior)
+            try:
+                job_id = await job_queue.enqueue_job(
+                    document_id=document_id,
+                    job_type=JobType.DOCUMENT_PROCESSING,
+                    payload={
+                        "s3_key": request.s3_key,
+                        "file_size": request.file_size,
+                        "user_id": user_id,
+                        "steps": ["OCR", "Classification", "Extraction", "Priority", "Summary"]
+                    },
+                    priority=5  # Default priority
+                )
+            except Exception as e:
+                logger.error(f"Failed to enqueue job for document {document_id}: {e}")
+                # Fallback to background task processing if Redis fails
+                from ..services.sse_service import emit_job_progress
+                await emit_job_progress(user_id, {
+                    "id": f"fallback-{document_id}",
+                    "document_id": document_id,
+                    "status": "RUNNING",
+                    "progress": 10,
+                    "stage": "fallback_processing",
+                    "message": "Processing started (fallback mode)"
+                })
+                job_id = f"fallback-{document_id}"
 
         # Emit SSE job_progress event for upload completion
         from ..services.sse_service import emit_job_progress
