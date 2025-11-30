@@ -13,6 +13,10 @@ firebase-adminsdk*.json
 !.env.example
 !.env.example.*
 
+# User seed data and secrets
+secrets/
+seeded-users.json
+
 # Dependencies
 node_modules/
 npm-debug.log*
@@ -289,3 +293,6 @@ KMRL-Documents-copy/
 .env-server
 
 service-account.json
+
+worker.env
+D:\SIH 2025\KMRL Project\DataTrack-KMRL-SIH2025\backend\worker.env
