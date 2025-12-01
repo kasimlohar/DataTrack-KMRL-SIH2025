@@ -11,7 +11,8 @@ import {
   Shield, 
   Settings,
   Users,
-  BarChart3
+  BarChart3,
+  MessageSquare
 } from "lucide-react";
 
 const navigationItems = [
@@ -29,6 +30,11 @@ const navigationItems = [
     title: "Search & Browse",
     href: "/search",
     icon: Search,
+  },
+  {
+    title: "AI Assistant",
+    href: "/chat",
+    icon: MessageSquare,
   },
   {
     title: "Compliance",

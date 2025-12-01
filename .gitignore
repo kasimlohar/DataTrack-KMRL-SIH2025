@@ -270,3 +270,5 @@ public/demo-documents/*.doc*
 .next/trace
 
 .env2
+
+service-account.json

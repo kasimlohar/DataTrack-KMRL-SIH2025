@@ -25,7 +25,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import RagChat from "./RagChat";
+import RagChat from "../chat/RagChat";
 import DocumentDetailDialog from "@/components/DocumentDetailDialog";
 
 interface Document {

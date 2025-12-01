@@ -1,0 +1,352 @@
+{
+  "test_info": {
+    "file_name": "ടെക്നിക്കൽ അപ്_ഗ്രേഡ് റിപ്പോർട്ട്_ സെൻട്രൽ കോണ്ട്രോൾ.docx",
+    "file_path": "D:\\SIH 2025\\KMRL Project\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\multilingual\\ടെക്നിക്കൽ അപ്_ഗ്രേഡ് റിപ്പോർട്ട്_ സെൻട്രൽ കോണ്ട്രോൾ.docx",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-11-27 17:11:03",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 428.4423828125,
+    "preparation_time_ms": 0.0,
+    "base64_length": 584968
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        3398.78249168396,
+        843.308687210083,
+        1008.793830871582
+      ],
+      "avg_time_ms": 1750.2950032552083,
+      "min_time_ms": 843.308687210083,
+      "max_time_ms": 3398.78249168396,
+      "success_rate": 100.0
+    },
+    "classification": {
+      "times_ms": [
+        1104.494333267212,
+        5.742549896240234,
+        2.0263195037841797
+      ],
+      "avg_time_ms": 370.7544008890788,
+      "min_time_ms": 2.0263195037841797,
+      "max_time_ms": 1104.494333267212,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        17286.166191101074,
+        20000,
+        20597.379207611084
+      ],
+      "avg_time_ms": 19294.515132904053,
+      "min_time_ms": 17286.166191101074,
+      "max_time_ms": 20597.379207611084,
+      "success_rate": 33.33333333333333
+    },
+    "priority": {
+      "times_ms": [
+        5.769014358520508,
+        6.019115447998047,
+        6.126165390014648
+      ],
+      "avg_time_ms": 5.971431732177734,
+      "min_time_ms": 5.769014358520508,
+      "max_time_ms": 6.126165390014648,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        21.46768569946289,
+        4.234075546264648,
+        8.547544479370117
+      ],
+      "avg_time_ms": 11.416435241699219,
+      "min_time_ms": 4.234075546264648,
+      "max_time_ms": 21.46768569946289,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 21432.952404022217,
+      "total_min_time_ms": 18141.504287719727,
+      "total_max_time_ms": 25128.249883651733,
+      "total_avg_time_seconds": 21.432952404022217,
+      "total_min_time_seconds": 18.141504287719727,
+      "total_max_time_seconds": 25.128249883651733
+    },
+    "individual_operations": {
+      "total_operations": 15,
+      "overall_avg_time_ms": 4286.590480804443,
+      "overall_min_time_ms": 2.0263195037841797,
+      "overall_max_time_ms": 20597.379207611084
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 4
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "ocr": {
+      "success": true,
+      "data": {
+        "extracted_text": "--- Page 1 ---\nടെക്നിക്കൽ അപ്ഗ്രേഡ് റിപ്പോർട്ട് : സെൻട്രൽ കോണ്ട്രോൾ കൊച്ചി മെട്രോ റെയിൽ ലിമിറ്റഡ് - ടെക്നിക്കൽ ഓഡിറ്റ് തലക്കെട്ട് : സെൻട്രൽ കോണ്ട്രോൾ ടെക്നിക്കൽ അപ്ഗ്രേഡ് ഓഗസ്റ്റ് 2025 റിപ്പോർട്ട് നമ്പർ : KMRL / TECH / CC / 2025 / 0820 / 21 തയ്യാറാക്കിയത് : സീനിയർ ടെക്നിക്കൽ ഇൻസ്പെക്ടർ തീയതി : 20-08-2025 അനുമോദനം 2025 ആഗസ്റ്റ് മാസത്തിൽ Central Control ( CC ) Systems section upgrade നടത്തുന്നതിന് KMRL Technology Division നു കീഴിലുള്ള ഓഡിറ്റ് ടീം റിപ്പോർട്ട് തയ്യാറാക്കി . നിരീക്ഷണങ്ങൾ CC software platform “ MetroOps 3.0 ” എന്നത് Siemens India- യുടെ ക്ലൗഡ് നെറ്റ്വർക്കിലേക്കു മാറ്റുന്നു New Hardware Specs : Server Model - HP ProLiant DL380 Gen10 ( Serial No : SERV / CC / 10127 ) Communication system redundancy വർദ്ധിപ്പിച്ചു ( Vendor : Reliance Jio Infocomm Ltd. ) Operators - 16 regular CC staff , Shift ID : CC / SHIFT / AUG25 / 01 System integration difficulties ( Workflow lag - 4 sec average ) സ്വീകരിച്ച നടപടി Vendor technical team- ന്റെ onsite visit August 17 , 18 , 19\n\n--- Page 2 ---\n\" Workflow lag \" troubleshooting - Server RAM expansion ( 128 GB - 256 GB ) CC staff training session August 21 , 22 ( Participant list ANNEXURE- B ) Temporary fallback to old Ops platform during integration ( MetroOps 2.8 ) ശുപാർശകൾ CC integration bug - fix patch September - 08 Siemens technical crew- ക്ക് അടിയന്തിരമായി നൽകേണ്ടതാണ് \" Operator training \" quarterly schedule - coo മാറ്റേണ്ടതാണ് Cloud backup കൂടുതൽ സെക്യൂർ ചെയ്യുന്ന വിധം audit notes- ൽ ചേർക്കണം അന്തിമം Upgrade integration full - fledged September 15 - ന് പൂർത്തിയാകുമെന്ന് പ്രതീക്ഷിക്കുന്നു . System redundancy ANNEXURE - A , Staff training sheets ANNEXURE - B , Vendor bug - fix list ANNEXURE - C ഉൾപ്പെടുത്തിയിട്ടുണ്ട് .",
+        "confidence": 0.9535964662447954,
+        "language_detected": "mixed",
+        "page_count": 2,
+        "word_count": 277,
+        "quality_issues": [],
+        "enhanced": false,
+        "corrections_made": null
+      },
+      "message": "Extracted 277 words with 95.4% confidence",
+      "error": null,
+      "processing_time_ms": 1335.6215953826904,
+      "timestamp": "2025-11-27T11:41:06.639071"
+    },
+    "classification": {
+      "success": true,
+      "data": {
+        "category": "OPERATIONAL",
+        "subcategory": "Maintenance Record",
+        "confidence": 0.949999988079071,
+        "reasoning": "Classified as OPERATIONAL based on Google Cloud analysis. Top detected category: /Computers & Electronics/Computer Hardware (confidence: 95.0%)",
+        "keywords_found": [
+          "Computer Hardware",
+          "Computers and Electronics"
+        ],
+        "language_detected": "en",
+        "alternative_categories": null,
+        "api_provider": "google_cloud_language",
+        "sentiment_score": 0.0,
+        "processing_metadata": {
+          "text_length": 1690,
+          "truncated": false,
+          "google_categories": [
+            {
+              "google_category": "/Computers & Electronics/Computer Hardware",
+              "kmrl_category": "OPERATIONAL",
+              "confidence": 0.949999988079071
+            }
+          ]
+        }
+      },
+      "message": "Document classified successfully",
+      "error": null,
+      "processing_time_ms": 1104.494333267212,
+      "timestamp": "2025-11-27T11:41:10.420236"
+    },
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [
+          {
+            "type": "ORGANIZATION",
+            "value": "സെൻട്രൽ കോണ്ട്രോൾ",
+            "confidence": 0.95,
+            "context": "ടെക്നിക്കൽ അപ്ഗ്രേഡ് റിപ്പോർട്ട് : സെൻട്രൽ കോണ്ട്രോൾ കൊച്ചി മെട്രോ റെയിൽ ലിമിറ്റഡ്",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "കൊച്ചി മെട്രോ റെയിൽ ലിമിറ്റഡ്",
+            "confidence": 0.98,
+            "context": "സെൻട്രൽ കോണ്ട്രോൾ കൊച്ചി മെട്രോ റെയിൽ ലിമിറ്റഡ്",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "സെൻട്രൽ കോണ്ട്രോൾ",
+            "confidence": 0.95,
+            "context": "തലക്കെട്ട് : സെൻട്രൽ കോണ്ട്രോൾ ടെക്നിക്കൽ അപ്ഗ്രേഡ്",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "ഓഗസ്റ്റ് 2025",
+            "confidence": 0.98,
+            "context": "ടെക്നിക്കൽ അപ്ഗ്രേഡ് ഓഗസ്റ്റ് 2025",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "PERSON",
+            "value": "സീനിയർ ടെക്നിക്കൽ ഇൻസ്പെക്ടർ",
+            "confidence": 0.9,
+            "context": "തയ്യാറാക്കിയത് : സീനിയർ ടെക്നിക്കൽ ഇൻസ്പെക്ടർ",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "20-08-2025",
+            "confidence": 0.98,
+            "context": "തീയതി : 20-08-2025",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "2025 ആഗസ്റ്റ്",
+            "confidence": 0.98,
+            "context": "2025 ആഗസ്റ്റ് മാസത്തിൽ Central Control",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Central Control",
+            "confidence": 0.95,
+            "context": "2025 ആഗസ്റ്റ് മാസത്തിൽ Central Control ( CC ) Systems section",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "CC",
+            "confidence": 0.95,
+            "context": "Central Control ( CC ) Systems section",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "KMRL Technology Division",
+            "confidence": 0.98,
+            "context": "KMRL Technology Division നു കീഴിലുള്ള ഓഡിറ്റ് ടീം",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "ഓഡിറ്റ് ടീം",
+            "confidence": 0.9,
+            "context": "KMRL Technology Division നു കീഴിലുള്ള ഓഡിറ്റ് ടീം",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "CC",
+            "confidence": 0.95,
+            "context": "നിരീക്ഷണങ്ങൾ CC software platform “ MetroOps 3.0 ”",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Siemens India",
+            "confidence": 0.98,
+            "context": "Siemens India- യുടെ ക്ലൗഡ് നെറ്റ്വർക്കിലേക്കു",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "Reliance Jio Infocomm Ltd.",
+            "confidence": 0.98,
+            "context": "Vendor : Reliance Jio Infocomm Ltd.",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "ORGANIZATION",
+            "value": "CC",
+            "confidence": 0.95,
+            "context": "16 regular CC staff",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "4 sec",
+            "confidence": 0.98,
+            "context": "Workflow lag - 4 sec average",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "August 17",
+            "confidence": 0.98,
+            "context": "onsite visit August 17",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "18",
+            "confidence": 0.9,
+            "context": "August 17 , 18 , 19",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "DATE",
+            "value": "19",
+            "confidence": 0.9,
+            "context": "August 17 , 18 , 19",
+            "normalized_value": null,
+            "position": null
+          },
+          {
+            "type": "AMOUNT",
+            "value": "128 GB",
+            "confidence": 0.98,
+            "context": "Server RAM expansion ( 128 GB - 256 GB )",
+            "normalized_value": null,
+            "position": null
+          }
+        ],
+        "summary": null,
+        "key_information": {
+          "primary_subject": null,
+          "action_required": false,
+          "deadline": null,
+          "responsible_party": null
+        },
+        "entity_count": 20
+      },
+      "message": "Extracted 20 entities",
+      "error": null,
+      "processing_time_ms": 17286.166191101074,
+      "timestamp": "2025-11-27T11:41:27.716806"
+    },
+    "priority": {
+      "detail": "1 validation error for PriorityResult\ndeadline_detected\n  Input should be a valid string [type=string_type, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.12/v/string_type"
+    },
+    "summarization": {
+      "success": true,
+      "data": {
+        "executive_summary": "System redundancy ANNEXURE - A , Staff training sheets ANNEXURE - B , Vendor bug - fix list ANNEXURE - C ഉൾപ്പെടുത്തിയിട്ടുണ്ട് --- Page 1 ---\nടെക്നിക്കൽ അപ്ഗ്രേഡ് റിപ്പോർട്ട് : സെൻട്രൽ കോണ്ട്രോൾ കൊച്ചി മെട്രോ റെയിൽ ലിമിറ്റഡ് - ടെക്നിക്കൽ ഓഡിറ്റ് തലക്കെട്ട് : സെൻട്രൽ കോണ്ട്രോൾ ടെക്നിക്കൽ അപ്ഗ്രേഡ് ഓഗസ്റ്റ് 2025 റിപ്പോർട്ട് നമ്പർ : KMRL / TECH / CC / 2025 / 0820 / 21 തയ്യാറാക്കിയത് : സീനിയർ ടെക്നിക്കൽ ഇൻസ്പെക്ടർ തീയതി : 20-08-2025 അനുമോദനം 2025 ആഗസ്റ്റ് മാസത്തിൽ Central Control ( CC ) Systems ...",
+        "key_points": [
+          "s- ൽ ചേർക്കണം അന്തിമം upgrade integration full - fledged september 15 - ന് പൂർത്തിയാകുമെന്ന് പ്രതീക്ഷിക്കുന്നു ."
+        ],
+        "action_items": [],
+        "important_dates": [],
+        "document_language": "en"
+      },
+      "message": "Document summarized successfully",
+      "error": null,
+      "processing_time_ms": 10.703802108764648,
+      "timestamp": "2025-11-27T11:42:08.708972"
+    },
+    "total_avg_time_ms": 21432.952404022217,
+    "total_avg_time_seconds": 21.432952404022217
+  }
+}
