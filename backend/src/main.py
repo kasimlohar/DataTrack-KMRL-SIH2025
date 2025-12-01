@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from typing import Dict, Any, Optional, List
 import logging
 
-from fastapi import FastAPI, Request, HTTPException, Depends, BackgroundTasks
+from fastapi import FastAPI, Request, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -76,13 +76,13 @@ async def lifespan(app: FastAPI):
         # Update service info
         await app.state.metrics.update_service_health("ai_service", "healthy", 0.0, 0.0)
 
-        # Optionally start background worker (for development)
-        if settings.DEBUG and getattr(settings, 'START_WORKER', False):
-            from .services.processing_worker import DocumentProcessingWorker
-            app.state.worker = DocumentProcessingWorker("main-worker")
-            import asyncio
-            asyncio.create_task(app.state.worker.start())
-            logger.info("Background document processing worker started")
+        # # Optionally start background worker (for development)
+        # if settings.DEBUG and getattr(settings, 'START_WORKER', False):
+        #     from .services.processing_worker import DocumentProcessingWorker
+        #     app.state.worker = DocumentProcessingWorker("main-worker")
+        #     import asyncio
+        #     asyncio.create_task(app.state.worker.start())
+        #     logger.info("Background document processing worker started")
 
     except Exception as e:
         logger.error(f"Startup error: {e}")
@@ -603,7 +603,7 @@ async def summarize_document(
 @app.post("/api/v1/process", response_model=DocumentProcessResponse, tags=["Processing"])
 async def process_document(
     request: DocumentProcessRequest,
-    background_tasks: BackgroundTasks,
+    # background_tasks: BackgroundTasks,
     classifier: ClassifierService = Depends(get_classifier),
     extractor: ExtractorService = Depends(get_extractor),
     scorer: ScorerService = Depends(get_scorer),
@@ -1150,6 +1150,6 @@ if __name__ == "__main__":
         "main:app",
         host=settings.HOST,
         port=settings.PORT,
-        workers=settings.WORKERS,
+        # workers=settings.WORKERS,
         reload=settings.DEBUG
     )
