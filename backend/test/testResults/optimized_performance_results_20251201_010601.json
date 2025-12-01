@@ -1,0 +1,178 @@
+{
+  "test_info": {
+    "file_name": "saction_order.pdf",
+    "file_path": "D:\\SIH 2025\\KMRL Project\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\engineering\\saction_order.pdf",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-12-01 01:04:55",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 311.958984375,
+    "preparation_time_ms": 0.0,
+    "base64_length": 425928
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        60000
+      ],
+      "avg_time_ms": 60000,
+      "min_time_ms": 60000,
+      "max_time_ms": 60000,
+      "success_rate": 0.0
+    },
+    "classification": {
+      "times_ms": [
+        5325.2832889556885
+      ],
+      "avg_time_ms": 5325.2832889556885,
+      "min_time_ms": 5325.2832889556885,
+      "max_time_ms": 5325.2832889556885,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        16.596555709838867
+      ],
+      "avg_time_ms": 16.596555709838867,
+      "min_time_ms": 16.596555709838867,
+      "max_time_ms": 16.596555709838867,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        5.685567855834961
+      ],
+      "avg_time_ms": 5.685567855834961,
+      "min_time_ms": 5.685567855834961,
+      "max_time_ms": 5.685567855834961,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        2.811431884765625
+      ],
+      "avg_time_ms": 2.811431884765625,
+      "min_time_ms": 2.811431884765625,
+      "max_time_ms": 2.811431884765625,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 65350.37684440613,
+      "total_min_time_ms": 65350.37684440613,
+      "total_max_time_ms": 65350.37684440613,
+      "total_avg_time_seconds": 65.35037684440613,
+      "total_min_time_seconds": 65.35037684440613,
+      "total_max_time_seconds": 65.35037684440613
+    },
+    "individual_operations": {
+      "total_operations": 5,
+      "overall_avg_time_ms": 13070.075368881226,
+      "overall_min_time_ms": 2.811431884765625,
+      "overall_max_time_ms": 60000
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 4
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "classification": {
+      "success": true,
+      "data": {
+        "category": "OPERATIONAL",
+        "subcategory": null,
+        "confidence": 0.5,
+        "reasoning": "Keyword-based classification (fallback mode)",
+        "keywords_found": [],
+        "language_detected": "en",
+        "alternative_categories": null,
+        "api_provider": "keyword_fallback",
+        "sentiment_score": null,
+        "processing_metadata": {
+          "text_length": 23,
+          "truncated": false,
+          "google_categories": []
+        }
+      },
+      "message": "Document classified successfully",
+      "error": null,
+      "processing_time_ms": 0.0,
+      "timestamp": "2025-11-30T19:36:01.386368"
+    },
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [],
+        "summary": "Sample text for testing",
+        "key_information": {
+          "primary_subject": null,
+          "action_required": false,
+          "deadline": null,
+          "responsible_party": null
+        },
+        "entity_count": 0
+      },
+      "message": "Extracted 0 entities",
+      "error": null,
+      "processing_time_ms": 8.29315185546875,
+      "timestamp": "2025-11-30T19:36:01.400432"
+    },
+    "priority": {
+      "success": true,
+      "data": {
+        "priority_score": 5,
+        "priority_level": "MEDIUM",
+        "urgency_factors": [
+          {
+            "factor": "Category: DocumentCategory.ENGINEERING",
+            "weight": 0.4,
+            "evidence": "Base weight: 5"
+          }
+        ],
+        "deadline_detected": null,
+        "action_required": false,
+        "recommended_routing": [
+          "ENGINEERING_MANAGER"
+        ],
+        "escalation_needed": false,
+        "reasoning": "Rule-based priority assessment"
+      },
+      "message": "Priority: MEDIUM (5/10)",
+      "error": null,
+      "processing_time_ms": 1.558542251586914,
+      "timestamp": "2025-11-30T19:36:01.409453"
+    },
+    "summarization": {
+      "detail": [
+        {
+          "type": "string_too_short",
+          "loc": [
+            "body",
+            "text"
+          ],
+          "msg": "String should have at least 50 characters",
+          "input": "Sample text for testing",
+          "ctx": {
+            "min_length": 50
+          },
+          "url": "https://errors.pydantic.dev/2.5/v/string_too_short"
+        }
+      ]
+    },
+    "total_avg_time_ms": 65350.37684440613,
+    "total_avg_time_seconds": 65.35037684440613
+  }
+}

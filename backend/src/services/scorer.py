@@ -247,21 +247,22 @@ class ScorerService:
         score = max(1, min(10, score))
         return score, factors
 
-    def _detect_deadline_fast(self, text: str) -> bool:
-        """Fast deadline detection using regex patterns."""
+    def _detect_deadline_fast(self, text: str) -> Optional[str]:
+        """Fast deadline detection using regex patterns. Returns detected date string or None."""
         deadline_patterns = [
-            r'deadline[:\s]+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
-            r'due[:\s]+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
-            r'by\s+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
-            r'before\s+\d{1,2}[-/]\d{1,2}[-/]\d{2,4}',
-            r'\d{1,2}[-/]\d{1,2}[-/]\d{2,4}.*deadline',
+            r'deadline[:\s]+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})',
+            r'due[:\s]+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})',
+            r'by\s+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})',
+            r'before\s+(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})',
+            r'(\d{1,2}[-/]\d{1,2}[-/]\d{2,4}).*deadline',
         ]
 
         text_lower = text.lower()
         for pattern in deadline_patterns:
-            if re.search(pattern, text_lower):
-                return True
-        return False
+            match = re.search(pattern, text_lower)
+            if match:
+                return match.group(1)  # Return the captured date string
+        return None
 
     async def _ai_scoring(
         self,

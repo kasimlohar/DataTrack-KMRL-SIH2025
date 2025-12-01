@@ -1,0 +1,133 @@
+{
+  "test_info": {
+    "file_name": "saction_order.pdf",
+    "file_path": "D:\\SIH 2025\\KMRL Project\\DataTrack-KMRL-SIH2025\\data\\sample-documents\\engineering\\saction_order.pdf",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-12-01 00:56:37",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 311.958984375,
+    "preparation_time_ms": 0.0,
+    "base64_length": 425928
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        60000
+      ],
+      "avg_time_ms": 60000,
+      "min_time_ms": 60000,
+      "max_time_ms": 60000,
+      "success_rate": 0.0
+    },
+    "classification": {
+      "times_ms": [
+        15000
+      ],
+      "avg_time_ms": 15000,
+      "min_time_ms": 15000,
+      "max_time_ms": 15000,
+      "success_rate": 0.0
+    },
+    "extraction": {
+      "times_ms": [
+        2076.904058456421
+      ],
+      "avg_time_ms": 2076.904058456421,
+      "min_time_ms": 2076.904058456421,
+      "max_time_ms": 2076.904058456421,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        6.010293960571289
+      ],
+      "avg_time_ms": 6.010293960571289,
+      "min_time_ms": 6.010293960571289,
+      "max_time_ms": 6.010293960571289,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        1.0380744934082031
+      ],
+      "avg_time_ms": 1.0380744934082031,
+      "min_time_ms": 1.0380744934082031,
+      "max_time_ms": 1.0380744934082031,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 77083.9524269104,
+      "total_min_time_ms": 77083.9524269104,
+      "total_max_time_ms": 77083.9524269104,
+      "total_avg_time_seconds": 77.0839524269104,
+      "total_min_time_seconds": 77.0839524269104,
+      "total_max_time_seconds": 77.0839524269104
+    },
+    "individual_operations": {
+      "total_operations": 5,
+      "overall_avg_time_ms": 15416.79048538208,
+      "overall_min_time_ms": 1.0380744934082031,
+      "overall_max_time_ms": 60000
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 3
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "extraction": {
+      "success": true,
+      "data": {
+        "entities": [],
+        "summary": "Sample text for testing",
+        "key_information": {
+          "primary_subject": null,
+          "action_required": false,
+          "deadline": null,
+          "responsible_party": null
+        },
+        "entity_count": 0
+      },
+      "message": "Extracted 0 entities",
+      "error": null,
+      "processing_time_ms": 10.565757751464844,
+      "timestamp": "2025-11-30T19:26:48.170376"
+    },
+    "priority": {
+      "detail": "1 validation error for PriorityResult\ndeadline_detected\n  Input should be a valid string [type=string_type, input_value=False, input_type=bool]\n    For further information visit https://errors.pydantic.dev/2.5/v/string_type"
+    },
+    "summarization": {
+      "detail": [
+        {
+          "type": "string_too_short",
+          "loc": [
+            "body",
+            "text"
+          ],
+          "msg": "String should have at least 50 characters",
+          "input": "Sample text for testing",
+          "ctx": {
+            "min_length": 50
+          },
+          "url": "https://errors.pydantic.dev/2.5/v/string_too_short"
+        }
+      ]
+    },
+    "total_avg_time_ms": 77083.9524269104,
+    "total_avg_time_seconds": 77.0839524269104
+  }
+}
