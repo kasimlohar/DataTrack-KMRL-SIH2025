@@ -277,10 +277,10 @@ export default function SettingsPage() {
 
               {/* Organization Settings */}
               <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-                <CardHeader className="pb-4 bg-gradient-to-r from-blue-500/5 via-blue-500/3 to-transparent">
+                <CardHeader className="pb-4 bg-gradient-to-r from-violet-500/5 via-violet-500/3 to-transparent">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                      <Globe className="h-6 w-6 text-blue-500" />
+                    <div className="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center">
+                      <Globe className="h-6 w-6 text-violet-500" />
                     </div>
                     <div>
                       <CardTitle className="text-xl font-bold">Organization</CardTitle>
@@ -520,10 +520,10 @@ export default function SettingsPage() {
 
               {/* Notification Types */}
               <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-                <CardHeader className="pb-4 bg-gradient-to-r from-blue-500/5 via-blue-500/3 to-transparent">
+                <CardHeader className="pb-4 bg-gradient-to-r from-violet-500/5 via-violet-500/3 to-transparent">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                      <MessageSquare className="h-6 w-6 text-blue-500" />
+                    <div className="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center">
+                      <MessageSquare className="h-6 w-6 text-violet-500" />
                     </div>
                     <div>
                       <CardTitle className="text-xl font-bold">Notification Preferences</CardTitle>
@@ -551,7 +551,7 @@ export default function SettingsPage() {
                                 [key]: { ...(setting as any), email: checked }
                               });
                             }}
-                            className="rounded-md data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                            className="rounded-md data-[state=checked]:bg-violet-500 data-[state=checked]:border-violet-500"
                           />
                           <Label htmlFor={`${key}-email`} className="text-sm font-medium cursor-pointer">
                             <Mail className="h-3.5 w-3.5 inline mr-1.5" />

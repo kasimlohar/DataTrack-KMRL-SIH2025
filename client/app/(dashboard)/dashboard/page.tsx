@@ -73,12 +73,12 @@ const DashboardPage = () => {
       {/* Premium KPI Cards with Glassmorphism */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {/* Total Documents Card */}
-        <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 group rounded-2xl bg-gradient-to-br from-blue-500/10 via-blue-500/5 to-transparent backdrop-blur-sm">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-all duration-300 group rounded-2xl bg-gradient-to-br from-violet-500/10 via-violet-500/5 to-transparent backdrop-blur-sm">
+          <div className="absolute inset-0 bg-gradient-to-br from-violet-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           <CardContent className="pt-6 pb-6 relative">
             <div className="flex items-start justify-between mb-4">
-              <div className="h-12 w-12 rounded-xl bg-blue-500/10 flex items-center justify-center ring-1 ring-blue-500/20">
-                <FileText className="h-6 w-6 text-blue-500" />
+              <div className="h-12 w-12 rounded-xl bg-violet-500/10 flex items-center justify-center ring-1 ring-violet-500/20">
+                <FileText className="h-6 w-6 text-violet-500" />
               </div>
               <Badge className="bg-green-500/10 text-green-600 border-0 font-semibold rounded-lg px-2 py-1 pointer-events-none">
                 <ArrowUpRight className="h-3 w-3 mr-1" />
@@ -150,7 +150,9 @@ const DashboardPage = () => {
             <div className="space-y-3">
               <p className="text-sm font-medium text-muted-foreground">Compliance Rate</p>
               <h3 className="text-4xl font-bold tracking-tight">94.2%</h3>
-              <Progress value={94.2} className="h-2 bg-green-500/10" />
+              <div className="relative h-2 w-full overflow-hidden rounded-full bg-green-500/10">
+                <div className="h-full bg-green-500 transition-all" style={{ width: '94.2%' }} />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -259,7 +261,18 @@ const DashboardPage = () => {
                           <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
                         ))}
                       </Pie>
-                      <Tooltip />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: 'hsl(var(--popover))', 
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '12px',
+                          padding: '8px 12px',
+                          color: 'hsl(var(--popover-foreground))'
+                        }}
+                        labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
+                        itemStyle={{ color: 'hsl(var(--foreground))' }}
+                        cursor={{ fill: 'hsl(var(--primary) / 0.1)' }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="space-y-4 w-40">
@@ -344,11 +357,11 @@ const DashboardPage = () => {
                   >
                     <div className={`h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
                       alert.type === "warning" ? "bg-amber-500/10" :
-                      alert.type === "success" ? "bg-green-500/10" : "bg-blue-500/10"
+                      alert.type === "success" ? "bg-green-500/10" : "bg-violet-500/10"
                     }`}>
                       <alert.icon className={`h-5 w-5 ${
                         alert.type === "warning" ? "text-amber-500" :
-                        alert.type === "success" ? "text-green-500" : "text-blue-500"
+                        alert.type === "success" ? "text-green-500" : "text-violet-500"
                       }`} />
                     </div>
                     <div className="flex-1">

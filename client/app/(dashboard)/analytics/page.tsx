@@ -268,11 +268,15 @@ export default function AnalyticsPage() {
                     </Pie>
                     <Tooltip 
                       contentStyle={{
-                        backgroundColor: 'hsl(var(--background))',
+                        backgroundColor: 'hsl(var(--popover))',
                         border: '1px solid hsl(var(--border))',
-                        borderRadius: '8px',
-                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                        borderRadius: '12px',
+                        padding: '8px 12px',
+                        color: 'hsl(var(--popover-foreground))'
                       }}
+                      labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      cursor={{ fill: 'hsl(var(--primary) / 0.1)' }}
                     />
                     <Legend 
                       wrapperStyle={{

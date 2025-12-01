@@ -13,6 +13,14 @@ export const metadata: Metadata = {
   description: 'Comprehensive document management system for Kochi Metro Rail Limited (KMRL)',
   keywords: 'document management, KMRL, Kochi Metro, compliance tracking',
   authors: [{ name: 'KMRL' }],
+  icons: {
+    icon: [
+      { url: '/logos/logo.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico' },
+    ],
+    shortcut: '/logos/logo.svg',
+    apple: '/logos/logo.svg',
+  },
   openGraph: {
     title: 'DataTrack - KMRL Document Management System',
     description: 'Comprehensive document management system for Kochi Metro Rail Limited',

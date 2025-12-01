@@ -870,19 +870,19 @@ const DocumentUploadPage = () => {
           {/* Premium File Processing Queue */}
           {files.length > 0 && (
             <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="pb-4 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-transparent">
+              <CardHeader className="pb-4 bg-gradient-to-r from-violet-500/5 via-purple-500/5 to-transparent">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
                       files.some(f => f.status !== "completed" && f.status !== "error") 
-                        ? "bg-blue-500/10" 
+                        ? "bg-violet-500/10" 
                         : files.some(f => f.status === "error")
                         ? "bg-red-500/10"
                         : "bg-green-500/10"
                     }`}>
                       <Loader2 className={`h-6 w-6 ${
                         files.some(f => f.status !== "completed" && f.status !== "error") 
-                          ? "animate-spin text-blue-500" 
+                          ? "animate-spin text-violet-500" 
                           : files.some(f => f.status === "error")
                           ? "text-red-500"
                           : "text-green-500"
@@ -897,7 +897,7 @@ const DocumentUploadPage = () => {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {files.filter(f => f.status !== "completed" && f.status !== "error").length > 0 && (
-                      <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-500 font-medium rounded-lg px-3 py-1.5">
+                      <Badge variant="outline" className="border-violet-500/30 bg-violet-500/10 text-violet-500 font-medium rounded-lg px-3 py-1.5">
                         <Clock className="h-3 w-3 mr-1" />
                         {files.filter(f => f.status !== "completed" && f.status !== "error").length} processing
                       </Badge>
@@ -926,7 +926,7 @@ const DocumentUploadPage = () => {
                   </div>
                   <div className="h-2 bg-muted/30 rounded-full overflow-hidden">
                     <div 
-                      className="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-green-500 transition-all duration-500 ease-out"
+                      className="h-full bg-gradient-to-r from-violet-500 via-purple-500 to-green-500 transition-all duration-500 ease-out"
                       style={{ width: `${(files.filter(f => f.status === "completed").length / files.length) * 100}%` }}
                     />
                   </div>

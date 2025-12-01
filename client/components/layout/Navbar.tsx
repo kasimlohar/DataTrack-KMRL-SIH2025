@@ -16,9 +16,11 @@ import { Bell, LogOut, Settings, User, Search, Command, Sparkles, FileText, Cale
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect, useRef } from "react";
+import { useTheme } from "next-themes";
 
 export const Navbar = () => {
   const router = useRouter();
+  const { theme, resolvedTheme } = useTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -114,14 +116,22 @@ export const Navbar = () => {
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 h-20 border-b bg-background/95 backdrop-blur-xl px-6 flex items-center justify-between shadow-sm">
-      {/* Left: Logo */}
-      <div className="flex items-center ml-8 cursor-pointer" onClick={() => router.push("/dashboard")}>
+    <header className="fixed top-0 left-0 right-0 z-50 h-20 backdrop-blur-xl px-6 flex items-center justify-between glass-card"
+            style={{
+              borderBottom: '1px solid rgba(109, 40, 217, 0.1)',
+              boxShadow: '0 0 30px rgba(109, 40, 217, 0.1)'
+            }}>
+      {/* Left: Logo and Brand */}
+      <div className="flex items-center gap-3 ml-8 cursor-pointer" onClick={() => router.push("/dashboard")}>
         <img 
-          src="push " 
-          alt="Logo" 
-          className="h-14 w-auto"
+          src={resolvedTheme === 'light' ? "/logos/Dark-logo.svg" : "/logos/logo.svg"}
+          alt="DataTrack Logo" 
+          className="h-12 w-12"
         />
+        <div className="flex flex-col">
+          <span className="text-xl font-bold leading-tight bg-gradient-to-b from-foreground to-muted-foreground bg-clip-text text-transparent">DataTrack</span>
+          <span className="text-xs font-light text-muted-foreground leading-tight">for KMRL</span>
+        </div>
       </div>
 
       {/* Center: Quick Search Bar - Hidden on mobile */}
@@ -161,7 +171,7 @@ export const Navbar = () => {
                       <FileText className="h-5 w-5 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold truncate group-hover:text-primary transition-colors">
+                      <p className="text-sm font-semibold truncate text-white">
                         {doc.title}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
@@ -248,54 +258,81 @@ export const Navbar = () => {
               </Badge>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-96 rounded-2xl border-0 shadow-2xl p-0 overflow-hidden">
-            <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 border-b">
+          <DropdownMenuContent align="end" className="w-96 rounded-2xl p-0 overflow-hidden border"
+                               style={{
+                                 borderColor: 'hsl(var(--border))',
+                                 background: 'hsl(var(--popover))',
+                                 boxShadow: '0 8px 32px hsl(var(--foreground) / 0.1)'
+                               }}>
+            <div className="p-4" style={{ borderBottom: '1px solid rgba(109, 40, 217, 0.1)' }}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Bell className="h-5 w-5 text-primary" />
+                  <div className="h-8 w-8 rounded-lg flex items-center justify-center"
+                       style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)' }}>
+                    <Bell className="h-4 w-4 text-white" />
+                  </div>
                   <h3 className="font-bold text-lg">Notifications</h3>
                 </div>
-                <Badge variant="secondary" className="rounded-lg font-semibold">3 New</Badge>
+                <Badge className="rounded-lg font-semibold text-white border-0"
+                       style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)' }}>3 New</Badge>
               </div>
             </div>
             
             <div className="max-h-[400px] overflow-y-auto">
-              <DropdownMenuItem className="flex gap-3 p-4 hover:bg-muted/50 cursor-pointer border-b transition-all">
-                <div className="h-10 w-10 rounded-xl bg-green-500/10 flex items-center justify-center flex-shrink-0">
+              <DropdownMenuItem className="flex gap-3 p-4 cursor-pointer transition-all rounded-xl m-2"
+                                style={{ borderBottom: '1px solid rgba(109, 40, 217, 0.05)' }}
+                                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(109, 40, 217, 0.05)'}
+                                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
+                <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                     style={{ background: 'linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.05) 100%)' }}>
                   <Sparkles className="h-5 w-5 text-green-500" />
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="font-semibold text-sm">Document Processing Complete</p>
                   <p className="text-xs text-muted-foreground line-clamp-2">Invoice_2024_001.pdf has been successfully processed and classified</p>
-                  <p className="text-xs text-muted-foreground font-medium">2 minutes ago</p>
+                  <p className="text-xs font-medium" style={{ color: '#6D28D9' }}>2 minutes ago</p>
                 </div>
               </DropdownMenuItem>
 
-              <DropdownMenuItem className="flex gap-3 p-4 hover:bg-muted/50 cursor-pointer border-b transition-all">
-                <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center flex-shrink-0">
-                  <User className="h-5 w-5 text-blue-500" />
+              <DropdownMenuItem className="flex gap-3 p-4 cursor-pointer transition-all rounded-xl m-2"
+                                style={{ borderBottom: '1px solid rgba(109, 40, 217, 0.05)' }}
+                                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(109, 40, 217, 0.05)'}
+                                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
+                <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                     style={{ background: 'linear-gradient(135deg, rgba(109, 40, 217, 0.1) 0%, rgba(109, 40, 217, 0.05) 100%)' }}>
+                  <User className="h-5 w-5 text-violet-500" />
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="font-semibold text-sm">New Document Uploaded</p>
                   <p className="text-xs text-muted-foreground line-clamp-2">Safety_Report_Q4.pdf uploaded by John Doe</p>
-                  <p className="text-xs text-muted-foreground font-medium">15 minutes ago</p>
+                  <p className="text-xs font-medium" style={{ color: '#6D28D9' }}>15 minutes ago</p>
                 </div>
               </DropdownMenuItem>
 
-              <DropdownMenuItem className="flex gap-3 p-4 hover:bg-muted/50 cursor-pointer transition-all">
-                <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+              <DropdownMenuItem className="flex gap-3 p-4 cursor-pointer transition-all rounded-xl m-2"
+                                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(109, 40, 217, 0.05)'}
+                                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}>
+                <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                     style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(245, 158, 11, 0.05) 100%)' }}>
                   <Bell className="h-5 w-5 text-amber-500" />
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="font-semibold text-sm">System Alert</p>
                   <p className="text-xs text-muted-foreground line-clamp-2">High volume of documents detected. Consider reviewing processing queue</p>
-                  <p className="text-xs text-muted-foreground font-medium">1 hour ago</p>
+                  <p className="text-xs font-medium" style={{ color: '#6D28D9' }}>1 hour ago</p>
                 </div>
               </DropdownMenuItem>
             </div>
 
-            <div className="p-3 bg-muted/30 border-t">
-              <Button variant="ghost" className="w-full rounded-lg font-semibold text-sm h-9 hover:bg-primary/10 hover:text-primary">
+            <div className="p-3" style={{ borderTop: '1px solid rgba(109, 40, 217, 0.1)' }}>
+              <Button variant="ghost" className="w-full rounded-xl font-semibold text-sm h-9 transition-all"
+                      style={{ color: '#6D28D9' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(109, 40, 217, 0.1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent';
+                      }}>
                 View All Notifications
               </Button>
             </div>
@@ -310,42 +347,56 @@ export const Navbar = () => {
               size="sm" 
               className="h-10 w-10 rounded-xl hover:bg-primary/10 transition-all group p-0"
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground flex items-center justify-center text-sm font-bold shadow-lg group-hover:scale-105 transition-transform">
-                AD
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                <User className="h-5 w-5" />
               </div>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64 rounded-2xl border-0 shadow-2xl p-2">
-            <DropdownMenuLabel className="p-3">
+          <DropdownMenuContent align="end" className="w-72 rounded-2xl p-2 border"
+                               style={{
+                                 borderColor: 'hsl(var(--border))',
+                                 background: 'hsl(var(--popover))',
+                                 boxShadow: '0 8px 32px hsl(var(--foreground) / 0.1)'
+                               }}>
+            <DropdownMenuLabel className="p-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground flex items-center justify-center text-base font-bold">
-                  AD
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg"
+                     style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)' }}>
+                  <User className="h-7 w-7" />
                 </div>
                 <div className="flex-1">
-                  <p className="font-semibold text-sm">Admin User</p>
+                  <p className="font-semibold text-base">Admin User</p>
                   <p className="text-xs text-muted-foreground">admin@kmrl.gov.in</p>
+                  <Badge className="mt-1 text-xs border-0 text-white"
+                         style={{ background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)' }}>Administrator</Badge>
                 </div>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
+            <div style={{ borderTop: '1px solid rgba(109, 40, 217, 0.1)', margin: '0 8px' }} />
             <DropdownMenuItem 
               onClick={() => router.push("/profile")}
-              className="rounded-lg p-3 cursor-pointer hover:bg-primary/10 transition-all"
+              className="rounded-xl p-3 cursor-pointer transition-all m-1 text-white"
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(109, 40, 217, 0.1)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
             >
-              <User className="h-4 w-4 mr-3 text-primary" />
+              <User className="h-4 w-4 mr-3" />
               <span className="font-medium">My Profile</span>
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={() => router.push("/settings")}
-              className="rounded-lg p-3 cursor-pointer hover:bg-primary/10 transition-all"
+              className="rounded-xl p-3 cursor-pointer transition-all m-1 text-white"
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(109, 40, 217, 0.1)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
             >
-              <Settings className="h-4 w-4 mr-3 text-primary" />
+              <Settings className="h-4 w-4 mr-3" />
               <span className="font-medium">Settings</span>
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            <div style={{ borderTop: '1px solid rgba(109, 40, 217, 0.1)', margin: '8px' }} />
             <DropdownMenuItem 
               onClick={() => router.push("/login")}
-              className="rounded-lg p-3 cursor-pointer hover:bg-destructive/10 text-destructive transition-all"
+              className="rounded-xl p-3 cursor-pointer transition-all text-destructive m-1"
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
             >
               <LogOut className="h-4 w-4 mr-3" />
               <span className="font-medium">Logout</span>

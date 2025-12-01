@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Eye, EyeOff, Shield, Lock, Mail, ArrowRight, Sparkles, User, UserPlus } from "lucide-react";
 import Image from "next/image";
+import LaserFlow from "@/components/landing/LaserFlow";
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -53,95 +54,119 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-background flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-primary/5 rounded-full blur-3xl animate-pulse delay-1000" />
-      </div>
+    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden landing-page dark">
 
-      <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-8 items-center relative z-10">
+      <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-12 items-center relative z-10">
         {/* Left Side - Branding */}
-        <div className="hidden lg:flex flex-col justify-center space-y-8 p-8">
-          <div className="space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="relative w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
+        <div className="hidden lg:flex flex-col justify-center space-y-10 p-8">
+          <div className="space-y-8">
+            <div className="flex items-center gap-4">
+              <div className="relative w-24 h-24 rounded-3xl flex items-center justify-center" 
+                   style={{
+                     background: 'linear-gradient(135deg, rgba(109, 40, 217, 0.1) 0%, rgba(76, 29, 149, 0.05) 100%)',
+                     boxShadow: '0 0 30px rgba(109, 40, 217, 0.2), inset 0 0 20px rgba(109, 40, 217, 0.05)'
+                   }}>
                 <Image 
-                  src="/logos/datatrack-icon.png" 
+                  src="/logos/logo.svg" 
                   alt="DataTrack Logo" 
-                  width={40}
-                  height={40}
+                  width={80}
+                  height={80}
                   className="object-contain"
                 />
               </div>
               <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                <h1 className="text-5xl font-bold" 
+                    style={{
+                      background: 'linear-gradient(to bottom, #ffffff, #a0a0a0)',
+                      WebkitBackgroundClip: 'text',
+                      WebkitTextFillColor: 'transparent',
+                      backgroundClip: 'text',
+                    }}>
                   DataTrack
                 </h1>
-                <p className="text-sm text-muted-foreground">By KMRL</p>
+                <p className="text-sm text-muted-foreground font-medium">By KMRL</p>
               </div>
             </div>
             
-            <div className="space-y-4">
-              <h2 className="text-3xl font-bold leading-tight">
+            <div className="space-y-5">
+              <h2 className="text-4xl font-bold leading-tight"
+                  style={{
+                    background: 'linear-gradient(to bottom, #ffffff, #b0b0b0)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text',
+                  }}>
                 Intelligent Document Management System
               </h2>
-              <p className="text-lg text-muted-foreground leading-relaxed">
+              <p className="text-lg leading-relaxed" style={{ color: '#A7A7B3' }}>
                 Streamline your document workflows with AI-powered classification, 
                 automated compliance checks, and advanced knowledge management.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-4">
-              <div className="space-y-2 p-4 rounded-xl bg-primary/5 border border-primary/10">
-                <div className="flex items-center gap-2 text-primary">
-                  <Shield className="h-5 w-5" />
-                  <span className="font-semibold">Secure</span>
+            <div className="grid grid-cols-2 gap-5 pt-4">
+              <div className="space-y-3 p-5 rounded-2xl glass-card">
+                <div className="flex items-center gap-2" style={{ color: '#6D28D9' }}>
+                  <Shield className="h-6 w-6" />
+                  <span className="font-bold text-lg">Secure</span>
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm" style={{ color: '#A7A7B3' }}>
                   Enterprise-grade security with role-based access control
                 </p>
               </div>
-              <div className="space-y-2 p-4 rounded-xl bg-primary/5 border border-primary/10">
-                <div className="flex items-center gap-2 text-primary">
-                  <Sparkles className="h-5 w-5" />
-                  <span className="font-semibold">AI-Powered</span>
+              <div className="space-y-3 p-5 rounded-2xl glass-card">
+                <div className="flex items-center gap-2" style={{ color: '#6D28D9' }}>
+                  <Sparkles className="h-6 w-6" />
+                  <span className="font-bold text-lg">AI-Powered</span>
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm" style={{ color: '#A7A7B3' }}>
                   Smart classification and intelligent search capabilities
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="pt-8 border-t border-border/50">
-            <p className="text-xs text-muted-foreground">
+          <div className="pt-8 border-t" style={{ borderColor: 'rgba(109, 40, 217, 0.1)' }}>
+            <p className="text-center text-sm text-muted-foreground">
               © 2025 Kochi Metro Rail Limited. All rights reserved.
             </p>
           </div>
         </div>
 
         {/* Right Side - Auth Form */}
-        <Card className="w-full shadow-2xl border-border/50 backdrop-blur-sm bg-card/95">
-          <CardHeader className="space-y-4 pb-6">
+        <Card className="w-full glass-card hover-glow"
+              style={{
+                boxShadow: '0 0 60px rgba(109, 40, 217, 0.3), 0 0 100px rgba(109, 40, 217, 0.1), inset 0 0 20px rgba(109, 40, 217, 0.05)'
+              }}>
+          <CardHeader className="space-y-6 pb-8">
             {/* Mobile Logo */}
-            <div className="lg:hidden flex justify-center mb-2">
-              <div className="relative w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center ring-2 ring-primary/20">
+            <div className="lg:hidden flex justify-center mb-4">
+              <div className="relative w-16 h-16 rounded-2xl flex items-center justify-center"
+                   style={{
+                     background: 'linear-gradient(135deg, rgba(109, 40, 217, 0.1) 0%, rgba(76, 29, 149, 0.05) 100%)',
+                     boxShadow: '0 0 30px rgba(109, 40, 217, 0.2)'
+                   }}>
                 <Image 
-                  src="/logos/datatrack-icon.png" 
+                  src="/logos/logo.svg" 
                   alt="DataTrack Logo" 
-                  width={36}
-                  height={36}
+                  width={40}
+                  height={40}
                   className="object-contain"
                 />
               </div>
             </div>
             
-            <div className="space-y-2 text-center lg:text-left">
-              <CardTitle className="text-3xl font-bold tracking-tight">
+            <div className="space-y-3 text-center lg:text-left">
+              <CardTitle className="text-3xl font-bold tracking-tight"
+                         style={{
+                           background: 'linear-gradient(to bottom, #ffffff, #b0b0b0)',
+                           WebkitBackgroundClip: 'text',
+                           WebkitTextFillColor: 'transparent',
+                           backgroundClip: 'text',
+                         }}>
                 Welcome to DataTrack
               </CardTitle>
-              <CardDescription className="text-base">
+              <CardDescription className="text-base" style={{ color: '#A7A7B3' }}>
                 Sign in to your account or create a new one
               </CardDescription>
             </div>
@@ -149,17 +174,29 @@ const LoginPage = () => {
 
           <CardContent className="space-y-6">
             <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 h-12 p-1 bg-muted/50 rounded-xl mb-6">
+              <TabsList className="grid w-full grid-cols-2 h-14 p-1.5 rounded-2xl mb-8"
+                        style={{
+                          background: 'rgba(109, 40, 217, 0.05)',
+                          border: '1px solid rgba(109, 40, 217, 0.1)'
+                        }}>
                 <TabsTrigger 
                   value="login" 
-                  className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md transition-all"
+                  className="rounded-xl data-[state=active]:shadow-lg transition-all data-[state=active]:text-white font-medium"
+                  style={{
+                    backgroundColor: 'transparent'
+                  }}
+                  data-active-style="background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)"
                 >
                   <User className="h-4 w-4 mr-2" />
                   Sign In
                 </TabsTrigger>
                 <TabsTrigger 
                   value="signup" 
-                  className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-md transition-all"
+                  className="rounded-xl data-[state=active]:shadow-lg transition-all data-[state=active]:text-white font-medium"
+                  style={{
+                    backgroundColor: 'transparent'
+                  }}
+                  data-active-style="background: linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)"
                 >
                   <UserPlus className="h-4 w-4 mr-2" />
                   Sign Up
@@ -223,23 +260,25 @@ const LoginPage = () => {
                 </div>
               </div>
 
-              <Button 
-                type="submit" 
-                className="w-full h-12 text-base font-medium shadow-lg hover:shadow-xl transition-all group"
+              <button
+                type="submit"
                 disabled={isLoading}
+                className="group relative w-full px-8 py-2.5 text-sm font-semibold text-white rounded-[12px] transition-all active:translate-y-[1px]"
+                style={{
+                  background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)',
+                  boxShadow: 'inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 4px 0 0 #3B1875, 0 5px 8px 0 rgba(0, 0, 0, 0.3), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.25)',
+                }}
               >
                 {isLoading ? (
-                  <>
-                    <span className="animate-pulse">Signing in...</span>
-                  </>
+                  <span className="animate-pulse">Signing in...</span>
                 ) : (
-                  <>
-                    <Shield className="h-4 w-4 mr-2" />
+                  <span className="flex items-center justify-center gap-2">
+                    <Shield className="h-4 w-4" />
                     Sign In
-                    <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                  </>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </span>
                 )}
-              </Button>
+              </button>
                 </form>
 
                 <div className="relative">
@@ -280,8 +319,8 @@ const LoginPage = () => {
               >
                 <div className="flex items-center justify-between w-full">
                   <span className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center">
-                      <Mail className="h-4 w-4 text-blue-600" />
+                    <div className="w-8 h-8 rounded-full bg-violet-500/10 flex items-center justify-center">
+                      <Mail className="h-4 w-4 text-violet-600" />
                     </div>
                     engineer@kmrl.gov.in
                   </span>
@@ -367,7 +406,7 @@ const LoginPage = () => {
                         </SelectItem>
                         <SelectItem value="manager">
                           <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-blue-500" />
+                            <User className="h-4 w-4 text-violet-500" />
                             <span>Manager</span>
                           </div>
                         </SelectItem>
@@ -432,23 +471,25 @@ const LoginPage = () => {
                     </div>
                   </div>
 
-                  <Button 
-                    type="submit" 
-                    className="w-full h-12 text-base font-medium shadow-lg hover:shadow-xl transition-all group mt-6"
+                  <button
+                    type="submit"
                     disabled={isLoading || !signupData.role}
+                    className="group relative w-full px-8 py-2.5 text-sm font-semibold text-white rounded-[12px] transition-all active:translate-y-[1px] mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                    style={{
+                      background: 'linear-gradient(135deg, #6D28D9 0%, #4C1D95 100%)',
+                      boxShadow: 'inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 4px 0 0 #3B1875, 0 5px 8px 0 rgba(0, 0, 0, 0.3), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.25)',
+                    }}
                   >
                     {isLoading ? (
-                      <>
-                        <span className="animate-pulse">Creating account...</span>
-                      </>
+                      <span className="animate-pulse">Creating account...</span>
                     ) : (
-                      <>
-                        <UserPlus className="h-4 w-4 mr-2" />
+                      <span className="flex items-center justify-center gap-2">
+                        <UserPlus className="h-4 w-4" />
                         Create Account
-                        <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                      </>
+                        <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                      </span>
                     )}
-                  </Button>
+                  </button>
                 </form>
 
                 <div className="text-center text-xs text-muted-foreground pt-4">
