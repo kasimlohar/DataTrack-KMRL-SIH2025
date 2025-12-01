@@ -184,7 +184,7 @@ def get_test_recipients() -> List[str]:
     For production, this would query the Supabase users table
     """
     # Hardcoded for testing
-    return ["lohokanehimanshu@gmail.com"]
+    return ["kasimlohar2@gmail.com"]
 
 
 def get_department_emails(departments: List[str], use_test_mode: bool = True) -> List[str]:

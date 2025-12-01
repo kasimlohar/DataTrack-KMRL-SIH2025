@@ -57,8 +57,8 @@ class Settings(BaseSettings):
 
     # Gemini AI
     GEMINI_API_KEY: str = Field(default="", description="Google Gemini API Key")
-    GEMINI_MODEL: str = "gemini-2.0-flash"
-    GEMINI_VISION_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_VISION_MODEL: str = "gemini-2.-flash"
     GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
     GEMINI_MAX_RETRIES: int = 3
     GEMINI_TIMEOUT: float = 30.0

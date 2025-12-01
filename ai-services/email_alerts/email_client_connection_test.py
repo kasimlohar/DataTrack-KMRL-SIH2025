@@ -23,14 +23,14 @@ filename = os.path.basename(file_path)
 ai_summary = "This document outlines critical safety procedures for the Engineering & Operations department. Key points include updated maintenance protocols, new equipment handling guidelines, and compliance requirements for Q4 2024."
 department = "Engineering & Operations"
 category = "Safety & Compliance"
-uploaded_by = "lohokanehimanshu@gmail.com"
+uploaded_by = "kasimlohar2@gmail.com"
 dept_uploaded_by = "Safety"
 date = "23/11/2025"
 
 r = resend.Emails.send({
      "from": "KMRL Alerts <alerts_kmrl@lohokane.in>",
-     "to": ["omkarlohokane@gmail.com"],
-     "reply_to": "lohokanehimanshu@gmail.com",
+     "to": ["kasimlohar1@gmail.com"],
+     "reply_to": "kasimlohar2@gmail.com",
      "subject": f"Safety Document - {department}",
      "html": f"""
      <p>Hi Team,</p>

@@ -156,7 +156,7 @@ Before sending any email, the system shows a **full-screen confirmation dialog**
 #### **Recipient Management**
 
 **Test Mode (Default):**
-- Uses hardcoded test email: `lohokanehimanshu@gmail.com`
+- Uses hardcoded test email: `kasimlohar2@gmail.com`
 - Safe for demos and testing
 
 **Production Mode:**
