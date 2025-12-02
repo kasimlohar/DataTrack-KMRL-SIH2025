@@ -1,8 +1,8 @@
 """
 Background document processing worker.
 
-This worker consumes jobs from Redis queue and processes documents through the AI pipeline.
-Can be run as a separate process or integrated into the main FastAPI app.
+This worker processes documents through the AI pipeline synchronously.
+Integrated into the main FastAPI app.
 """
 
 import asyncio
@@ -10,16 +10,15 @@ import logging
 import signal
 from typing import Dict, Any, Optional
 from datetime import datetime
-
-from ..services.job_queue import get_job_queue_service, JobStatus, JobType, Job
 from ..services.document_service import get_document_service, DocumentStatus
 from ..services.sse_service import emit_job_progress, emit_document_processed, emit_notification
+from ..services.job_queue import Job, JobType, JobStatus, get_job_queue_service
 from ..config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
 
-# TEMP_SYNC: Synchronous processing helper for when queue is disabled
+# Synchronous document processing
 async def process_document_sync(
     document_id: str,
     s3_key: str,
@@ -28,7 +27,7 @@ async def process_document_sync(
     job_id: Optional[str] = None
 ) -> bool:
     """
-    Process document synchronously without Redis queue.
+    Process document synchronously.
     Reuses the same processing logic as the worker.
     """
     try:

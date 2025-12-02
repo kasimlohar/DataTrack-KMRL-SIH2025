@@ -36,7 +36,6 @@ if SENTRY_DSN:
         integrations=[
             sentry_sdk.integrations.fastapi.FastApiIntegration(auto_enable=True),
             sentry_sdk.integrations.sqlalchemy.SqlalchemyIntegration(),
-            sentry_sdk.integrations.redis.RedisIntegration(),
             sentry_sdk.integrations.asyncio.AsyncioIntegration(),
         ],
         before_send=lambda event, hint: event if event.get("level") in ["error", "fatal"] else None,

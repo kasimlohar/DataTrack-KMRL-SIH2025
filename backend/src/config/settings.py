@@ -85,10 +85,9 @@ class Settings(BaseSettings):
             print(f"✅ Set GOOGLE_APPLICATION_CREDENTIALS: {v}")
         return v
 
-    # Redis Cache - Enabled for job queue
-    REDIS_URL: str = "redis://localhost:6379/0"
+    # Caching disabled - no external cache service
     CACHE_TTL: int = 3600  # 1 hour default
-    CACHE_ENABLED: bool = True  # Enabled for job queue functionality
+    CACHE_ENABLED: bool = False  # No external caching
 
     # Vector Store (Pinecone)
     PINECONE_API_KEY: Optional[str] = None

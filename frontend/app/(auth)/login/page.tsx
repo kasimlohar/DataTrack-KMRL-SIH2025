@@ -161,6 +161,15 @@ const LoginPage = () => {
               <Shield className="h-4 w-4 mr-2" />
               {loading ? 'Signing In...' : 'Sign In'}
             </Button>
+            <div className="text-center mt-2">
+  <button
+    type="button"
+    onClick={() => router.push("/register")}
+    className="text-sm text-blue-600 hover:underline"
+  >
+    Create a New Account
+  </button>
+</div>
           </form>
 
           {!hasManualInput && (

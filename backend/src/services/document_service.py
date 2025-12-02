@@ -464,77 +464,7 @@ class DocumentService:
             logger.error(f"Error archiving document {document_id}: {e}")
             return False
 
-    async def update_processing_results(
-        self,
-        document_id: str,
-        status: DocumentStatus,
-        category: Optional[str] = None,
-        priority: Optional[int] = None,
-        confidence: Optional[float] = None,
-        summary: Optional[str] = None,
-        extracted_text: Optional[str] = None,
-        language: Optional[str] = None,
-        error_message: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None
-    ) -> bool:
-        """
-        Update document with processing results.
 
-        Args:
-            document_id: Document ID
-            status: New processing status
-            category: Document category (optional)
-            priority: Priority score 1-10 (optional)
-            confidence: Classification confidence (optional)
-            summary: Document summary (optional)
-            extracted_text: OCR extracted text (optional)
-            language: Detected language (optional)
-            error_message: Error message if failed (optional)
-            metadata: Additional processing metadata (optional)
-
-        Returns:
-            bool: Success status
-        """
-        try:
-            # Build update data
-            update_data = {
-                "status": status.value,
-                "updated_at": datetime.utcnow().isoformat()
-            }
-
-            if category is not None:
-                update_data["category"] = category
-            if priority is not None:
-                update_data["priority"] = priority
-            if confidence is not None:
-                update_data["confidence"] = confidence
-            if summary is not None:
-                update_data["summary"] = summary
-            if extracted_text is not None:
-                update_data["extracted_text"] = extracted_text
-            if language is not None:
-                update_data["language"] = language
-            if error_message is not None:
-                update_data["error_message"] = error_message
-            if metadata is not None:
-                # Merge with existing metadata
-                existing_doc = self.supabase.table("documents").select("metadata").eq("id", document_id).execute()
-                existing_metadata = existing_doc.data[0].get("metadata", {}) if existing_doc.data else {}
-                existing_metadata.update(metadata)
-                update_data["metadata"] = existing_metadata
-
-            result = self.supabase.table("documents").update(update_data).eq("id", document_id).execute()
-
-            if not result.data:
-                logger.error(f"Document {document_id} not found for processing update")
-                return False
-
-            logger.info(f"Updated document {document_id} processing results: {status.value}")
-            return True
-
-        except Exception as e:
-            logger.error(f"Error updating document processing results: {e}")
-            return False
 
     async def get_processing_stats(self, user_id: Optional[str] = None) -> Dict[str, Any]:
         """

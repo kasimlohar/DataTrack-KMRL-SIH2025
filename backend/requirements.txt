@@ -10,12 +10,9 @@ google-cloud-vision==3.7.2
 google-cloud-language>=2.13.0
 
 # Async & HTTP
-httpx==0.26.0
+httpx==0.24.1
 aiofiles==23.2.1
 python-multipart==0.0.9
-
-# Caching
-redis==5.0.1
 
 # Retry & Resilience
 tenacity==8.2.3
@@ -47,3 +44,9 @@ pytest==7.4.4
 pytest-asyncio==0.23.3
 black==24.1.0
 isort==5.13.2
+
+boto3==1.30.28
+botocore==1.36.28
+
+asyncpg==0.28.0
+jwt==2.6.0

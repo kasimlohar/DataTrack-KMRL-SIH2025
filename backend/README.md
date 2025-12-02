@@ -23,15 +23,15 @@ Document → OCR → Classification → Entity Extraction → Priority Scoring �
 
 ## 🛠️ Tech Stack
 
-| Component | Technology |
-|-----------|------------|
-| Framework | FastAPI 0.109.0 |
-| AI Model | Google Gemini 2.0 Flash |
-| OCR | Google Cloud Vision API + Gemini Vision |
-| Embeddings | Gemini text-embedding-004 |
-| Vector Store | Pinecone |
-| Cache | Redis (optional) |
-| Runtime | Python 3.11+ |
+| Component    | Technology                              |
+| ------------ | --------------------------------------- |
+| Framework    | FastAPI 0.109.0                         |
+| AI Model     | Google Gemini 2.0 Flash                 |
+| OCR          | Google Cloud Vision API + Gemini Vision |
+| Embeddings   | Gemini text-embedding-004               |
+| Vector Store | Pinecone                                |
+| Cache        | Redis (optional)                        |
+| Runtime      | Python 3.11+                            |
 
 ## 📋 Prerequisites
 
@@ -40,7 +40,6 @@ Document → OCR → Classification → Entity Extraction → Priority Scoring �
 - **Required**: Google Gemini API key ([Get one here](https://aistudio.google.com/app/apikey))
 - **Optional**: Google Cloud Vision credentials (for enhanced OCR)
 - **Optional**: Pinecone API key (for semantic search)
-- **Optional**: Redis server (for caching)
 
 ## 🚀 Installation
 
@@ -101,7 +100,6 @@ PINECONE_API_KEY=your_pinecone_key
 PINECONE_INDEX_NAME=datatrack-documents
 
 # Optional - Caching
-REDIS_URL=redis://localhost:6379/0
 CACHE_ENABLED=true
 ```
 
@@ -130,21 +128,21 @@ docker run -p 8001:8001 --env-file .env datatrack-ai-service
 
 Once running, the service provides these endpoints:
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/health` | GET | Health check |
-| `/api/v1/process` | POST | Full document processing pipeline |
-| `/api/v1/ocr` | POST | OCR text extraction |
-| `/api/v1/classify` | POST | Document classification |
-| `/api/v1/extract` | POST | Entity extraction |
-| `/api/v1/priority` | POST | Priority scoring |
-| `/api/v1/summarize` | POST | Document summarization |
-| `/api/v1/embed` | POST | Generate embeddings |
-| `/api/v1/search` | POST | Semantic search |
-| `/api/v1/index` | POST | Index document to vector store |
-| `/api/v1/similar/{id}` | GET | Find similar documents |
-| `/api/v1/similarity` | POST | Compute text similarity |
-| `/metrics` | GET | Service metrics |
+| Endpoint               | Method | Description                       |
+| ---------------------- | ------ | --------------------------------- |
+| `/health`              | GET    | Health check                      |
+| `/api/v1/process`      | POST   | Full document processing pipeline |
+| `/api/v1/ocr`          | POST   | OCR text extraction               |
+| `/api/v1/classify`     | POST   | Document classification           |
+| `/api/v1/extract`      | POST   | Entity extraction                 |
+| `/api/v1/priority`     | POST   | Priority scoring                  |
+| `/api/v1/summarize`    | POST   | Document summarization            |
+| `/api/v1/embed`        | POST   | Generate embeddings               |
+| `/api/v1/search`       | POST   | Semantic search                   |
+| `/api/v1/index`        | POST   | Index document to vector store    |
+| `/api/v1/similar/{id}` | GET    | Find similar documents            |
+| `/api/v1/similarity`   | POST   | Compute text similarity           |
+| `/metrics`             | GET    | Service metrics                   |
 
 ### Interactive API Documentation
 
@@ -204,6 +202,7 @@ curl -X POST http://localhost:8001/api/v1/search \
 ## 🚀 Quick Start
 
 ### 1. Start Backend Services
+
 ```bash
 # Start AI backend
 cd backend
@@ -215,6 +214,7 @@ npm run dev
 ```
 
 ### 2. Start Frontend
+
 ```bash
 cd client
 npm run dev
@@ -235,6 +235,7 @@ DataTrack-KMRL-SIH2025/
 ## 📂 Main Directories
 
 ### `/backend` - AI/ML Services (Python FastAPI)
+
 ```
 backend/                          # 🔄 Renamed from ai-service
 ├── .env.example
@@ -270,15 +271,15 @@ backend/                          # 🔄 Renamed from ai-service
 
 The service classifies documents into these KMRL-specific categories:
 
-| Category | Description |
-|----------|-------------|
+| Category    | Description                                   |
+| ----------- | --------------------------------------------- |
 | ENGINEERING | Technical documents, drawings, specifications |
-| MAINTENANCE | Maintenance schedules, repair logs |
-| SAFETY | Safety reports, incident reports, compliance |
-| FINANCIAL | Invoices, budgets, financial statements |
-| REGULATORY | Government correspondence, permits, licenses |
-| HR | Employee documents, policies, training |
-| LEGAL | Contracts, agreements, legal correspondence |
+| MAINTENANCE | Maintenance schedules, repair logs            |
+| SAFETY      | Safety reports, incident reports, compliance  |
+| FINANCIAL   | Invoices, budgets, financial statements       |
+| REGULATORY  | Government correspondence, permits, licenses  |
+| HR          | Employee documents, policies, training        |
+| LEGAL       | Contracts, agreements, legal correspondence   |
 | OPERATIONAL | Operations manuals, procedures, daily reports |
 
 ## 🌐 Language Support
@@ -291,7 +292,7 @@ The service classifies documents into these KMRL-specific categories:
 - Average processing time: ~3-5 seconds per document
 - Supports concurrent requests (up to 10 by default)
 - Built-in rate limiting for API quotas
-- Optional Redis caching for repeated queries
+- In-memory caching for repeated queries
 
 ## 🔒 Security Notes
 
@@ -304,6 +305,7 @@ The service classifies documents into these KMRL-specific categories:
 ### "GEMINI_API_KEY is not configured"
 
 Ensure your `.env` file exists and contains a valid API key:
+
 ```bash
 GEMINI_API_KEY=your_key_here
 ```

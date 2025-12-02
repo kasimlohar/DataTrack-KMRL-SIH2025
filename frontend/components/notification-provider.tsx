@@ -56,13 +56,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           "high",
           "/dashboard/compliance"
         ),
-        createDocumentNotification(
-          "Processing Error",
-          "Failed to process 'Financial Report Q4.pdf'. The file may be corrupted or password protected.",
-          "doc_error_" + Date.now(),
-          "error",
-          "high"
-        ),
+        // Processing error removed - will show real errors from API
       ];
 
       // Add notifications at random intervals for demo

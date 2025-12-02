@@ -7,8 +7,14 @@ from typing import Dict, List, Optional, Tuple, Any
 import json
 import os
 
-from google.cloud import language_v1
-from google.oauth2 import service_account
+try:
+    from google.cloud import language_v1
+    from google.oauth2 import service_account
+    GOOGLE_CLOUD_AVAILABLE = True
+except ImportError:
+    GOOGLE_CLOUD_AVAILABLE = False
+    language_v1 = None
+    service_account = None
 
 logger = logging.getLogger(__name__)
 
@@ -31,8 +37,12 @@ class LanguageClassifierClient:
         self.kmrl_category_mapping = self._load_category_mapping()
         self.is_available = self.client is not None
 
-    def _initialize_client(self) -> Optional[language_v1.LanguageServiceClient]:
+    def _initialize_client(self) -> Optional[object]:
         """Initialize Google Cloud Language client with graceful error handling."""
+        if not GOOGLE_CLOUD_AVAILABLE:
+            logger.warning("Google Cloud Language API not available - classification features will be limited")
+            return None
+        
         try:
             # Try to use service account credentials if available
             credentials_path = os.getenv('GOOGLE_APPLICATION_CREDENTIALS')

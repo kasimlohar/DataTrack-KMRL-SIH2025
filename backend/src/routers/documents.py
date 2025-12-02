@@ -8,7 +8,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 
-from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks, Query, File, UploadFile, Form
+from fastapi import APIRouter, HTTPException, Depends, Query, File, UploadFile, Form
 from fastapi.responses import JSONResponse
 import boto3
 
@@ -23,7 +23,7 @@ from ..schemas.documents import (
     DocumentDownloadAPIResponse
 )
 from ..services.document_service import get_document_service, DocumentService
-from ..services.job_queue import get_job_queue_service, JobQueueService, JobType
+from ..services.document_processor import process_document_pipeline
 
 logger = logging.getLogger(__name__)
 
@@ -436,8 +436,7 @@ def get_settings_dep():
 def get_document_service_dep() -> DocumentService:
     return get_document_service()
 
-def get_job_queue_service_dep() -> JobQueueService:
-    return get_job_queue_service()
+# Job queue dependency removed - using direct processing
 
 
 # Helper function removed - using service layer create_test_user method instead
@@ -691,8 +690,7 @@ async def document_uploaded_callback(
     document_id: str,
     request: DocumentUploadedRequest,
     user_id: str = Query(..., description="User ID for access control"),
-    doc_service: DocumentService = Depends(get_document_service_dep),
-    job_queue: JobQueueService = Depends(get_job_queue_service_dep)
+    doc_service: DocumentService = Depends(get_document_service_dep)
 ):
     """
     Callback after successful file upload to S3.
@@ -729,82 +727,22 @@ async def document_uploaded_callback(
         # Update document status to PROCESSING
         await doc_service.update_document_status(document_id, DocumentStatus.PROCESSING)
 
-        # TEMP_SYNC: Choose processing method based on queue setting
-        settings = get_settings()
-        if not settings.is_queue_enabled:
-            # Process synchronously without queue
-            from ..services.processing_worker import process_document_sync
-            from uuid import uuid4
+        # Start direct document processing pipeline (no job queue)
+        import asyncio
+        asyncio.create_task(process_document_pipeline(
+            document_id=document_id,
+            s3_key=request.s3_key,
+            user_id=user_id,
+            doc_service=doc_service
+        ))
 
-            job_id = f"sync-{uuid4()}"
-
-            # Emit initial progress via SSE
-            from ..services.sse_service import emit_job_progress
-            await emit_job_progress(user_id, {
-                "id": job_id,
-                "document_id": document_id,
-                "status": "RUNNING",
-                "progress": 5,
-                "stage": "sync_processing_started",
-                "message": "Starting synchronous processing"
-            })
-
-            # Start background processing (non-blocking)
-            import asyncio
-            asyncio.create_task(process_document_sync(
-                document_id=document_id,
-                s3_key=request.s3_key,
-                user_id=user_id,
-                file_size=request.file_size,
-                job_id=job_id
-            ))
-        else:
-            # Enqueue processing job in Redis (original behavior)
-            try:
-                job_id = await job_queue.enqueue_job(
-                    document_id=document_id,
-                    job_type=JobType.DOCUMENT_PROCESSING,
-                    payload={
-                        "s3_key": request.s3_key,
-                        "file_size": request.file_size,
-                        "user_id": user_id,
-                        "steps": ["OCR", "Classification", "Extraction", "Priority", "Summary"]
-                    },
-                    priority=5  # Default priority
-                )
-            except Exception as e:
-                logger.error(f"Failed to enqueue job for document {document_id}: {e}")
-                # Fallback to background task processing if Redis fails
-                from ..services.sse_service import emit_job_progress
-                await emit_job_progress(user_id, {
-                    "id": f"fallback-{document_id}",
-                    "document_id": document_id,
-                    "status": "RUNNING",
-                    "progress": 10,
-                    "stage": "fallback_processing",
-                    "message": "Processing started (fallback mode)"
-                })
-                job_id = f"fallback-{document_id}"
-
-        # Emit SSE job_progress event for upload completion
-        from ..services.sse_service import emit_job_progress
-        await emit_job_progress(user_id, {
-            "id": job_id,
-            "document_id": document_id,
-            "status": "RUNNING",
-            "progress": 10,
-            "stage": "queued",
-            "message": "Document uploaded, processing queued"
-        })
-
-        logger.info(f"Document {document_id} uploaded successfully, job {job_id} enqueued")
+        logger.info(f"Document {document_id} uploaded successfully, processing started")
 
         return JSONResponse({
             "success": True,
             "document_id": document_id,
-            "job_id": job_id,
             "status": DocumentStatus.PROCESSING.value,
-            "message": "Upload confirmed, processing job enqueued"
+            "message": "Upload confirmed, processing started"
         })
 
     except HTTPException:
@@ -937,7 +875,6 @@ async def get_download_url(
 async def start_processing(
     document_id: str,
     request: DocumentProcessingStart,
-    background_tasks: BackgroundTasks,
     user_id: str = Query(..., description="User ID for access control"),
     doc_service: DocumentService = Depends(get_document_service_dep)
 ):
@@ -954,8 +891,14 @@ async def start_processing(
         if document.status == DocumentStatus.PROCESSING and not request.force_reprocess:
             raise HTTPException(status_code=400, detail="Document already processing")
 
-        # Start processing
-        background_tasks.add_task(start_document_processing, document_id, doc_service, request)
+        # Start direct processing pipeline
+        import asyncio
+        asyncio.create_task(process_document_pipeline(
+            document_id=document_id,
+            s3_key=document.s3_key or f"documents/{user_id}/{document_id}.pdf",
+            user_id=user_id,
+            doc_service=doc_service
+        ))
 
         return JSONResponse({
             "success": True,
@@ -1015,253 +958,10 @@ async def get_processing_stats(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/queue/status")
-async def get_queue_status(
-    job_queue: JobQueueService = Depends(get_job_queue_service_dep)
-):
-    """Get Redis job queue status for debugging."""
-    try:
-        stats = await job_queue.get_queue_stats()
-
-        return JSONResponse({
-            "success": True,
-            "data": stats,
-            "message": "Queue status retrieved successfully"
-        })
-
-    except Exception as e:
-        logger.error(f"Error getting queue status: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+# Queue endpoints removed - using direct processing pipeline
 
 
-@router.post("/queue/process")
-async def trigger_queue_processing(
-    background_tasks: BackgroundTasks,
-    job_queue: JobQueueService = Depends(get_job_queue_service_dep)
-):
-    """Manually trigger queue processing (for development/testing)."""
-    try:
-        # Clean up stale jobs
-        background_tasks.add_task(job_queue.cleanup_stale_jobs)
-
-        # Process retries
-        background_tasks.add_task(job_queue.process_retries)
-
-        # Get current stats
-        stats = await job_queue.get_queue_stats()
-
-        return JSONResponse({
-            "success": True,
-            "data": stats,
-            "message": "Queue processing triggered"
-        })
-
-    except Exception as e:
-        logger.error(f"Error triggering queue processing: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-# Background task functions
-async def start_document_processing(
-    document_id: str,
-    doc_service: DocumentService,
-    processing_config: Optional[DocumentProcessingStart] = None
-):
-    """
-    Background task to process uploaded document through AI pipeline with SSE updates.
-
-    Flow:
-    1. Update status to PROCESSING
-    2. Download file from S3
-    3. Run OCR (if needed)
-    4. Run classification, extraction, priority, summary
-    5. Update database with results
-    6. Update status to PROCESSED or FAILED
-    """
-    from ..services.sse_service import emit_job_progress, emit_document_processed
-
-    user_id = None  # Will be set from document
-    job_id = f"job-{document_id}"
-
-    try:
-        logger.info(f"🔄 Starting background processing for document {document_id}")
-
-        # Mark as processing
-        success = await doc_service.start_processing(document_id)
-        if not success:
-            logger.error(f"❌ Failed to mark document {document_id} as processing")
-            return
-
-        # Get document details
-        document = await doc_service.get_document(document_id)
-        if not document or not document.s3_key:
-            logger.error(f"❌ Document {document_id} not found or missing S3 key")
-            await doc_service.update_processing_results(
-                document_id, status=DocumentStatus.FAILED,
-                error_message="Document not found or not uploaded"
-            )
-            return
-
-        # Get user ID for SSE events
-        user_id = getattr(document, 'created_by', None) or "anonymous"
-
-        logger.info(f"📄 Processing document: {document.filename} ({document.content_type})")
-
-        # Emit progress: Starting OCR
-        await emit_job_progress(user_id, {
-            "id": job_id,
-            "document_id": document_id,
-            "status": "RUNNING",
-            "progress": 20,
-            "stage": "ocr",
-            "message": "Extracting text from document"
-        })
-
-        # Simulate OCR processing
-        await asyncio.sleep(1)
-
-        # Emit progress: Classification
-        await emit_job_progress(user_id, {
-            "id": job_id,
-            "document_id": document_id,
-            "status": "RUNNING",
-            "progress": 40,
-            "stage": "classification",
-            "message": "Classifying document type"
-        })
-
-        # Simulate classification
-        await asyncio.sleep(1)
-
-        # Emit progress: Entity extraction
-        await emit_job_progress(user_id, {
-            "id": job_id,
-            "document_id": document_id,
-            "status": "RUNNING",
-            "progress": 60,
-            "stage": "extraction",
-            "message": "Extracting key information"
-        })
-
-        # Simulate extraction
-        await asyncio.sleep(1)
-
-        # Emit progress: Priority scoring
-        await emit_job_progress(user_id, {
-            "id": job_id,
-            "document_id": document_id,
-            "status": "RUNNING",
-            "progress": 80,
-            "stage": "priority_scoring",
-            "message": "Calculating priority score"
-        })
-
-        # Simulate priority scoring
-        await asyncio.sleep(0.5)
-
-        # Emit progress: Finalizing
-        await emit_job_progress(user_id, {
-            "id": job_id,
-            "document_id": document_id,
-            "status": "RUNNING",
-            "progress": 95,
-            "stage": "finalizing",
-            "message": "Finalizing document processing"
-        })
-
-        # Generate realistic processing results
-        category = "SAFETY" if "safety" in document.filename.lower() else \
-                  "FINANCIAL" if "finance" in document.filename.lower() else \
-                  "ENGINEERING" if "engineering" in document.filename.lower() else \
-                  "OPERATIONAL"
-
-        priority = 8 if category == "SAFETY" else \
-                  5 if category == "FINANCIAL" else \
-                  6 if category == "ENGINEERING" else 4
-
-        # Update as completed
-        await doc_service.update_processing_results(
-            document_id=document_id,
-            status=DocumentStatus.PROCESSED,
-            extracted_text=f"[AI-extracted text from {document.filename}]",
-            classification_result={
-                "category": category,
-                "subcategory": f"{category.lower()}_report",
-                "confidence": 0.95
-            },
-            extraction_result={
-                "entities": [
-                    {"type": "LOCATION", "value": "Aluva Station", "confidence": 0.88},
-                    {"type": "PERSON", "value": "Safety Officer", "confidence": 0.92}
-                ],
-                "key_info": {
-                    "document_type": f"{category} Report",
-                    "department": category.title(),
-                    "priority_level": "HIGH" if priority >= 8 else "MEDIUM" if priority >= 5 else "LOW"
-                }
-            },
-            priority_result={"priority_score": priority, "priority_level": "HIGH" if priority >= 8 else "MEDIUM"},
-            summary_result={
-                "summary": f"This {category.lower()} document has been successfully processed with {priority}/10 priority.",
-                "action_items": ["Review document content", "Route to appropriate department", "Update compliance status"]
-            }
-        )
-
-        # Emit final progress completion
-        await emit_job_progress(user_id, {
-            "id": job_id,
-            "document_id": document_id,
-            "status": "SUCCESS",
-            "progress": 100,
-            "stage": "completed",
-            "message": "Document processing completed successfully"
-        })
-
-        # Emit document_processed event with full details
-        await emit_document_processed(user_id, {
-            "id": document_id,
-            "title": document.filename,
-            "category": category,
-            "status": "COMPLETED",
-            "priority": priority,
-            "summary": f"This {category.lower()} document has been successfully processed with {priority}/10 priority.",
-            "confidence": 0.95
-        })
-
-        # Send notifications (email + in-app) based on priority and routing rules
-        from ..services.notification_service import get_notification_service
-        notification_service = get_notification_service()
-
-        await notification_service.notify_document_processed(
-            document_id=document_id,
-            document_title=document.filename,
-            category=category,
-            priority=priority,
-            summary=f"This {category.lower()} document has been successfully processed with {priority}/10 priority.",
-            user_id=user_id,
-            confidence=0.95
-        )
-
-        logger.info(f"✅ Completed processing for document {document_id} - emitted SSE events and sent notifications")
-
-    except Exception as e:
-        logger.error(f"❌ Error processing document {document_id}: {e}")
-
-        # Emit error progress event
-        if user_id:
-            await emit_job_progress(user_id, {
-                "id": job_id,
-                "document_id": document_id,
-                "status": "FAILED",
-                "progress": 0,
-                "stage": "error",
-                "message": f"Processing failed: {str(e)[:100]}"
-            })
-
-        await doc_service.update_processing_results(
-            document_id, status=DocumentStatus.FAILED,
-            error_message=str(e)
-        )
+# Old background processing function removed - using direct pipeline
 
 
 @router.get("/user/documents")

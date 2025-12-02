@@ -21,9 +21,11 @@
 DataTrack is an intelligent document management and automation system designed specifically for **Kochi Metro Rail Limited (KMRL)** to streamline document processing, classification, and routing across multiple departments. Built for Smart India Hackathon 2025.
 
 ### Problem Statement (SIH25080)
+
 > Develop an AI-powered system to automate document ingestion, OCR processing, intelligent classification, and automated routing for metro rail operations.
 
 ### Key Challenges Solved
+
 - ✅ Manual document processing taking hours
 - ✅ Inconsistent classification across departments
 - ✅ Delayed routing to relevant stakeholders
@@ -36,6 +38,7 @@ DataTrack is an intelligent document management and automation system designed s
 ## ✨ Features
 
 ### 🔍 Intelligent OCR & Processing
+
 - **Google Cloud Vision API** for high-accuracy text extraction
 - **Google Document AI** for structured data extraction
 - **Image preprocessing** for enhanced OCR quality
@@ -43,12 +46,14 @@ DataTrack is an intelligent document management and automation system designed s
 - **Format support**: PDF, JPG, PNG, TIFF, DOCX, TXT
 
 ### 🎯 AI-Powered Classification
+
 - **Gemini 2.5 Flash** for intelligent document categorization
 - **8 document categories**: Engineering, Maintenance, Safety, Financial, Regulatory, HR, Legal, Operational
 - **Automatic subcategory detection**
 - **Confidence scoring** for accuracy tracking
 
 ### 📊 Smart Analytics Dashboard
+
 - Real-time document processing metrics
 - Department-wise analytics
 - Compliance tracking dashboard
@@ -56,18 +61,21 @@ DataTrack is an intelligent document management and automation system designed s
 - Category distribution charts
 
 ### 🔎 Advanced Search
+
 - Full-text search across all documents
 - Semantic search powered by Gemini AI
 - Filter by category, department, date range
 - Search in extracted content and metadata
 
 ### 🔔 Real-time Notifications
+
 - WebSocket-based live updates
 - Priority-based notification system
 - Desktop notifications (Web Notification API)
 - Email alerts for high-priority documents
 
 ### 🎭 Role-Based Access Control
+
 - **Admin**: Full system access
 - **Executive**: Manage all documents
 - **Manager**: Department-level access
@@ -75,6 +83,7 @@ DataTrack is an intelligent document management and automation system designed s
 - **Viewer**: Read-only access
 
 ### 🌐 Bilingual Support
+
 - English-Malayalam interface switching
 - Malayalam OCR processing
 - Bilingual search capabilities
@@ -84,6 +93,7 @@ DataTrack is an intelligent document management and automation system designed s
 ## 🛠️ Tech Stack
 
 ### Frontend
+
 - **Framework**: Next.js 14 (App Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
@@ -94,6 +104,7 @@ DataTrack is an intelligent document management and automation system designed s
 - **Real-time**: Socket.io Client
 
 ### Backend
+
 - **Runtime**: Node.js 20
 - **Framework**: Express.js
 - **Language**: TypeScript
@@ -103,6 +114,7 @@ DataTrack is an intelligent document management and automation system designed s
 - **Real-time**: Socket.io
 
 ### AI/ML Services
+
 - **OCR**: Google Cloud Vision API
 - **Document AI**: Google Cloud Document AI
 - **Classification**: Gemini 2.5 Flash
@@ -110,6 +122,7 @@ DataTrack is an intelligent document management and automation system designed s
 - **Vector DB**: Pinecone (planned)
 
 ### DevOps
+
 - **Containerization**: Docker
 - **Frontend Hosting**: Vercel
 - **Backend Hosting**: Azure App Service
@@ -122,6 +135,7 @@ DataTrack is an intelligent document management and automation system designed s
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Node.js 18+ and npm/yarn/bun
 - Python 3.9+ (for AI backend)
 - Docker & Docker Compose (recommended)
@@ -129,6 +143,7 @@ DataTrack is an intelligent document management and automation system designed s
 ### Local Development (Docker - Recommended)
 
 1. **Clone and Setup**
+
    ```bash
    git clone https://github.com/kasimlohar/DataTrack-KMRL-SIH2025.git
    cd DataTrack-KMRL-SIH2025
@@ -139,8 +154,9 @@ DataTrack is an intelligent document management and automation system designed s
    ```
 
 2. **Start Development Stack**
+
    ```bash
-   # Start Redis, MinIO, and backend services
+   # Start MinIO and backend services
    docker compose -f docker-compose.dev.yml up --build
 
    # In another terminal, start frontend
@@ -148,6 +164,7 @@ DataTrack is an intelligent document management and automation system designed s
    ```
 
 3. **Verify Security**
+
    ```bash
    # Check no service keys leaked to frontend
    python tools/check_no_service_key_in_frontend.py
@@ -162,6 +179,7 @@ DataTrack is an intelligent document management and automation system designed s
 ### Alternative: Manual Setup
 
 #### Server Configuration
+
 ```bash
 cd server
 cp .env.example .env
@@ -169,6 +187,7 @@ cp .env.example .env
 ```
 
 Required environment variables:
+
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 - `JWT_SECRET`
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET`
@@ -178,6 +197,7 @@ Required environment variables:
 See [`server/.env.example`](./server/.env.example) for full configuration.
 
 #### Client Configuration
+
 ```bash
 cd client
 cp .env.example .env.local
@@ -187,11 +207,13 @@ cp .env.example .env.local
 See [`client/.env.example`](./client/.env.example) for details.
 
 #### Google Cloud Credentials
+
 1. Download service account JSON from GCP Console
 2. Place in `server/config/google-cloud-credentials.json`
 3. See [`server/config/README.md`](./server/config/README.md) for detailed instructions
 
 ### 4️⃣ Database Setup
+
 ```bash
 cd server
 npm run db:setup
@@ -202,6 +224,7 @@ npm run db:seed  # Optional: Load sample data
 ### 5️⃣ Run Development Servers
 
 **Terminal 1 - Backend:**
+
 ```bash
 cd server
 npm run dev
@@ -209,6 +232,7 @@ npm run dev
 ```
 
 **Terminal 2 - Frontend:**
+
 ```bash
 cd client
 npm run dev
@@ -216,11 +240,13 @@ npm run dev
 ```
 
 ### 6️⃣ Access Application
+
 - **Frontend**: http://localhost:8080
 - **Backend API**: http://localhost:5000/api
 - **API Docs**: http://localhost:5000/api/docs (planned)
 
 **Default Login:**
+
 - Email: `admin@kmrl.gov.in`
 - Password: `Admin@123`
 
@@ -229,38 +255,46 @@ npm run dev
 ## 📚 Documentation
 
 ### Getting Started
+
 - [📘 Quick Start Guide](./docs/QUICK_START.md)
 - [🏗️ Architecture Overview](./docs/ARCHITECTURE.md)
 - [📊 Project Structure](./docs/PROJECT_STRUCTURE.md)
 - [✅ Demo Checklist](./docs/DEMO_CHECKLIST.md)
 
 ### API & Integration
+
 - [🔌 API Routes Documentation](./docs/api-routes.md)
 - [🗄️ Database Schema](./docs/database-schema.md)
 - [🔗 Frontend Integration Guide](./docs/FRONTEND_INTEGRATION_GUIDE.md)
 - [⚙️ Analytics API](./docs/analytics-api.md)
 
 ### Implementation Guides
+
 - [📄 OCR Implementation](./docs/implementation/ocr/)
 - [🤖 AI Processing Pipeline](./docs/implementation/ENHANCED_OCR_IMPLEMENTATION_REPORT.md)
 - [📤 Upload System](./docs/implementation/UPLOAD_SYSTEM_COMPLETE_SUMMARY.md)
 - [🔧 Fixes & Improvements](./docs/implementation/FIXES.md)
 
 ### Integration
+
 - [🔄 Frontend-Backend Integration](./docs/integration/FRONTEND_BACKEND_INTEGRATION.md)
 - [📖 Integration Guide](./docs/integration/INTEGRATION_GUIDE.md)
 - [📊 Integration Status](./docs/integration/INTEGRATION_STATUS.md)
 
 ### Testing
+
 - [✅ Manual Test Checklist](./docs/testing/MANUAL_TEST_CHECKLIST.md)
 - [📝 Test Results](./docs/testing/TEST_RESULTS.md)
 
 ### Audit Reports
+
 - [🔍 Backend Audit Report](./docs/audits/BACKEND_AUDIT_REPORT.md)
 - [📋 Phase 1 Audit Report](./docs/audits/PHASE1_AUDIT_REPORT.md)
 
 ### AI Coding Standards
+
 See [`ai-rules/`](./ai-rules/) for comprehensive coding guidelines:
+
 - General Standards | Next.js Patterns | Supabase Conventions
 - API Patterns | React Components | State Management
 - KMRL Domain Knowledge | Bilingual Support
@@ -317,6 +351,7 @@ See [`docs/PROJECT_STRUCTURE.md`](./docs/PROJECT_STRUCTURE.md) for detailed stru
 ## 🎯 Features Roadmap
 
 ### ✅ Completed
+
 - [x] Document upload with drag-and-drop
 - [x] OCR processing (Vision API + Document AI)
 - [x] AI classification (Gemini)
@@ -328,12 +363,14 @@ See [`docs/PROJECT_STRUCTURE.md`](./docs/PROJECT_STRUCTURE.md) for detailed stru
 - [x] Bilingual UI (English/Malayalam)
 
 ### 🚧 In Progress
+
 - [ ] Frontend-backend integration testing
 - [ ] Demo preparation
 - [ ] Performance optimization
 - [ ] Mobile responsive design
 
 ### 📝 Planned
+
 - [ ] Email notifications
 - [ ] Document versioning
 - [ ] Audit trail logging
@@ -348,6 +385,7 @@ See [`docs/PROJECT_STRUCTURE.md`](./docs/PROJECT_STRUCTURE.md) for detailed stru
 ## 🧪 Testing
 
 ### Run Tests
+
 ```bash
 # Backend tests
 cd server
@@ -359,9 +397,11 @@ npm run test
 ```
 
 ### Manual Testing
+
 Follow the [Manual Test Checklist](./docs/testing/MANUAL_TEST_CHECKLIST.md) for comprehensive testing scenarios.
 
 ### Demo Scenarios
+
 Prepare for demo using the [Demo Checklist](./docs/DEMO_CHECKLIST.md).
 
 ---
@@ -369,12 +409,14 @@ Prepare for demo using the [Demo Checklist](./docs/DEMO_CHECKLIST.md).
 ## 🚀 Deployment
 
 ### Frontend (Vercel)
+
 ```bash
 cd client
 vercel --prod
 ```
 
 ### Backend (Azure)
+
 ```bash
 cd server
 # Follow Azure deployment guide
@@ -382,6 +424,7 @@ az webapp up --name datatrack-api
 ```
 
 ### Docker (Full Stack)
+
 ```bash
 docker-compose up -d
 ```
@@ -410,6 +453,7 @@ This is a hackathon project for Smart India Hackathon 2025. For collaboration:
 **Problem Statement**: SIH25080
 
 ### Team Members
+
 - **[Your Name]** - Full Stack Developer
 - **[Team Member 2]** - Backend Developer
 - **[Team Member 3]** - Frontend Developer
@@ -418,6 +462,7 @@ This is a hackathon project for Smart India Hackathon 2025. For collaboration:
 - **[Team Member 6]** - DevOps Engineer
 
 ### Mentors
+
 - **[Mentor Name]** - Technical Mentor
 
 ---
