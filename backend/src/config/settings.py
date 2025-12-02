@@ -13,10 +13,10 @@ from dotenv import load_dotenv
 
 # Get the directory where this settings.py file is located
 CONFIG_DIR = Path(__file__).resolve().parent
-# Navigate up to ai-service directory (src/config -> src -> ai-service)
-AI_SERVICE_DIR = CONFIG_DIR.parent.parent
-# Path to .env file
-DOTENV_PATH = AI_SERVICE_DIR / ".env"
+# Navigate up to backend directory (src/config -> src -> backend)
+BACKEND_DIR = CONFIG_DIR.parent.parent
+# Path to .env file in backend directory
+DOTENV_PATH = BACKEND_DIR / ".env"
 
 # Explicitly load .env file BEFORE Settings class is instantiated
 if DOTENV_PATH.exists():
@@ -56,8 +56,8 @@ class Settings(BaseSettings):
 
     # Gemini AI
     GEMINI_API_KEY: str = Field(default="", description="Google Gemini API Key")
-    GEMINI_MODEL: str = "gemini-2.0-flash"
-    GEMINI_VISION_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_VISION_MODEL: str = "gemini-2.5-flash"
     GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
     GEMINI_MAX_RETRIES: int = 3
     GEMINI_TIMEOUT: float = 30.0
@@ -109,46 +109,42 @@ class Settings(BaseSettings):
 
     # Supabase (server-only)
     SUPABASE_URL: Optional[str] = None
+    SUPABASE_ANON_KEY: Optional[str] = None
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
 
     # Email Notifications (Resend)
-    RESEND_API_KEY: Optional[str] = Field(default=None, env="RESEND_API_KEY")
-    FROM_EMAIL: str = Field(default="noreply@datatrack.onrender.com", env="FROM_EMAIL")  # Use verified domain
-    ADMIN_EMAIL: str = Field(default="admin@kmrl.gov.in", env="ADMIN_EMAIL")
+    RESEND_API_KEY: Optional[str] = Field(default=None)
+    FROM_EMAIL: str = Field(default="noreply@datatrack.onrender.com")
+    ADMIN_EMAIL: str = Field(default="admin@kmrl.gov.in")
 
     # Email Rate Limiting
-    EMAIL_RATE_LIMIT: int = Field(default=1, env="EMAIL_RATE_LIMIT")  # 1 email per second
-    EMAIL_BATCH_DELAY: float = Field(default=1.5, env="EMAIL_BATCH_DELAY")  # 1.5 second delay between batches
+    EMAIL_RATE_LIMIT: int = Field(default=1)
+    EMAIL_BATCH_DELAY: float = Field(default=1.5)
 
     # Notification Settings
-    ENABLE_EMAIL_NOTIFICATIONS: bool = Field(default=True, env="ENABLE_EMAIL_NOTIFICATIONS")
+    ENABLE_EMAIL_NOTIFICATIONS: bool = Field(default=True)
     CRITICAL_PRIORITY_THRESHOLD: int = 8
     HIGH_PRIORITY_THRESHOLD: int = 6
-    FRONTEND_URL: Optional[str] = Field(default="http://localhost:8080", env="FRONTEND_URL")
+    FRONTEND_URL: Optional[str] = Field(default="http://localhost:8080")
 
     # S3 Storage
-    S3_BUCKET: str = Field(default="datatrack-dev", env="S3_BUCKET")
-    S3_REGION: str = Field(default="us-east-1", env="S3_REGION")
-    S3_ACCESS_KEY: str = Field(default="minioadmin", env="S3_ACCESS_KEY")
-    S3_SECRET_KEY: str = Field(default="minioadmin", env="S3_SECRET_KEY")
-    S3_ENDPOINT_URL: Optional[str] = Field(default=None, env="S3_ENDPOINT_URL")
-    S3_FORCE_PATH_STYLE: bool = Field(default=True, env="S3_FORCE_PATH_STYLE")
+    S3_BUCKET: str = Field(default="datatrack-dev")
+    S3_REGION: str = Field(default="us-east-1")
+    S3_ACCESS_KEY: str = Field(default="minioadmin")
+    S3_SECRET_KEY: str = Field(default="minioadmin")
+    S3_ENDPOINT_URL: Optional[str] = Field(default=None)
+    S3_FORCE_PATH_STYLE: bool = Field(default=True)
 
     # TEMP_SYNC: Feature flags for queue system
-    QUEUE_ENABLED: bool = Field(default=True, env="QUEUE_ENABLED")
-    FORCE_SYNC_PROCESSING: bool = Field(default=False, env="FORCE_SYNC_PROCESSING")
-
-    # Google Cloud Natural Language API
-    GOOGLE_APPLICATION_CREDENTIALS: str = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "")
-    GOOGLE_CLOUD_PROJECT: str = os.getenv("GOOGLE_CLOUD_PROJECT", "")
+    QUEUE_ENABLED: bool = Field(default=True)
+    FORCE_SYNC_PROCESSING: bool = Field(default=False)
 
     # Classification settings
-    USE_NATURAL_LANGUAGE_PRIMARY: bool = os.getenv("USE_NATURAL_LANGUAGE_PRIMARY", "true").lower() == "true"
-    CLASSIFICATION_CONFIDENCE_THRESHOLD: float = float(os.getenv("CLASSIFICATION_CONFIDENCE_THRESHOLD", "0.6"))
+    USE_NATURAL_LANGUAGE_PRIMARY: bool = Field(default=True)
 
     # Fallback settings
-    ENABLE_GEMINI_FALLBACK: bool = os.getenv("ENABLE_GEMINI_FALLBACK", "true").lower() == "true"
-    ENABLE_KEYWORD_FALLBACK: bool = os.getenv("ENABLE_KEYWORD_FALLBACK", "true").lower() == "true"
+    ENABLE_GEMINI_FALLBACK: bool = Field(default=True)
+    ENABLE_KEYWORD_FALLBACK: bool = Field(default=True)
 
     @property
     def is_queue_enabled(self) -> bool:
@@ -160,7 +156,10 @@ class Settings(BaseSettings):
     @field_validator("GEMINI_API_KEY", mode="before")
     @classmethod
     def validate_gemini_api_key(cls, v: str) -> str:
-        """Validate Gemini API key is provided."""
+        """Validate Gemini API key is present."""
+        if not v or v.strip() == "":
+            print("⚠️ WARNING: GEMINI_API_KEY is not set. AI features will not work.")
+        return v if v else """""Validate Gemini API key is provided."""
         # Also try to get from environment directly as fallback
         if not v or v == "":
             v = os.environ.get("GEMINI_API_KEY", "")

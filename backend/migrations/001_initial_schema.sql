@@ -10,6 +10,18 @@
 BEGIN;
 
 -- ==============================================
+-- 0. MIGRATION HISTORY TABLE (if not exists)
+-- ==============================================
+CREATE TABLE IF NOT EXISTS public.migration_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  version text NOT NULL UNIQUE,
+  description text,
+  checksum text,
+  applied_at timestamptz NOT NULL DEFAULT now(),
+  applied_by text DEFAULT current_user
+);
+
+-- ==============================================
 -- 1. EXTENSIONS (run once)
 -- ==============================================
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";

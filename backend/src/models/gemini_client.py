@@ -116,7 +116,7 @@ class GeminiClient:
         # Configure Gemini with the validated API key
         genai.configure(api_key=api_key)
 
-        # Initialize models - use gemini-2.0-flash or gemini-1.5-flash
+        # Initialize models - use gemini-2.5-flash or gemini-1.5-flash
         model_name = self.settings.GEMINI_MODEL
         logger.info(f"Initializing text model: {model_name}")
 

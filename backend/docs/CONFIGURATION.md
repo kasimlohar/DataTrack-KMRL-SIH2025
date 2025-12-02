@@ -22,8 +22,8 @@ WORKERS=4
 
 # Gemini AI (Required)
 GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.0-flash
-GEMINI_VISION_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_VISION_MODEL=gemini-2.5-flash
 GEMINI_EMBEDDING_MODEL=text-embedding-004
 GEMINI_MAX_RETRIES=3
 GEMINI_TIMEOUT=30.0
@@ -81,8 +81,8 @@ These must be set for the service to start. `Settings.validate_gemini_api_key` e
 | Variable               | Required | Default              | Description |
 |------------------------|----------|----------------------|-------------|
 | `GEMINI_API_KEY`       | **Yes**  | *(none)*            | Google Gemini API key from Google AI Studio. |
-| `GEMINI_MODEL`         | No       | `gemini-2.0-flash`   | Text model used for classification, extraction, scoring, summarization. |
-| `GEMINI_VISION_MODEL`  | No       | `gemini-2.0-flash`   | Vision-capable model for image/PDF OCR fallback. |
+| `GEMINI_MODEL`         | No       | `gemini-2.5-flash`   | Text model used for classification, extraction, scoring, summarization. |
+| `GEMINI_VISION_MODEL`  | No       | `gemini-2.5-flash`   | Vision-capable model for image/PDF OCR fallback. |
 | `GEMINI_EMBEDDING_MODEL` | No    | `text-embedding-004` | Embedding model used for vector generation. |
 | `GEMINI_MAX_RETRIES`   | No       | `3`                  | Max retries for Gemini API calls. |
 | `GEMINI_TIMEOUT`       | No       | `30.0`               | Request timeout in seconds (used in prompts/config). |
@@ -186,8 +186,8 @@ GEMINI_API_KEY=your_api_key_here
 4. (Optional) Adjust model names if you have access to different versions:
 
 ```dotenv
-GEMINI_MODEL=gemini-2.0-flash
-GEMINI_VISION_MODEL=gemini-2.0-flash
+GEMINI_MODEL=gemini-2.5-flash
+GEMINI_VISION_MODEL=gemini-2.5-flash
 GEMINI_EMBEDDING_MODEL=text-embedding-004
 ```
 

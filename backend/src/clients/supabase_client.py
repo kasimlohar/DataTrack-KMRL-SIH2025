@@ -78,14 +78,16 @@ def get_supabase_anon() -> Client:
     if _supabase_anon is None:
         settings = get_settings()
 
-        # For this demo, we'll create the anon client with a dummy anon key
-        # In production, you'd have the actual anon key in settings
-        anon_key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNoeXNyYWJ1YmFocnJvc3pucXJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg0ODE5NzEsImV4cCI6MjA3NDA1Nzk3MX0.TMri2aOLvIG5FqBWttgCxggx6gYxaJFcH3zyfxgKev8"
+        # Validate anon key is configured
+        if not settings.SUPABASE_ANON_KEY:
+            raise ValueError("SUPABASE_ANON_KEY environment variable is required")
+        if not settings.SUPABASE_URL:
+            raise ValueError("SUPABASE_URL environment variable is required")
 
         try:
             _supabase_anon = create_client(
                 settings.SUPABASE_URL,
-                anon_key
+                settings.SUPABASE_ANON_KEY
             )
             logger.info("✅ Supabase anonymous client initialized successfully")
         except Exception as e:
@@ -152,7 +154,7 @@ def check_supabase_health() -> Dict[str, Any]:
                 "status": "healthy" if connection_ok else "degraded",
                 "config": config_status,
                 "connection": connection_ok,
-                "url": settings.SUPABASE_URL.split('@')[1] if '@' in settings.SUPABASE_URL else "configured"
+                "url": settings.SUPABASE_URL.split('@')[1] if settings.SUPABASE_URL and '@' in settings.SUPABASE_URL else "configured"
             }
 
         except Exception as e:
