@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from typing import Dict, Any, Optional, List
 import logging
 
-from fastapi import FastAPI, Request, HTTPException, Depends
+from fastapi import FastAPI, Request, HTTPException, Depends, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -195,6 +195,7 @@ async def get_embeddings() -> EmbeddingsService:
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check():
     """Health check endpoint for load balancers and monitoring."""
+    start_time = time.time()
     settings = get_settings()
     uptime = time.time() - APP_START_TIME
 
@@ -256,6 +257,8 @@ async def health_check():
             error_rate=0.0
         )
 
+    processing_time = (time.time() - start_time) * 1000
+
     return HealthResponse(
         success=True,
         data=HealthStatus(
@@ -264,7 +267,9 @@ async def health_check():
             uptime_seconds=uptime,
             services=services
         ),
-        message="AI Service operational" + (" (some services in fallback mode)" if "fallback_mode" in services.values() else "")
+        message="AI Service operational" + (" (some services in fallback mode)" if "fallback_mode" in services.values() else ""),
+        error=None,
+        processing_time_ms=processing_time
     )
 
 
@@ -323,7 +328,8 @@ async def classify_document(
                 success=True,
                 data=cached,
                 message="Classification retrieved from cache",
-                processing_time_ms=0
+                error=None,
+                processing_time_ms=0.0
             )
 
         await app.state.metrics.record_cache_operation("classification", hit=False)
@@ -345,6 +351,7 @@ async def classify_document(
             success=True,
             data=result,
             message="Document classified successfully",
+            error=None,
             processing_time_ms=processing_time
         )
 
@@ -378,6 +385,7 @@ async def classify_with_gemini(
             success=True,
             data=result,
             message="Classification successful with Gemini",
+            error=None,
             processing_time_ms=processing_time
         )
 
@@ -486,6 +494,7 @@ async def extract_entities(
             success=True,
             data=result,
             message=f"Extracted {len(result.entities)} entities",
+            error=None,
             processing_time_ms=processing_time
         )
 
@@ -521,6 +530,7 @@ async def score_priority(
             success=True,
             data=result,
             message=f"Priority: {result.priority_level} ({result.priority_score}/10)",
+            error=None,
             processing_time_ms=processing_time
         )
 
@@ -557,6 +567,7 @@ async def process_ocr(
             success=True,
             data=result,
             message=f"Extracted {result.word_count} words with {result.confidence:.1%} confidence",
+            error=None,
             processing_time_ms=processing_time
         )
 
@@ -591,6 +602,7 @@ async def summarize_document(
             success=True,
             data=result,
             message="Document summarized successfully",
+            error=None,
             processing_time_ms=processing_time
         )
 
@@ -603,7 +615,7 @@ async def summarize_document(
 @app.post("/api/v1/process", response_model=DocumentProcessResponse, tags=["Processing"])
 async def process_document(
     request: DocumentProcessRequest,
-    # background_tasks: BackgroundTasks,
+    background_tasks: BackgroundTasks,
     classifier: ClassifierService = Depends(get_classifier),
     extractor: ExtractorService = Depends(get_extractor),
     scorer: ScorerService = Depends(get_scorer),
@@ -662,8 +674,8 @@ async def process_document(
 
         # Step 2: Classification
         classification_result = None
+        step_start = time.time()
         try:
-            step_start = time.time()
             classification_result = await classifier.classify(text=text)
             step_duration = (time.time() - step_start) * 1000
 
@@ -677,7 +689,7 @@ async def process_document(
             steps_completed.append("classification")
 
         except Exception as e:
-            step_duration = (time.time() - step_start if 'step_start' in locals() else start_time) * 1000
+            step_duration = (time.time() - step_start) * 1000
             await app.state.metrics.record_ai_model_request(
                 model_name="gemini_classification",
                 operation="classify_document",
@@ -755,6 +767,7 @@ async def process_document(
             success=status != ProcessingStatus.FAILED,
             data=result,
             message=f"Processed {len(steps_completed)} steps" + (f" with {len(errors)} errors" if errors else ""),
+            error=None,
             processing_time_ms=total_time
         )
 
@@ -798,6 +811,7 @@ async def generate_embeddings(
             success=True,
             data=result,
             message=f"Generated {len(embeddings)} embeddings",
+            error=None,
             processing_time_ms=processing_time
         )
 
@@ -851,6 +865,7 @@ async def semantic_search(
             success=True,
             data=result,
             message=f"Found {len(search_results)} results",
+            error=None,
             processing_time_ms=processing_time
         )
 

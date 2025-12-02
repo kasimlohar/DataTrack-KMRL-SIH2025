@@ -47,33 +47,45 @@ export const uploadAPI = {
    * Get presigned upload URL from backend
    */
   async getPresignedUrl(file: File) {
+    console.log('📤 Getting presigned URL for file:', file.name, file.size, 'bytes');
+
     await requireAuth(); // Ensure user is authenticated
     const userId = await getUserId();
+    console.log('👤 User ID:', userId);
+
     const headers = await getHeaders();
+
+    const requestBody = {
+      filename: file.name,
+      content_type: file.type,
+      file_size: file.size,
+      metadata: {
+        original_filename: file.name,
+        upload_timestamp: new Date().toISOString()
+      }
+    };
+    console.log('📦 Request body:', requestBody);
 
     const response = await fetch(`${API_BASE_URL}/api/documents/presign?user_id=${userId}`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({
-        filename: file.name,
-        content_type: file.type,
-        file_size: file.size,
-        metadata: {
-          original_filename: file.name,
-          upload_timestamp: new Date().toISOString()
-        }
-      })
+      body: JSON.stringify(requestBody)
     });
+
+    console.log('📡 Response status:', response.status, response.ok ? '✅' : '❌');
 
     if (!response.ok) {
       if (response.status === 401) {
         throw new Error('Authentication expired. Please log in again.');
       }
       const error = await response.json().catch(() => ({ detail: 'Failed to get upload URL' }));
+      console.error('❌ Error:', error);
       throw new Error(error.detail || `HTTP ${response.status}`);
     }
 
-    return await response.json();
+    const result = await response.json();
+    console.log('✅ Presigned URL received:', result);
+    return result;
   },
 
   /**
