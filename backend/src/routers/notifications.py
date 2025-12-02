@@ -1,105 +1,38 @@
+# notifications.py
 """
-Test endpoints for notification system demonstration.
+Notifications router (simplified).
+- Keeps /api/notifications/config for public read.
+- Replaces multiple test endpoints with a single protected internal test endpoint:
+    POST /api/internal/notifications/test
+  This internal endpoint is admin-only and accepts a 'type' to simulate different notification flows.
+- Uses existing NotificationService for sending.
 """
-
 import logging
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, Query, HTTPException, Body
 from pydantic import BaseModel
 
 from ..services.notification_service import get_notification_service
+# optional_auth was used before to allow anonymous access in dev flows; we keep it for public endpoints
 from ..utils.auth import optional_auth
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
 
-class TestNotificationRequest(BaseModel):
-    """Request model for testing notifications."""
-    recipient_email: str
-    test_type: str = "critical"  # "critical" or "routine"
+class InternalTestRequest(BaseModel):
+    """Unified test request for internal/test endpoint."""
+    test_type: str  # "critical", "routine", "upload", "email"
+    recipient_email: Optional[str] = None
     user_id: Optional[str] = None
-
-
-@router.post("/test/critical")
-async def test_critical_notification(
-    user_id: str = Query("demo-user-123", description="User ID to send notification to"),
-    recipient_email: str = Query("test@kmrl.gov.in", description="Email to send test notification to"),
-    current_user: Optional[str] = Depends(optional_auth)
-):
-    """
-    Test endpoint to send a CRITICAL priority notification.
-    This simulates a high-priority safety document that triggers immediate alerts.
-    """
-    try:
-        notification_service = get_notification_service()
-
-        # Send critical test notification
-        success = await notification_service.send_test_notification(
-            user_id=user_id,
-            recipient_email=recipient_email,
-            test_type="critical"
-        )
-
-        return {
-            "success": success,
-            "message": f"Critical test notification sent to {user_id} ({recipient_email})",
-            "details": {
-                "type": "CRITICAL SAFETY INCIDENT",
-                "priority": 9,
-                "channels": ["email", "in_app"],
-                "recipients": ["Safety Officer", "Operations Manager", "Managing Director"]
-            }
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to send critical test notification: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to send test notification: {str(e)}")
-
-
-@router.post("/test/routine")
-async def test_routine_notification(
-    user_id: str = Query("demo-user-123", description="User ID to send notification to"),
-    recipient_email: str = Query("test@kmrl.gov.in", description="Email to send test notification to"),
-    current_user: Optional[str] = Depends(optional_auth)
-):
-    """
-    Test endpoint to send a ROUTINE priority notification.
-    This simulates a normal document that only triggers in-app notifications.
-    """
-    try:
-        notification_service = get_notification_service()
-
-        # Send routine test notification
-        success = await notification_service.send_test_notification(
-            user_id=user_id,
-            recipient_email=recipient_email,
-            test_type="routine"
-        )
-
-        return {
-            "success": success,
-            "message": f"Routine test notification sent to {user_id} ({recipient_email})",
-            "details": {
-                "type": "ROUTINE MAINTENANCE REPORT",
-                "priority": 4,
-                "channels": ["in_app"],
-                "recipients": ["Engineering Manager"]
-            }
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to send routine test notification: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to send test notification: {str(e)}")
+    document_title: Optional[str] = None
+    category: Optional[str] = None
+    priority: Optional[int] = None
 
 
 @router.get("/config")
-async def get_notification_config(
-    current_user: Optional[str] = Depends(optional_auth)
-):
-    """
-    Get current notification configuration and status.
-    """
+async def get_notification_config(current_user: Optional[str] = Depends(optional_auth)):
+    """Get current notification configuration and routing rules."""
     from ..config.settings import get_settings
     settings = get_settings()
 
@@ -114,13 +47,7 @@ async def get_notification_config(
             "from_email": settings.FROM_EMAIL,
             "admin_email": settings.ADMIN_EMAIL
         },
-        "routing_rules": {
-            "SAFETY": ["Safety Officer", "Operations Manager", "MD (if critical)"],
-            "ENGINEERING": ["Engineering Manager", "Technical Lead"],
-            "FINANCIAL": ["Finance Officer", "Accounts Manager"],
-            "MAINTENANCE": ["Maintenance Supervisor"],
-            "HIGH_PRIORITY": ["System Administrator (always included)"]
-        },
+        "routing_rules": notification_service.get_routing_rules(),
         "channels": {
             "critical": ["email", "in_app"],
             "high": ["email", "in_app"],
@@ -129,125 +56,78 @@ async def get_notification_config(
     }
 
 
-@router.post("/test/upload-and-notify")
-async def test_upload_and_notify(
-    document_title: str = Query("URGENT Safety Incident Report.pdf", description="Document title to simulate"),
-    category: str = Query("SAFETY", description="Document category"),
-    priority: int = Query(9, ge=1, le=10, description="Priority score (1-10)"),
-    user_id: str = Query("demo-user-123", description="User ID"),
-    current_user: Optional[str] = Depends(optional_auth)
+# -------------------------
+# Admin-only internal test endpoint
+# -------------------------
+# This replaces the multiple /test/... endpoints and centralizes dev-only test behavior.
+@router.post("/internal/test")
+async def internal_test_notification(
+    payload: InternalTestRequest = Body(...),
+    current_user = Depends(lambda: None)  # placeholder; we validate below using optional_auth
 ):
     """
-    Simulate a complete document upload and processing workflow with notifications.
-    This endpoint simulates the entire pipeline without actually processing a document.
+    Internal admin-only endpoint to simulate notifications.
+    This endpoint should only be used in development/demo contexts.
+    It expects an Authorization header with admin role (either via demo token or real token).
     """
+    # Resolve optional auth (to support both auth'd and demo flows)
+    from ..utils.auth import optional_auth as _optional_auth
+    user = await _optional_auth()
+    # If optional_auth returned None, user is anonymous -> forbid
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required for internal test endpoint")
+
+    # require admin role
+    role = user.role if hasattr(user, "role") else getattr(user, "app_role", None) or getattr(user, "role", None)
+    role = role or "user"
+    if role != "admin":
+        raise HTTPException(status_code=403, detail="Admin role required for internal test endpoints")
+
+    notification_service = get_notification_service()
+
     try:
-        notification_service = get_notification_service()
-
-        # Simulate document processing completion
-        document_id = f"test-doc-{category.lower()}-{priority}"
-
-        success = await notification_service.notify_document_processed(
-            document_id=document_id,
-            document_title=document_title,
-            category=category,
-            priority=priority,
-            summary=f"Simulated {category.lower()} document processed with priority {priority}/10. This is a test of the complete notification workflow including email alerts and in-app notifications.",
-            user_id=user_id,
-            confidence=0.92
-        )
-
-        # Also send SSE event for document processed
-        from ..services.sse_service import emit_document_processed
-
-        # Emit document processed event
-        await emit_document_processed(user_id, {
-            "id": document_id,
-            "title": document_title,
-            "category": category,
-            "status": "COMPLETED",
-            "priority": priority,
-            "summary": f"Test {category.lower()} document processed successfully",
-            "confidence": 0.92
-        })
-
-        return {
-            "success": success,
-            "document_id": document_id,
-            "message": f"Simulated processing of {document_title}",
-            "processing_results": {
-                "title": document_title,
-                "category": category,
-                "priority": priority,
-                "confidence": 0.92,
-                "notifications_sent": success
-            },
-            "routing_applied": notification_service._get_recipients_for_document(category, priority),
-            "notification_config": notification_service._get_notification_config(priority)
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to simulate document processing: {e}")
-        raise HTTPException(status_code=500, detail=f"Simulation failed: {str(e)}")
-
-
-@router.post("/test/email-only")
-async def test_email_only(
-    recipient_email: str = Query("safety.officer@kmrl.gov.in", description="Recipient email"),
-    document_type: str = Query("SAFETY", description="Document type"),
-    priority: int = Query(9, ge=1, le=10, description="Priority level"),
-    current_user: Optional[str] = Depends(optional_auth)
-):
-    """
-    Test email notifications only (no SSE/in-app).
-    Useful for verifying email templates and delivery.
-    """
-    try:
-        from ..services.notification_service import NotificationService, NotificationRecipient
-        from datetime import datetime
-
-        notification_service = get_notification_service()
-
-        # Create test recipient
-        recipient = NotificationRecipient(
-            user_id="test-user",
-            email=recipient_email,
-            name="Test User",
-            department=document_type,
-            role="OFFICER"
-        )
-
-        # Create test notification data
-        notification_data = {
-            "document_id": f"test-email-{datetime.utcnow().isoformat()}",
-            "title": f"Test {document_type} Document - Priority {priority}",
-            "category": document_type,
-            "priority": priority,
-            "summary": f"This is a test email notification for a {document_type} document with priority level {priority}. The notification system is working correctly.",
-            "confidence": 0.95,
-            "processed_at": datetime.utcnow().isoformat(),
-            "action_url": "/documents/test-email"
-        }
-
-        # Get notification config
-        config = notification_service._get_notification_config(priority)
-
-        # Send email only
-        if notification_service.resend_client:
-            success = await notification_service._send_email_notifications(
-                [recipient], notification_data, config
+        test_type = payload.test_type.lower()
+        if test_type == "critical":
+            # reuse service helper
+            recipient = payload.recipient_email or "test@kmrl.gov.in"
+            await notification_service.send_test_notification(
+                user_id=payload.user_id or "demo-user",
+                recipient_email=recipient,
+                test_type="critical"
             )
+            return {"success": True, "message": f"Critical notification simulated to {recipient}"}
+
+        elif test_type == "routine":
+            recipient = payload.recipient_email or "test@kmrl.gov.in"
+            await notification_service.send_test_notification(
+                user_id=payload.user_id or "demo-user",
+                recipient_email=recipient,
+                test_type="routine"
+            )
+            return {"success": True, "message": f"Routine notification simulated to {recipient}"}
+
+        elif test_type == "upload":
+            # simulate upload-and-notify flow
+            doc_id = f"sim-{(payload.category or 'GEN').lower()}-{payload.priority or 1}"
+            await notification_service.notify_document_processed(
+                document_id=doc_id,
+                document_title=payload.document_title or "Simulated Document",
+                category=payload.category or "GENERAL",
+                priority=payload.priority or 5,
+                summary="Simulated document processed during internal test",
+                user_id=payload.user_id or "demo-user",
+                confidence=0.9
+            )
+            return {"success": True, "message": "Upload-and-notify simulation executed", "document_id": doc_id}
+
+        elif test_type == "email":
+            # simulate email-only test
+            recipient = payload.recipient_email or "kasimlohar2@gmail.com"
+            await notification_service.send_test_email(recipient_email=recipient, document_type=payload.category or "TEST", priority=payload.priority or 5)
+            return {"success": True, "message": f"Email test simulated to {recipient}"}
+
         else:
-            success = False
-
-        return {
-            "success": success,
-            "message": f"Email test sent to {recipient_email}",
-            "email_client_available": bool(notification_service.resend_client),
-            "notification_data": notification_data,
-            "config": config
-        }
-
+            raise HTTPException(status_code=400, detail="Unknown test_type")
     except Exception as e:
-        logger.error(f"Failed to send test email: {e}")
-        raise HTTPException(status_code=500, detail=f"Email test failed: {str(e)}")
+        logger.exception("Internal test notification failed")
+        raise HTTPException(status_code=500, detail=f"Internal test failed: {str(e)}")

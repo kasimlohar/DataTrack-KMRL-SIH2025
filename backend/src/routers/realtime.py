@@ -1,18 +1,23 @@
+# realtime.py
 """
-Real-time SSE endpoints for document processing updates.
+Real-time SSE endpoints for document processing updates (simplified).
+- Keeps public SSE subscription: GET /api/realtime/updates
+- Keeps status endpoint: GET /api/realtime/status
+- Replaces multiple test endpoints with a single admin-only:
+    POST /api/internal/realtime/test-event
+  which can emit a document_processed or notification event to a target user.
 """
-
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from fastapi.responses import StreamingResponse
-from typing import Optional
+from typing import Optional, Dict, Any
 
 from ..utils.auth import optional_auth, AuthUser
-from ..services.sse_service import sse_manager, create_sse_response
+from ..services.sse_service import sse_manager, create_sse_response, emit_document_processed, emit_notification
 
 logger = logging.getLogger(__name__)
-
 router = APIRouter(prefix="/api/realtime", tags=["realtime"])
+
 
 @router.get("/updates")
 async def realtime_updates(
@@ -21,112 +26,76 @@ async def realtime_updates(
 ) -> StreamingResponse:
     """
     Subscribe to real-time updates via Server-Sent Events (SSE).
-
-    Events emitted:
-    - document_processed: When a document finishes processing
-    - processing_progress: Progress updates during document processing
-    - notification: System notifications for the user
+    If an authenticated user exists, events are scoped to that user; otherwise client_id may be used for demo.
     """
-
-    # For demo/testing, use client_id as user identifier if no auth
-    # In production, you'd validate the client_id against the authenticated user
     effective_user_id = user.id if user else (client_id or "anonymous")
 
     try:
-        # Create new SSE connection
         connection = sse_manager.add_connection(effective_user_id)
-
-        logger.info(
-            f"New SSE subscription: user={effective_user_id}, "
-            f"connection={connection.connection_id}, client={client_id}"
-        )
-
-        # Return streaming response
+        logger.info(f"New SSE subscription user={effective_user_id} connection={connection.connection_id}")
         return await create_sse_response(connection)
-
     except Exception as e:
-        logger.error(f"Failed to create SSE connection for user {effective_user_id}: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to establish real-time connection"
-        )
+        logger.exception("Failed to establish SSE connection")
+        raise HTTPException(status_code=500, detail="Failed to establish real-time connection")
+
 
 @router.get("/status")
-async def realtime_status(
-    user: Optional[AuthUser] = Depends(optional_auth)
-):
-    """Get status of real-time connections."""
+async def realtime_status(user: Optional[AuthUser] = Depends(optional_auth)):
+    """Return basic statistics about SSE connections (safe, lightweight)."""
+    total = sse_manager.get_connection_count()
+    user_connections = sse_manager.get_user_connection_count(user.id) if user else 0
+    return {"total_connections": total, "user_connections": user_connections, "user_id": user.id if user else "anonymous"}
 
-    total_connections = sse_manager.get_connection_count()
-    user_connections = 0
 
-    if user:
-        user_connections = sse_manager.get_user_connection_count(user.id)
-
-    return {
-        "total_connections": total_connections,
-        "user_connections": user_connections,
-        "user_id": user.id if user else "anonymous"
-    }
-
-@router.post("/test/document-processed")
-async def test_document_processed(
-    user_id: str = Query(..., description="User ID to send test event to"),
-    current_user: Optional[AuthUser] = Depends(optional_auth)
-):
+# -------------------------
+# Admin-only internal test event endpoint
+# -------------------------
+class TestEventRequest(Dict[str, Any]):
     """
-    Test endpoint to emit a sample document_processed event.
-    For development/testing purposes only.
+    Expected JSON body:
+      {
+        "event_type": "document_processed" | "notification",
+        "user_id": "target-user-id",
+        "payload": { ... event payload ... }
+      }
     """
+    pass
 
-    from ..services.sse_service import emit_document_processed
-
-    # Sample document data
-    test_document = {
-        "id": "test-doc-123",
-        "title": "Test Safety Inspection Report",
-        "category": "SAFETY",
-        "status": "COMPLETED",
-        "priority": 8,
-        "summary": "Test document processing completed successfully. All safety systems operational.",
-        "confidence": 0.95
-    }
-
-    await emit_document_processed(user_id, test_document)
-
-    return {
-        "message": "Test document_processed event sent",
-        "user_id": user_id,
-        "document": test_document
-    }
-
-@router.post("/test/notification")
-async def test_notification(
-    user_id: str = Query(..., description="User ID to send test event to"),
-    title: str = Query("Test Notification", description="Notification title"),
-    message: str = Query("This is a test notification", description="Notification message"),
-    type: str = Query("info", description="Notification type: info, success, warning, error"),
-    current_user: Optional[AuthUser] = Depends(optional_auth)
+@router.post("/internal/test-event")
+async def internal_test_event(
+    body: Dict[str, Any] = Body(..., description="Test event payload"),
+    current_user = Depends(lambda: None)  # we'll resolve optional_auth inside
 ):
     """
-    Test endpoint to emit a sample notification event.
-    For development/testing purposes only.
+    Admin-only endpoint to emit test SSE events.
+    Use only in dev/demo. Requires an admin-authenticated user.
     """
+    # resolve optional auth
+    user = await optional_auth()
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    # require admin role
+    role = getattr(user, "role", None) or getattr(user, "app_role", None) or "user"
+    if role != "admin":
+        raise HTTPException(status_code=403, detail="Admin role required for internal test endpoint")
 
-    from ..services.sse_service import emit_notification
+    event_type = body.get("event_type")
+    target_user = body.get("user_id")
+    payload = body.get("payload", {})
 
-    # Sample notification data
-    test_notification = {
-        "title": title,
-        "message": message,
-        "type": type,
-        "action_url": "/documents"
-    }
+    if not event_type or not target_user:
+        raise HTTPException(status_code=400, detail="Both 'event_type' and 'user_id' are required")
 
-    await emit_notification(user_id, test_notification)
-
-    return {
-        "message": "Test notification event sent",
-        "user_id": user_id,
-        "notification": test_notification
-    }
+    try:
+        if event_type == "document_processed":
+            # payload should be a document dict — service will broadcast
+            await emit_document_processed(target_user, payload)
+            return {"success": True, "message": "document_processed event emitted", "user_id": target_user}
+        elif event_type == "notification":
+            await emit_notification(target_user, payload)
+            return {"success": True, "message": "notification event emitted", "user_id": target_user}
+        else:
+            raise HTTPException(status_code=400, detail="Unsupported event_type")
+    except Exception as e:
+        logger.exception("Failed to emit test event")
+        raise HTTPException(status_code=500, detail=f"Failed to emit test event: {str(e)}")

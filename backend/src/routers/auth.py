@@ -1,137 +1,135 @@
 """
-Authentication router for DataTrack backend.
-Provides JWT validation and user info endpoints.
+Authentication router for DataTrack backend (updated).
+- Keeps Supabase JWT validation as primary method.
+- Adds a simple "demo" token fallback for hackathon/demo use:
+    Authorization: Bearer demo:{user_id}:{role}
+  Example: "Bearer demo:alice:admin" or "Bearer demo:alice:user"
+- Exposes get_current_user dependency for use across routers.
+- Provides /auth/me, /auth/validate and /auth/health endpoints.
 """
-
 import logging
 from typing import Optional, Dict, Any
-from fastapi import APIRouter, HTTPException, Depends, Header
+from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
 import httpx
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ..config.settings import get_settings
 
 logger = logging.getLogger(__name__)
 
-# Initialize router
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 security = HTTPBearer()
 
-# Supabase JWT validation
+# -------------------------
+# Supabase JWT validator (unchanged behavior)
+# -------------------------
 class SupabaseJWTValidator:
     def __init__(self):
         self.settings = get_settings()
         self.supabase_url = self.settings.SUPABASE_URL
         self.supabase_service_key = self.settings.SUPABASE_SERVICE_ROLE_KEY
         self.jwks_cache = {}
-        self.cache_expiry = None
+        self.cache_expiry: Optional[datetime] = None
 
-    async def get_jwks(self):
-        """Get JSON Web Key Set from Supabase."""
+    async def get_jwks(self) -> Dict[str, Any]:
+        """Get JSON Web Key Set from Supabase (cached for 1 hour)."""
         try:
-            # Cache JWKS for 1 hour
-            if self.jwks_cache and self.cache_expiry and datetime.now() < self.cache_expiry:
+            if self.jwks_cache and self.cache_expiry and datetime.utcnow() < self.cache_expiry:
                 return self.jwks_cache
 
-            # Extract project reference from URL
-            # Format: https://[project_ref].supabase.co
             project_ref = self.supabase_url.split("//")[1].split(".")[0]
             jwks_url = f"https://{project_ref}.supabase.co/.well-known/jwks"
 
             async with httpx.AsyncClient() as client:
-                response = await client.get(jwks_url, timeout=10)
-                response.raise_for_status()
-
-                self.jwks_cache = response.json()
-                from datetime import timedelta
-                self.cache_expiry = datetime.now() + timedelta(hours=1)
-
+                resp = await client.get(jwks_url, timeout=10.0)
+                resp.raise_for_status()
+                self.jwks_cache = resp.json()
+                self.cache_expiry = datetime.utcnow() + timedelta(hours=1)
                 return self.jwks_cache
-
         except Exception as e:
             logger.error(f"Failed to fetch JWKS: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail="Authentication service unavailable"
-            )
+            raise HTTPException(status_code=500, detail="Authentication service unavailable")
 
     async def validate_token(self, token: str) -> Dict[str, Any]:
-        """Validate JWT token and return user data."""
+        """Validate JWT token and return payload."""
         try:
-            # Decode JWT header to get key ID
             header = jwt.get_unverified_header(token)
-            kid = header.get('kid')
-
+            kid = header.get("kid")
             if not kid:
-                raise HTTPException(
-                    status_code=401,
-                    detail="Invalid token: missing key ID"
-                )
+                raise HTTPException(status_code=401, detail="Invalid token: missing key ID")
 
-            # Get JWKS and find matching key
             jwks = await self.get_jwks()
             key = None
-
-            for jwk in jwks.get('keys', []):
-                if jwk.get('kid') == kid:
+            for jwk in jwks.get("keys", []):
+                if jwk.get("kid") == kid:
                     key = jwt.algorithms.RSAAlgorithm.from_jwk(jwk)
                     break
 
             if not key:
-                raise HTTPException(
-                    status_code=401,
-                    detail="Invalid token: key not found"
-                )
+                raise HTTPException(status_code=401, detail="Invalid token key")
 
-            # Verify and decode token
             payload = jwt.decode(
                 token,
                 key,
-                algorithms=['RS256'],
-                audience='authenticated',
+                algorithms=["RS256"],
+                audience="authenticated",
                 options={"verify_exp": True}
             )
-
             return payload
 
         except jwt.ExpiredSignatureError:
-            raise HTTPException(
-                status_code=401,
-                detail="Token has expired"
-            )
+            raise HTTPException(status_code=401, detail="Token has expired")
         except jwt.InvalidTokenError as e:
             logger.warning(f"Invalid JWT token: {e}")
-            raise HTTPException(
-                status_code=401,
-                detail="Invalid token"
-            )
+            raise HTTPException(status_code=401, detail="Invalid token")
+        except HTTPException:
+            raise
         except Exception as e:
-            logger.error(f"Token validation error: {e}")
-            raise HTTPException(
-                status_code=401,
-                detail="Authentication failed"
-            )
+            logger.exception("Token validation error")
+            raise HTTPException(status_code=401, detail="Authentication failed")
 
-# Create validator instance
+# single validator instance
 jwt_validator = SupabaseJWTValidator()
 
-async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security)
-) -> Dict[str, Any]:
-    """
-    Dependency to get current authenticated user from JWT token.
-    """
+# -------------------------
+# Demo token parsing (safe fallback for hackathon)
+# Format: "demo:{user_id}:{role}"
+# e.g. Bearer demo:alice:admin
+# -------------------------
+def parse_demo_token(raw: str) -> Dict[str, str]:
+    parts = raw.split(":")
+    # expected "demo:{user_id}:{role}"
+    if len(parts) == 3 and parts[0] == "demo":
+        return {"id": parts[1], "role": parts[2], "email": f"{parts[1]}@example.local"}
+    raise HTTPException(status_code=401, detail="Invalid demo token format")
+
+# -------------------------
+# Dependency: get_current_user
+# Accepts either a Supabase JWT or the demo token fallback.
+# -------------------------
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> Dict[str, Any]:
     if not credentials or not credentials.credentials:
-        raise HTTPException(
-            status_code=401,
-            detail="Authorization header missing"
-        )
+        raise HTTPException(status_code=401, detail="Missing Authorization header")
 
     token = credentials.credentials
-    payload = await jwt_validator.validate_token(token)
 
+    # Demo token fast-path
+    if token.startswith("demo:"):
+        try:
+            demo_info = parse_demo_token(token)
+            return {
+                "id": demo_info["id"],
+                "email": demo_info.get("email"),
+                "role": demo_info.get("role"),
+                "auth_method": "demo"
+            }
+        except HTTPException:
+            raise
+
+    # Otherwise validate as real JWT
+    payload = await jwt_validator.validate_token(token)
     return {
         "id": payload.get("sub"),
         "email": payload.get("email"),
@@ -139,97 +137,78 @@ async def get_current_user(
         "app_metadata": payload.get("app_metadata", {}),
         "aud": payload.get("aud"),
         "exp": payload.get("exp"),
-        "iat": payload.get("iat")
+        "iat": payload.get("iat"),
+        "auth_method": "supabase"
     }
 
+# -------------------------
+# Helper: require_role dependency factory
+# -------------------------
+def require_role(allowed_roles):
+    async def _require(current_user: Dict = Depends(get_current_user)):
+        role = None
+        # role might live in different places based on token type
+        if current_user.get("auth_method") == "demo":
+            role = current_user.get("role")
+        else:
+            # try app_metadata or user_metadata
+            role = (current_user.get("app_metadata") or {}).get("role") or (current_user.get("user_metadata") or {}).get("role")
+        role = role or "user"
+        if role not in allowed_roles:
+            raise HTTPException(status_code=403, detail="Forbidden: insufficient role")
+        return current_user
+    return _require
+
+# -------------------------
+# Public endpoints
+# -------------------------
 @router.get("/me")
-async def get_user_info(
-    current_user: Dict[str, Any] = Depends(get_current_user)
-):
-    """
-    Get current authenticated user information.
-
-    Returns safe user fields after validating the JWT token server-side.
-    """
+async def get_user_info(current_user: Dict = Depends(get_current_user)):
+    """Return basic user info from validated token."""
     try:
-        # Extract safe user fields
-        user_info = {
-            "id": current_user["id"],
-            "email": current_user["email"],
-            "name": current_user["user_metadata"].get("name") or current_user["email"].split("@")[0],
-            "role": current_user["user_metadata"].get("role") or "user",
-            "last_sign_in": current_user["user_metadata"].get("last_sign_in_at"),
-            "email_verified": current_user.get("email_confirmed_at") is not None
-        }
-
-        # Add department info if available
-        if "department" in current_user["user_metadata"]:
-            user_info["department"] = current_user["user_metadata"]["department"]
-
-        # Add app-level role if available
-        if "role" in current_user["app_metadata"]:
-            user_info["app_role"] = current_user["app_metadata"]["role"]
+        # assemble safe user summary
+        role = None
+        if current_user.get("auth_method") == "demo":
+            role = current_user.get("role")
+        else:
+            role = (current_user.get("app_metadata") or {}).get("role") or (current_user.get("user_metadata") or {}).get("role")
 
         return {
             "success": True,
-            "data": user_info,
-            "message": "User information retrieved successfully"
+            "data": {
+                "id": current_user.get("id"),
+                "email": current_user.get("email"),
+                "role": role or "user",
+                "auth_method": current_user.get("auth_method")
+            },
+            "message": "User information retrieved"
         }
-
     except Exception as e:
-        logger.error(f"Error getting user info: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to retrieve user information"
-        )
+        logger.exception("Failed to return user info")
+        raise HTTPException(status_code=500, detail="Failed to retrieve user information")
 
 @router.post("/validate")
-async def validate_token_endpoint(
-    current_user: Dict[str, Any] = Depends(get_current_user)
-):
-    """
-    Validate JWT token endpoint.
-
-    Returns token validity and basic user info.
-    """
+async def validate_token_endpoint(current_user: Dict = Depends(get_current_user)):
+    """Simple token validation endpoint."""
     return {
         "success": True,
-        "data": {
-            "valid": True,
-            "user_id": current_user["id"],
-            "email": current_user["email"],
-            "expires_at": current_user["exp"]
-        },
-        "message": "Token is valid"
+        "data": {"valid": True, "user_id": current_user.get("id"), "email": current_user.get("email")},
+        "message": "Token valid"
     }
 
 @router.get("/health")
 async def auth_health_check():
-    """
-    Authentication service health check.
-    """
+    """Lightweight auth health check (attempts JWKS fetch but tolerates demo-only setups)."""
     try:
-        # Try to fetch JWKS to verify connectivity
-        await jwt_validator.get_jwks()
+        # Try JWKS, but don't fail if Supabase isn't configured for a local demo setup
+        settings = get_settings()
+        if settings.SUPABASE_URL:
+            await jwt_validator.get_jwks()
+            jwks_cached = bool(jwt_validator.jwks_cache)
+        else:
+            jwks_cached = False
 
-        return {
-            "success": True,
-            "data": {
-                "status": "healthy",
-                "supabase_connectivity": "ok",
-                "jwks_cache": bool(jwt_validator.jwks_cache)
-            },
-            "message": "Authentication service is healthy"
-        }
-
+        return {"success": True, "data": {"status": "healthy", "jwks_cached": jwks_cached}, "message": "Auth healthy"}
     except Exception as e:
-        logger.error(f"Auth health check failed: {e}")
-        return {
-            "success": False,
-            "data": {
-                "status": "unhealthy",
-                "supabase_connectivity": "failed",
-                "error": str(e)
-            },
-            "message": "Authentication service is unhealthy"
-        }
+        logger.exception("Auth health check failed")
+        return {"success": False, "data": {"status": "unhealthy", "error": str(e)}, "message": "Auth unhealthy"}
