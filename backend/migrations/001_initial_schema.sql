@@ -84,22 +84,6 @@ CREATE TABLE IF NOT EXISTS public.embeddings (
 );
 
 -- ==============================================
--- 5. JOBS TABLE (processing audit)
--- ==============================================
-CREATE TABLE IF NOT EXISTS public.jobs (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  document_id uuid REFERENCES public.documents(id) ON DELETE SET NULL,
-  type text NOT NULL, -- PROCESS, OCR, EXTRACT, EMBED, INDEX
-  status text NOT NULL DEFAULT 'PENDING', -- PENDING, RUNNING, SUCCESS, FAILED
-  payload jsonb DEFAULT '{}'::jsonb,
-  started_at timestamptz,
-  finished_at timestamptz,
-  error_text text,
-  worker_id text, -- optional worker hostname/ID that executed job
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
--- ==============================================
 -- 6. PERMISSIONS TABLE (optional/flexible)
 -- ==============================================
 CREATE TABLE IF NOT EXISTS public.permissions (
@@ -185,11 +169,6 @@ CREATE INDEX IF NOT EXISTS idx_entities_value ON public.entities (entity_value);
 CREATE INDEX IF NOT EXISTS idx_embeddings_document_id ON public.embeddings (document_id);
 CREATE INDEX IF NOT EXISTS idx_embeddings_vector_id ON public.embeddings (vector_id);
 
--- Jobs indexes
-CREATE INDEX IF NOT EXISTS idx_jobs_document_id ON public.jobs (document_id);
-CREATE INDEX IF NOT EXISTS idx_jobs_status_type ON public.jobs (type, status);
-CREATE INDEX IF NOT EXISTS idx_jobs_created_at ON public.jobs (created_at DESC);
-
 -- Permissions indexes
 CREATE INDEX IF NOT EXISTS idx_permissions_role_name ON public.permissions (role_name);
 
@@ -264,7 +243,6 @@ ALTER TABLE public.documents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.document_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.entities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.embeddings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.jobs ENABLE ROW LEVEL SECURITY;
 
 -- Documents RLS Policies
 DROP POLICY IF EXISTS "documents_insert_authenticated" ON public.documents;
@@ -343,18 +321,6 @@ CREATE POLICY "embeddings_select_owner" ON public.embeddings
     )
   );
 
--- Jobs RLS Policies
-DROP POLICY IF EXISTS "jobs_select_owner" ON public.jobs;
-CREATE POLICY "jobs_select_owner" ON public.jobs
-  FOR SELECT
-  USING (
-    document_id IS NULL
-    OR EXISTS (
-      SELECT 1 FROM public.documents d
-      WHERE d.id = public.jobs.document_id AND d.created_by = auth.uid()
-    )
-  );
-
 -- ==============================================
 -- MIGRATION VALIDATION
 -- ==============================================
@@ -389,7 +355,7 @@ SELECT
   table_type
 FROM information_schema.tables
 WHERE table_schema = 'public'
-  AND table_name IN ('documents', 'document_versions', 'entities', 'embeddings', 'jobs', 'permissions', 'file_hashes')
+  AND table_name IN ('documents', 'document_versions', 'entities', 'embeddings', 'permissions', 'file_hashes')
 ORDER BY table_name;
 
 -- Verify triggers were created
@@ -408,5 +374,5 @@ SELECT
   rowsecurity
 FROM pg_tables
 WHERE schemaname = 'public'
-  AND tablename IN ('documents', 'document_versions', 'entities', 'embeddings', 'jobs')
+  AND tablename IN ('documents', 'document_versions', 'entities', 'embeddings')
 ORDER BY tablename;

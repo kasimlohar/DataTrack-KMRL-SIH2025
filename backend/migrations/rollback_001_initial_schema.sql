@@ -30,9 +30,6 @@ DROP POLICY IF EXISTS "entities_select_owner" ON public.entities;
 -- Embeddings policies
 DROP POLICY IF EXISTS "embeddings_select_owner" ON public.embeddings;
 
--- Jobs policies
-DROP POLICY IF EXISTS "jobs_select_owner" ON public.jobs;
-
 -- ==============================================
 -- 2. DISABLE RLS ON TABLES
 -- ==============================================
@@ -40,7 +37,6 @@ ALTER TABLE IF EXISTS public.documents DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.document_versions DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.entities DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS public.embeddings DISABLE ROW LEVEL SECURITY;
-ALTER TABLE IF EXISTS public.jobs DISABLE ROW LEVEL SECURITY;
 
 -- ==============================================
 -- 3. DROP TRIGGERS
@@ -85,11 +81,6 @@ DROP INDEX IF EXISTS public.idx_entities_value;
 DROP INDEX IF EXISTS public.idx_embeddings_document_id;
 DROP INDEX IF EXISTS public.idx_embeddings_vector_id;
 
--- Jobs indexes
-DROP INDEX IF EXISTS public.idx_jobs_document_id;
-DROP INDEX IF EXISTS public.idx_jobs_status_type;
-DROP INDEX IF EXISTS public.idx_jobs_created_at;
-
 -- Permissions indexes
 DROP INDEX IF EXISTS public.idx_permissions_role_name;
 
@@ -102,7 +93,6 @@ DROP INDEX IF EXISTS public.idx_file_hashes_sha256;
 
 -- Drop dependent tables first (those with foreign keys)
 DROP TABLE IF EXISTS public.file_hashes CASCADE;
-DROP TABLE IF EXISTS public.jobs CASCADE;
 DROP TABLE IF EXISTS public.embeddings CASCADE;
 DROP TABLE IF EXISTS public.entities CASCADE;
 DROP TABLE IF EXISTS public.document_versions CASCADE;
@@ -134,7 +124,7 @@ BEGIN
     SELECT COUNT(*) INTO table_count
     FROM information_schema.tables
     WHERE table_schema = 'public'
-      AND table_name IN ('documents', 'document_versions', 'entities', 'embeddings', 'jobs', 'permissions', 'file_hashes');
+      AND table_name IN ('documents', 'document_versions', 'entities', 'embeddings', 'permissions', 'file_hashes');
 
     IF table_count > 0 THEN
         RAISE NOTICE 'WARNING: % DataTrack tables still exist after rollback', table_count;
