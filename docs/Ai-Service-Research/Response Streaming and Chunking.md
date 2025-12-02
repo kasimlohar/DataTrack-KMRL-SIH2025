@@ -2173,7 +2173,7 @@ class OCRWebSocketClient {
         onComplete?: (data: any) => void;
         onError?: (error: any) => void;
     }) {
-        this.ws = new WebSocket(`ws://localhost:8000/ws/ocr/${clientId}`);
+        this.ws = new WebSocket(`ws://localhost:8001/ws/ocr/${clientId}`);
 
         this.ws.onopen = () => {
             console.log('WebSocket connected');
