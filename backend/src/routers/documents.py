@@ -405,6 +405,76 @@ async def generate_presigned_upload_url(
     doc_service: DocumentService = Depends(get_document_service_dep)
 ):
     """
+    Generate presigned S3 upload URL and create document record.
+
+    Flow:
+    1. Create document record in DB (status=PENDING)
+    2. Generate S3 presigned POST URL
+    3. Return presigned URL + document metadata
+    """
+    try:
+        logger.info(f"📤 Generating presigned URL for {request.filename} (user: {user_id})")
+
+        # Create document record
+        document_id = await doc_service.create_document(
+            filename=request.filename,
+            content_type=request.content_type,
+            file_size=request.file_size,
+            created_by=user_id,
+            category=request.category,
+            metadata=request.metadata
+        )
+
+        logger.info(f"✅ Created document: {document_id}")
+
+        # Generate S3 key
+        from datetime import datetime
+        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        safe_filename = request.filename.replace(" ", "_")
+        s3_key = f"uploads/{user_id}/{document_id}/{timestamp}_{safe_filename}"
+
+        # Generate presigned POST URL
+        s3_client = make_s3_client(
+            access_key=settings.S3_ACCESS_KEY,
+            secret_key=settings.S3_SECRET_KEY,
+            region=settings.S3_REGION
+        )
+
+        presigned_data = generate_presign_put(
+            s3_client=s3_client,
+            bucket=settings.S3_BUCKET,
+            key=s3_key,
+            content_type=request.content_type,
+            expires_in=3600  # 1 hour
+        )
+
+        # Update document with S3 key
+        await doc_service.update_document_s3_key(document_id, s3_key)
+
+        # Build response
+        response_data = PresignedUploadResponse(
+            document_id=document_id,
+            upload_url=presigned_data["url"],
+            s3_key=s3_key,
+            expires_at=datetime.utcnow() + timedelta(seconds=3600),
+            max_file_size=request.file_size
+        )
+
+        logger.info(f"✅ Generated presigned URL for document {document_id}")
+
+        return {
+            "success": True,
+            "data": response_data,
+            "message": "Presigned upload URL generated successfully"
+        }
+
+    except Exception as e:
+        logger.error(f"❌ Error generating presigned URL: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to generate upload URL: {str(e)}"
+        )
+    """
     Generate presigned URL for direct browser-to-S3 upload.
     Creates document record in database with PENDING status.
     """
@@ -452,6 +522,174 @@ async def generate_presigned_upload_url(
     except Exception as e:
         logger.error(f"Error generating presigned URL: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to generate presigned URL: {str(e)}")
+
+
+@router.post("/upload", response_model=DocumentMetadataResponse)
+async def upload_document_direct(
+    file: UploadFile = File(..., description="Document file to upload"),
+    user_id: str = Form(..., description="User ID performing the upload"),
+    metadata: Optional[str] = Form(None, description="JSON string of additional metadata"),
+    settings=Depends(get_settings_dep),
+    doc_service: DocumentService = Depends(get_document_service_dep)
+):
+    """
+    Simplified direct upload endpoint - handles file upload, S3 storage, and processing in one call.
+
+    Flow:
+    1. Receive file from frontend
+    2. Upload directly to S3
+    3. Create document record in DB with S3 key
+    4. Trigger async AI processing
+    5. Return document metadata with download URL
+
+    This replaces the complex presign → callback flow with a single endpoint.
+    """
+    from uuid import uuid4
+    import json
+
+    try:
+        logger.info(f"📤 Direct upload started: {file.filename} (user: {user_id})")
+
+        # Validate file
+        if not file.filename:
+            raise HTTPException(status_code=400, detail="Filename is required")
+
+        # Read file content
+        file_content = await file.read()
+        file_size = len(file_content)
+        content_type = file.content_type or "application/octet-stream"
+
+        logger.info(f"📁 File details: {file.filename}, {content_type}, {file_size} bytes")
+
+        # Parse metadata if provided
+        parsed_metadata = {}
+        if metadata:
+            try:
+                parsed_metadata = json.loads(metadata)
+            except json.JSONDecodeError:
+                logger.warning(f"Invalid metadata JSON provided, ignoring: {metadata}")
+
+        # Generate document ID and S3 key
+        document_id = str(uuid4())
+        file_extension = file.filename.split('.')[-1] if '.' in file.filename else 'bin'
+        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        safe_filename = file.filename.replace(" ", "_")
+        s3_key = f"documents/{user_id}/{document_id}/{timestamp}_{safe_filename}"
+
+        logger.info(f"📦 S3 key: {s3_key}")
+
+        # Upload to S3
+        s3_client = make_s3_client()
+
+        try:
+            s3_client.put_object(
+                Bucket=settings.S3_BUCKET,
+                Key=s3_key,
+                Body=file_content,
+                ContentType=content_type,
+                Metadata={
+                    "original-filename": file.filename,
+                    "uploaded-by": user_id,
+                    "document-id": document_id
+                }
+            )
+            logger.info(f"✅ File uploaded to S3: {s3_key}")
+        except Exception as s3_error:
+            logger.error(f"❌ S3 upload failed: {s3_error}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to upload file to storage: {str(s3_error)}"
+            )
+
+        # Create document record in database
+        try:
+            # For testing: if user_id is not a valid UUID or doesn't exist in auth.users,
+            # set created_by to None to avoid foreign key constraint errors
+            created_by_user = user_id
+
+            # Simple check: if user_id doesn't look like a UUID, set to None for testing
+            if not user_id or len(user_id) < 36 or not '-' in user_id:
+                logger.warning(f"Invalid user_id format: {user_id}, setting created_by to None for testing")
+                created_by_user = None
+
+            db_document_id = await doc_service.create_document(
+                filename=file.filename,
+                content_type=content_type,
+                file_size=file_size,
+                created_by=created_by_user,
+                metadata=parsed_metadata
+            )
+
+            # Update with S3 key
+            await doc_service.update_document_s3_key(db_document_id, s3_key)
+
+            # Update status to UPLOADED
+            from ..schemas.documents import DocumentStatus
+            await doc_service.update_document_status(db_document_id, DocumentStatus.UPLOADED)
+
+            logger.info(f"✅ Document record created: {db_document_id}")
+
+        except Exception as db_error:
+            logger.error(f"❌ Database operation failed: {db_error}")
+            # Try to clean up S3 object
+            try:
+                s3_client.delete_object(Bucket=settings.S3_BUCKET, Key=s3_key)
+                logger.info(f"🧹 Cleaned up S3 object after DB failure")
+            except:
+                pass
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to create document record: {str(db_error)}"
+            )
+
+        # Generate download URL (presigned GET URL valid for 1 hour)
+        try:
+            download_url = generate_presign_get(
+                bucket=settings.S3_BUCKET,
+                key=s3_key,
+                expires_in=3600  # 1 hour
+            )
+        except Exception as url_error:
+            logger.warning(f"⚠️ Failed to generate download URL: {url_error}")
+            download_url = None
+
+        # Trigger async processing (fire and forget)
+        asyncio.create_task(
+            process_document_pipeline(
+                document_id=db_document_id,
+                s3_key=s3_key,
+                user_id=user_id,
+                doc_service=doc_service
+            )
+        )
+        logger.info(f"🚀 Triggered async processing for document {db_document_id}")
+
+        # Fetch document metadata
+        document = await doc_service.get_document(db_document_id, user_id)
+
+        if not document:
+            raise HTTPException(status_code=404, detail="Document created but not found")
+
+        # Add download URL to response
+        response_data = document.model_dump()
+        response_data["download_url"] = download_url
+
+        logger.info(f"✅ Direct upload completed successfully: {db_document_id}")
+
+        return DocumentMetadataResponse(
+            success=True,
+            data=DocumentMetadata(**response_data),
+            message="Document uploaded and processing started"
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Direct upload failed: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Upload failed: {str(e)}"
+        )
 
 
 @router.post("/upload-proxy")
@@ -647,6 +885,65 @@ async def document_uploaded_callback(
     user_id: str = Query(..., description="User ID for access control"),
     doc_service: DocumentService = Depends(get_document_service_dep)
 ):
+    """
+    Callback after successful S3 upload.
+
+    Flow:
+    1. Update document status to UPLOADED
+    2. Trigger async processing pipeline
+    3. Return processing job ID
+    """
+    try:
+        logger.info(f"📥 Upload callback for document {document_id}")
+
+        # Update document status
+        success = await doc_service.update_document_uploaded(
+            document_id=document_id,
+            s3_key=request.s3_key,
+            actual_file_size=request.file_size,
+            etag=request.etag
+        )
+
+        if not success:
+            raise HTTPException(
+                status_code=404,
+                detail="Document not found or update failed"
+            )
+
+        # Start processing in background
+        logger.info(f"🚀 Starting processing pipeline for {document_id}")
+
+        # Import here to avoid circular dependency
+        import asyncio
+        from ..services.document_processor import process_document_pipeline
+
+        # Fire and forget - don't await
+        asyncio.create_task(
+            process_document_pipeline(
+                document_id=document_id,
+                s3_key=request.s3_key,
+                user_id=user_id,
+                doc_service=doc_service
+            )
+        )
+
+        return {
+            "success": True,
+            "data": {
+                "document_id": document_id,
+                "status": "processing",
+                "message": "Upload successful, processing started"
+            }
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"❌ Upload callback error: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Upload callback failed: {str(e)}"
+        )
     """
     Callback after successful file upload to S3.
 

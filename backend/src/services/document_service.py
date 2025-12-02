@@ -81,7 +81,7 @@ class DocumentService:
 
         try:
             # Insert document record
-            result = self.supabase.table("documents").insert({
+            insert_data = {
                 "id": document_id,
                 "filename": filename,
                 "content_type": content_type,
@@ -90,17 +90,55 @@ class DocumentService:
                 "category": category.value if category else None,
                 "created_by": created_by,
                 "metadata": metadata or {}
-            }).execute()
+            }
+
+            logger.info(f"Attempting to insert document with data: {insert_data}")
+
+            result = self.supabase.table("documents").insert(insert_data).execute()
 
             if not result.data:
-                raise Exception("Failed to create document record")
+                raise Exception("Failed to create document record - no data returned")
 
             logger.info(f"Created document {document_id}: {filename}")
             return document_id
 
         except Exception as e:
             logger.error(f"Error creating document: {e}")
+            logger.error(f"Exception type: {type(e)}")
+            logger.error(f"Exception details: {repr(e)}")
             raise
+
+    async def update_document_s3_key(self, document_id: str, s3_key: str) -> bool:
+        """
+        Update document with S3 key after presigned URL generation.
+
+        Args:
+            document_id: Document ID
+            s3_key: S3 object key
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase not available - skipping S3 key update")
+                return True
+
+            result = self.supabase.table("documents").update({
+                "s3_key": s3_key,
+                "updated_at": datetime.utcnow().isoformat()
+            }).eq("id", document_id).execute()
+
+            if not result.data:
+                logger.error(f"Document {document_id} not found for S3 key update")
+                return False
+
+            logger.info(f"Updated document {document_id} with S3 key: {s3_key}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Error updating document S3 key: {e}")
+            return False
 
     async def update_document_uploaded(
         self,
@@ -176,6 +214,38 @@ class DocumentService:
 
         except Exception as e:
             logger.error(f"Error updating document status: {e}")
+            return False
+
+    async def update_document_s3_key(self, document_id: str, s3_key: str) -> bool:
+        """
+        Update document with S3 key after presigned URL generation.
+
+        Args:
+            document_id: Document ID
+            s3_key: S3 object key
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase not available - skipping S3 key update")
+                return True
+
+            result = self.supabase.table("documents").update({
+                "s3_key": s3_key,
+                "updated_at": datetime.utcnow().isoformat()
+            }).eq("id", document_id).execute()
+
+            if not result.data:
+                logger.error(f"Document {document_id} not found for S3 key update")
+                return False
+
+            logger.info(f"Updated document {document_id} with S3 key: {s3_key}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Error updating document S3 key: {e}")
             return False
 
     async def start_processing(self, document_id: str) -> bool:

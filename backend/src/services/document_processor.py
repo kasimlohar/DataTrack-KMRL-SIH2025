@@ -41,41 +41,41 @@ async def process_document_pipeline(
         logger.info(f"📄 Starting direct processing for document: {document.filename}")
 
         # Step 1: OCR - Extract text
-        await emit_processing_progress(user_id, processing_id, document_id, 20, "ocr", "Extracting text from document")
+        await emit_processing_progress_update(user_id, processing_id, document_id, 20, "ocr", "Extracting text from document")
 
         extracted_text = await perform_ocr(s3_key, document.filename)
         await asyncio.sleep(1)  # Simulate processing time
 
         # Step 2: Classification
-        await emit_processing_progress(user_id, processing_id, document_id, 40, "classification", "Classifying document type")
+        await emit_processing_progress_update(user_id, processing_id, document_id, 40, "classification", "Classifying document type")
 
         classification_result = await perform_classification(extracted_text, document.filename)
         await asyncio.sleep(1)
 
         # Step 3: Entity Extraction
-        await emit_processing_progress(user_id, processing_id, document_id, 60, "extraction", "Extracting key entities")
+        await emit_processing_progress_update(user_id, processing_id, document_id, 60, "extraction", "Extracting key entities")
 
         extraction_result = await perform_entity_extraction(extracted_text, classification_result)
         await asyncio.sleep(1)
 
         # Step 4: Priority Assessment
-        await emit_processing_progress(user_id, processing_id, document_id, 80, "priority", "Calculating document priority")
+        await emit_processing_progress_update(user_id, processing_id, document_id, 80, "priority", "Calculating document priority")
 
         priority_result = await calculate_priority(classification_result, extraction_result, document.filename)
         await asyncio.sleep(0.5)
 
         # Step 5: Summarization
-        await emit_processing_progress(user_id, processing_id, document_id, 90, "summarization", "Generating document summary")
+        await emit_processing_progress_update(user_id, processing_id, document_id, 90, "summarization", "Generating document summary")
 
         summary_result = await generate_summary(extracted_text, classification_result, extraction_result)
         await asyncio.sleep(0.5)
 
         # Step 6: Update document with all results
-        await emit_processing_progress(user_id, processing_id, document_id, 95, "finalizing", "Saving processing results")
+        await emit_processing_progress_update(user_id, processing_id, document_id, 95, "finalizing", "Saving processing results")
 
         await doc_service.update_processing_results(
             document_id=document_id,
-            status=DocumentStatus.PROCESSED,
+            status=DocumentStatus.COMPLETED,
             extracted_text=extracted_text,
             classification_result=classification_result,
             extraction_result=extraction_result,
@@ -84,7 +84,7 @@ async def process_document_pipeline(
         )
 
         # Step 7: Emit completion events
-        await emit_processing_progress(user_id, processing_id, document_id, 100, "completed", "Document processing completed")
+        await emit_processing_progress_update(user_id, processing_id, document_id, 100, "completed", "Document processing completed")
 
         # Emit document processed event
         await emit_document_processed(user_id, {
@@ -116,7 +116,7 @@ async def process_document_pipeline(
             await doc_service.update_document_status(document_id, DocumentStatus.FAILED)
 
             # Emit failure notification
-            await emit_processing_progress(user_id, processing_id, document_id, 0, "error", f"Processing failed: {str(e)[:100]}")
+            await emit_processing_progress_update(user_id, processing_id, document_id, 0, "error", f"Processing failed: {str(e)[:100]}")
 
             await emit_notification(user_id, {
                 "title": "Document Processing Failed",
@@ -130,10 +130,11 @@ async def process_document_pipeline(
         return False
 
 
-async def emit_processing_progress(user_id: str, processing_id: str, document_id: str, progress: int, stage: str, message: str):
+async def emit_processing_progress_update(user_id: str, processing_id: str, document_id: str, progress: int, stage: str, message: str):
     """Emit processing progress via SSE."""
     try:
-        await emit_processing_progress(user_id, {
+        from ..services.sse_service import emit_processing_progress as emit_progress
+        await emit_progress(user_id, {
             "document_id": document_id,
             "status": "RUNNING" if progress < 100 else "SUCCESS",
             "progress": progress,
