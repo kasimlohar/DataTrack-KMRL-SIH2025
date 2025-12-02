@@ -18,21 +18,21 @@ Status: Completed
 
 🥲 Quick Links
 
-[NIT Durgapur Trip Schedule & Budget](https://www.notion.so/NIT-Durgapur-Trip-Schedule-Budget-2b1a992f47b780f2b35fe8ff054ea8e4?pvs=21) 
+[NIT Durgapur Trip Schedule & Budget](https://www.notion.so/NIT-Durgapur-Trip-Schedule-Budget-2b1a992f47b780f2b35fe8ff054ea8e4?pvs=21)
 
-[Contacts](https://www.notion.so/Contacts-2aea992f47b780a88e74f03cc8657492?pvs=21) 
+[Contacts](https://www.notion.so/Contacts-2aea992f47b780a88e74f03cc8657492?pvs=21)
 
-[Other Materials](https://www.notion.so/Other-Materials-2b3a992f47b780a48ff0f10ef1203590?pvs=21) 
+[Other Materials](https://www.notion.so/Other-Materials-2b3a992f47b780a48ff0f10ef1203590?pvs=21)
 
 [Credentials ](https://www.notion.so/Credentials-2b6a992f47b7806886f5e903d2696d00?pvs=21)
 
-[Problem Statement (SIH25080)](https://www.notion.so/Problem-Statement-SIH25080-2b3a992f47b780cd92fdd2afe70828f7?pvs=21) 
+[Problem Statement (SIH25080)](https://www.notion.so/Problem-Statement-SIH25080-2b3a992f47b780cd92fdd2afe70828f7?pvs=21)
 
-[Essential Sample Document & Template](https://www.notion.so/Essential-Sample-Document-Template-2b3a992f47b7802aaa21d828a9f94f55?pvs=21) 
+[Essential Sample Document & Template](https://www.notion.so/Essential-Sample-Document-Template-2b3a992f47b7802aaa21d828a9f94f55?pvs=21)
 
-[System Architecture ( python based)](https://www.notion.so/System-Architecture-python-based-2b7a992f47b780e78889faa7049cacc7?pvs=21) 
+[System Architecture ( python based)](https://www.notion.so/System-Architecture-python-based-2b7a992f47b780e78889faa7049cacc7?pvs=21)
 
-[**📄 DataTrack — Intelligent Document Automation System for KMRL (SIH2025)**](https://www.notion.so/DataTrack-Intelligent-Document-Automation-System-for-KMRL-SIH2025-2b7a992f47b7801bbf52f52372ff33a5?pvs=21) 
+[**📄 DataTrack — Intelligent Document Automation System for KMRL (SIH2025)**](https://www.notion.so/DataTrack-Intelligent-Document-Automation-System-for-KMRL-SIH2025-2b7a992f47b7801bbf52f52372ff33a5?pvs=21)
 
 ---
 
@@ -208,8 +208,6 @@ Backend / AI Engine:
   - Google Gemini 2.0 Flash
   - Sentence Transformers
   - Pinecone Vector DB
-  - Redis (Queue)
-  - RQ / Celery workers
   - REST API + SSE
 
 Storage & Database:
@@ -225,7 +223,7 @@ Notifications:
 Infrastructure:
   - Docker
   - Vercel (Frontend)
-  - Azure App Service / Containers (Backend + Workers)
+  - Azure App Service / Containers (Backend)
   - AWS S3
   - Supabase
   - Pinecone

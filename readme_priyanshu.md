@@ -16,9 +16,9 @@
 
 This document tracks all significant changes made by Priyanshu to the DataTrack project for KMRL (Kochi Metro Rail Limited) during Smart India Hackathon 2025.
 
-**Project**: DataTrack - AI-powered Document Automation System  
-**Problem Statement**: SIH25080  
-**Branch**: `testing/backend-performance-testing` (merged from `priyanshu-core`)  
+**Project**: DataTrack - AI-powered Document Automation System
+**Problem Statement**: SIH25080
+**Branch**: `testing/backend-performance-testing` (merged from `priyanshu-core`)
 **Time Period**: November 27 - December 1, 2025
 
 ## 🚀 Major Performance Optimizations
@@ -288,8 +288,7 @@ backend/test/testResults/optimized_performance_results_[timestamp].json
 
 ### Planned Optimizations
 
-1. **Caching Layer**: Redis caching for repeated document processing
-2. **Streaming Responses**: Real-time progress updates for large documents
+1. **Streaming Responses**: Real-time progress updates for large documents
 3. **Batch Processing**: Optimized bulk document handling
 4. **GPU Acceleration**: For local AI model inference
 
@@ -369,7 +368,7 @@ a292380 - Working with google cloud natural language api
 
 ---
 
-_Last Updated: December 1, 2025_  
-_Branch: testing/backend-performance-testing_  
-_Contributor: Priyanshu_  
+_Last Updated: December 1, 2025_
+_Branch: testing/backend-performance-testing_
+_Contributor: Priyanshu_
 _Project: DataTrack KMRL SIH2025_

@@ -147,29 +147,6 @@ CREATE INDEX IF NOT EXISTS idx_embeddings_vector_id ON public.embeddings (vector
 
 ---
 
-## 5 — Jobs / processing audit
-
-```sql
-CREATE TABLE IF NOT EXISTS public.jobs (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  document_id uuid REFERENCES public.documents(id) ON DELETE SET NULL,
-  type text NOT NULL, -- PROCESS, OCR, EXTRACT, EMBED, INDEX
-  status text NOT NULL DEFAULT 'PENDING', -- PENDING, RUNNING, SUCCESS, FAILED
-  payload jsonb DEFAULT '{}'::jsonb,
-  started_at timestamptz,
-  finished_at timestamptz,
-  error_text text,
-  worker_id text, -- optional worker hostname/ID that executed job,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS idx_jobs_document_id ON public.jobs (document_id);
-CREATE INDEX IF NOT EXISTS idx_jobs_status_type ON public.jobs (type, status);
-
-```
-
----
-
 ## 6 — Permissions & audit (optional / flexible)
 
 ```sql
@@ -426,7 +403,6 @@ WHERE d.id = 'YOUR_DOCUMENT_UUID';
 - **Backend writes:** FastAPI/worker must use Supabase **service role** key (server-side secret). This key bypasses RLS — treat it as highly sensitive.
 - **Client access:** Use the `anon` key (public) + RLS policies. Never embed the service role key in client code.
 - **Custom claims:** If finer-grained RBAC is needed (departments, admin), add custom JWT claims (via Supabase Auth hooks or external Identity Provider) and update RLS policies.
-- **Audit trail:** Keep `jobs` records for all pipeline steps and failures for traceability.
 - **Data retention & GDPR/Local policies:** consider retention policies or archival workflows for sensitive documents.
 
 ---

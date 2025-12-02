@@ -30,7 +30,7 @@ Document → OCR → Classification → Entity Extraction → Priority Scoring �
 | OCR          | Google Cloud Vision API + Gemini Vision |
 | Embeddings   | Gemini text-embedding-004               |
 | Vector Store | Pinecone                                |
-| Cache        | Redis (optional)                        |
+
 | Runtime      | Python 3.11+                            |
 
 ## 📋 Prerequisites

@@ -35,11 +35,6 @@ GOOGLE_CLOUD_PROJECT=your_project_id
 GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/credentials.json
 VISION_API_ENABLED=true
 
-# Redis Cache
-REDIS_URL=redis://localhost:6379/0
-CACHE_TTL=3600
-CACHE_ENABLED=true
-
 # Pinecone Vector Store (Optional)
 PINECONE_API_KEY=your_pinecone_key
 PINECONE_ENVIRONMENT=us-east-1
@@ -122,22 +117,7 @@ GOOGLE_APPLICATION_CREDENTIALS=/secrets/kmrl-vision-sa.json
 VISION_API_ENABLED=true
 ```
 
-### 2.4 Redis Cache
-
-Used for response caching (classification) and embedding caching.
-
-| Variable         | Required | Default                     | Description |
-|------------------|----------|-----------------------------|-------------|
-| `REDIS_URL`      | No       | `redis://localhost:6379/0` | Redis connection string. |
-| `CACHE_TTL`      | No       | `3600`                     | Default TTL (seconds) for cached items. |
-| `CACHE_ENABLED`  | No       | `False` in code, `true` in example | Master toggle for Redis usage. |
-
-**Behavior**
-
-- If `CACHE_ENABLED` is `false`, Redis is never used.
-- If `CACHE_ENABLED` is `true` but Redis connection fails, the app logs a warning and falls back to `MemoryCache` in-process.
-
-### 2.5 Pinecone Vector Store
+### 2.4 Pinecone Vector Store
 
 Optional; required only for semantic search and similar-document features.
 
@@ -163,7 +143,7 @@ If `PINECONE_API_KEY` is missing:
 - `/api/v1/index` will log a warning and return `success: false`.
 - `/api/v1/search` and `/api/v1/similar/{id}` will return empty results but keep the service running.
 
-### 2.6 Processing & Rate Limiting
+### 2.5 Processing & Rate Limiting
 
 | Variable                          | Required | Default | Description |
 |-----------------------------------|----------|---------|-------------|
@@ -181,7 +161,7 @@ If `PINECONE_API_KEY` is missing:
 
 Internal Gemini `RateLimiter` uses `GEMINI_RPM_LIMIT` and `GEMINI_TPM_LIMIT` rather than these two, but they are available for API gateway/CDN configuration.
 
-### 2.7 CORS & Logging
+### 2.6 CORS & Logging
 
 | Variable          | Required | Default                                        | Description |
 |-------------------|----------|------------------------------------------------|-------------|
@@ -247,19 +227,6 @@ PINECONE_INDEX_NAME=datatrack-documents
 
 If Pinecone is down or misconfigured, the embeddings API will still work; only index/search features will degrade gracefully.
 
-### 3.4 Redis
-
-1. Install and run Redis (e.g. `redis-server` on Linux, Docker image, or managed Redis).
-2. Update `.env`:
-
-```dotenv
-REDIS_URL=redis://localhost:6379/0
-CACHE_ENABLED=true
-CACHE_TTL=3600
-```
-
-3. If Redis is not available but `CACHE_ENABLED=true`, logs will show a warning and the app will automatically use `MemoryCache` instead.
-
 ## 4. Required vs Optional Summary
 
 | Category          | Variable(s)                           | Required | Impact if Missing |
@@ -268,7 +235,6 @@ CACHE_TTL=3600
 | Gemini Models     | `GEMINI_MODEL`, `GEMINI_VISION_MODEL`, `GEMINI_EMBEDDING_MODEL` | No | Defaults used. |
 | Google Vision     | `GOOGLE_APPLICATION_CREDENTIALS`, `VISION_API_ENABLED` | No | OCR still works via Gemini Vision, but Google Vision is disabled. |
 | Pinecone          | `PINECONE_API_KEY`, `PINECONE_INDEX_NAME` | No   | `/index`, `/search`, `/similar` degrade gracefully (no vector DB). |
-| Redis Cache       | `REDIS_URL`, `CACHE_ENABLED`          | No       | Cache disabled or falls back to in-memory. |
 | Server/App        | `HOST`, `PORT`, `WORKERS`, `DEBUG`    | No       | Defaults used; suitable for local dev. |
 | Rate Limits       | `GEMINI_RPM_LIMIT`, `GEMINI_TPM_LIMIT`| No       | Defaults used; important for production quotas. |
 
@@ -301,4 +267,4 @@ With this minimal configuration, you still get:
 - Classification, extraction, priority, summarization via Gemini
 - Embeddings and similarity via Gemini
 
-Vector search and Redis caching remain optional and can be enabled later without code changes.
+Vector search remains optional and can be enabled later without code changes.

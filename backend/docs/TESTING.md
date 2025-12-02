@@ -228,6 +228,6 @@ For the hackathon scope, prioritize:
 - [ ] `GET /health` responds with `success: true`.
 - [ ] For OCR issues, confirm `VISION_API_ENABLED` and credentials path if using Google Vision.
 - [ ] For Pinecone issues, verify API key, index name, and environment.
-- [ ] For Redis issues, check logs; if unavailable, the service should fall back to in-memory cache.
+
 
 With these scripts and checks, you can validate that the AI Service is demo-ready end-to-end for KMRL document processing.

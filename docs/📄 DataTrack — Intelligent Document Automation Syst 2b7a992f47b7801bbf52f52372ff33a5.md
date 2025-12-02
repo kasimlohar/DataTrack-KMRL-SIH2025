@@ -71,7 +71,7 @@ Each section includes: **Purpose**, **Architecture Pattern**, **Subcomponents + 
 - Enforce multi-layer validation (MIME, extension, size, hash, antivirus).
 - Deduplicate using SHA-256 (no repeated processing).
 - Store in **S3 Staging Zone** for downstream AI processing.
-- Produce ingestion events → Redis Streams.
+- Process ingestion events with appropriate handlers.
 
 ### **Core Subcomponents**
 
@@ -92,13 +92,12 @@ event = {
   "metadata": meta,
   "status": "received",
 }
-await redis.xadd("doc_ingestion:pipeline", event)
+
 
 ```
 
 ### **Performance Targets**
 
-- **300–500 docs/sec per worker** (validation throughput)
 - **<2s ingestion latency (p95)** from source → S3 staging
 - **>99.95% reliability** with retries + DLQ
 
@@ -110,7 +109,7 @@ Ingestion architecture, S3 staging, validation layers
 
 # **2. AI Processing Engine**
 
-**Pattern:** Worker-based asynchronous AI pipeline.
+**Pattern:** Synchronous AI processing pipeline.
 
 **Modules:** OCR → Language detection → Classification → Entity extraction → Summary → Embeddings → Routing.
 
@@ -333,7 +332,7 @@ Analytics architecture, OLAP schema, KPIs
 1. Upload → Next.js PWA requests presigned URL
 2. User uploads to S3 directly
 3. FastAPI receives "uploaded" callback → status=PROCESSING
-4. Worker pulls job from Redis
+4. Backend begins synchronous processing
 5. File downloaded from S3
 6. OCR via Google Vision (Malayalam + English)
 7. Language detection
@@ -354,13 +353,13 @@ Analytics architecture, OLAP schema, KPIs
 ```json
 {
   "frontend": "Next.js 15.5 (App Router) + Tailwind + shadcn/ui + PWA",
-  "backend": "FastAPI (Python 3.10+) + Redis + Celery/RQ",
+  "backend": "FastAPI (Python 3.10+)",
   "ai": "Google Vision OCR + Gemini 2.0 Flash + Sentence Transformers",
   "vector_db": "Pinecone",
   "database": "PostgreSQL (Supabase)",
   "storage": "AWS S3 / MinIO",
   "notifications": "Resend + SSE",
-  "deployment": "Vercel (UI) + Azure Containers (API/Workers)"
+  "deployment": "Vercel (UI) + Azure Containers (API)"
 }
 
 ```
@@ -409,7 +408,7 @@ Show compliance metrics + document volume chart.
 | OCR inconsistency | Dual-engine fallback + human-in-loop |
 | LLM cost spikes | Cache summaries, batch requests, priority gating |
 | Privacy concerns | S3 bucket encryption + PII masking |
-| High load spikes | Autoscaling workers + Redis Streams |
+| High load spikes | Request throttling + async processing |
 
 ---
 

@@ -53,10 +53,8 @@
 ### **Backend Layer**
 
 - **API Server:** **FastAPI 0.115+** (Python 3.10+)
-- **Background Workers:** Redis + RQ / Celery / Dramatiq (Python workers)
 - **Database:** Supabase (Postgres) for metadata, users, audit logs
 - **Storage:** AWS S3 (production) — MinIO for local dev
-- **Queue / Broker:** Redis (Azure Cache / ElastiCache)
 - **Realtime:** SSE endpoints served by FastAPI or a small socket service when needed
 
 **Why FastAPI?**
@@ -77,7 +75,7 @@
 - **LLM:** Google **Gemini 2.0 Flash** (classification, summarization, extraction, reasoning)
 - **Embeddings:** Sentence-Transformers (local CPU-friendly model e.g., `all-MiniLM-L6-v2`)
 - **Vector DB:** Pinecone (semantic search + similarity)
-- **AI Orchestration:** Prompt templates + retry/backoff logic in FastAPI workers
+- **AI Orchestration:** Prompt templates + retry/backoff logic in FastAPI services
 
 **AI Pipeline (high-level):**
 
@@ -94,7 +92,7 @@ file -> preproc -> google vision OCR -> detect language -> Gemini classification
 
 - **Containerization:** Docker + docker-compose for local stacks
 - **Frontend Deploy:** Vercel (preferred) or Azure Static Web Apps
-- **Backend & Workers Deploy:** Azure App Service / Azure Container Apps / AKS (container-based service)
+- **Backend Deploy:** Azure App Service / Azure Container Apps / AKS (container-based service)
 - **CI/CD:** GitHub Actions (build → tests → push → deploy)
 - **Monitoring:** Basic Prometheus metrics + Grafana or Azure Monitor / Sentry for errors
 - **Security:** HTTPS, JWT via Supabase Auth or short-lived session tokens, RBAC
@@ -106,20 +104,18 @@ file -> preproc -> google vision OCR -> detect language -> Gemini classification
 ```json
 {
   "frontend": "Next.js 15.5 (App Router) + TypeScript + Tailwind + shadcn/ui",
-  "backend": "FastAPI 0.115+ (Python 3.10+) + Celery/RQ workers",
+  "backend": "FastAPI 0.115+ (Python 3.10+)",
   "database": "PostgreSQL (Supabase)",
   "ai": "Google Vision OCR + Google Gemini 2.0 Flash + sentence-transformers",
   "vector-db": "Pinecone",
   "storage": "AWS S3 (MinIO for local dev)",
-  "queue": "Redis + RQ/Celery/Dramatiq",
   "notifications": "Resend (email) + SSE (realtime)",
-  "deployment": "Vercel (frontend) + Azure (backend & workers)",
+  "deployment": "Vercel (frontend) + Azure (backend)",
   "observability": "Prometheus/Grafana or Azure Monitor + Sentry",
   "advantages": [
     "Fast AI prototyping with Python",
     "PWA-ready polished frontend",
-    "Managed services reduce ops",
-    "Scalable workers for heavy AI tasks"
+    "Managed services reduce ops"
   ]
 }
 
@@ -237,7 +233,7 @@ class SmartRouter:
 
 1. **Bilingual-first** — good Malayalam support via Vision + Gemini + local tuning
 2. **KMRL domain context** — transport-specific prompt templates & taxonomies
-3. **Fast, sub-30s processing** for typical documents (asynchronous worker model)
+3. **Fast, sub-30s processing** for typical documents (synchronous processing model)
 4. **Compliance tracking** and audit trails baked in
 5. **Stakeholder routing** with escalation and auditability
 6. **Mobile-ready** for field teams
@@ -264,7 +260,7 @@ class SmartRouter:
 
 - ✅ Clear mapping from pain → features → architecture
 - ✅ Realistic hackathon MVP path (48–72 hrs)
-- ✅ Scalable production roadmap (workers, vector DB, search)
+- ✅ Scalable production roadmap (vector DB, search)
 - ✅ Demo-ready UX & analytics
 
 ---
@@ -272,11 +268,11 @@ class SmartRouter:
 ## Implementation Steps (concise)
 
 1. **MVP scope**: Email + manual upload, OCR → summarization → semantic search → alerting to Safety/Finance.
-2. **Local dev**: docker-compose (FastAPI, Redis, Postgres, MinIO, worker).
-3. **Workers**: implement `process-document` job: download → OCR → Gemini → embedding → persist → notify.
+2. **Local dev**: docker-compose (FastAPI, Postgres, MinIO).
+3. **Processing**: implement document processing pipeline: download → OCR → Gemini → embedding → persist → notify.
 4. **Frontend**: Next.js PWA upload + SSE status page + search UI.
 5. **Integrations**: Pinecone for semantic search; Supabase for auth & Postgres; Resend for email alerts.
-6. **Pilot**: deploy to Azure (backend/worker) + Vercel (frontend). Monitor & tune.
+6. **Pilot**: deploy to Azure (backend) + Vercel (frontend). Monitor & tune.
 
 ---
 
@@ -284,10 +280,9 @@ class SmartRouter:
 
 - `frontend/app/(dashboard)/documents/page.tsx` — upload UI
 - `frontend/app/api/presign/route.ts` — presigned S3 upload route
-- `backend/app/api/documents/upload` — validation & enqueue job
+- `backend/app/api/documents/upload` — validation
 - `backend/app/ai/vision.py` — Google Vision wrapper
 - `backend/app/ai/gemini.py` — Gemini wrappers and prompt templates
-- `worker/src/jobs/process_document.py` — orchestration job (OCR → LLM → embeddings → index)
 - `backend/app/notifications/*` — Resend + SSE helpers
 
 ---
@@ -323,11 +318,11 @@ POST /api/documents/{id}/uploaded
 
 Backend now:
 - Marks document as "PROCESSING"
-- Enqueues background job (Redis → Worker)
+- Begins synchronous processing pipeline
 
 /**
- * STEP 4: OCR / Text Extraction (Worker - Python)
- * Location: worker/jobs/process_document.py
+ * STEP 4: OCR / Text Extraction (Backend - Python)
+ * Location: backend/app/ai/vision.py
  */
 const text = GoogleVisionOCR.extract_textFrom(s3Key)
 Language detection:

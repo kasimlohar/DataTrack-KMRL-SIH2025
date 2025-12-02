@@ -9,7 +9,6 @@ The AI Service is a stateless FastAPI application that exposes HTTP APIs for doc
 - **Gemini AI** – text generation, classification, extraction, priority scoring, summarization
 - **Gemini Vision** – OCR fallback and enhancement
 - **Google Cloud Vision API** – primary OCR for images/PDFs (if enabled)
-- **Redis** – response and embedding caching (optional, with in-memory fallback)
 - **Pinecone** – vector store for semantic search and similarity (optional)
 
 ### 1.1 Text Architecture Diagram (ASCII)
@@ -40,12 +39,6 @@ The AI Service is a stateless FastAPI application that exposes HTTP APIs for doc
 |  (optional)    |  |  - text model                |<------->| (text &   |
 +----------------+  |  - vision model              |         |  vision)  |
                     +------------------------------+         +-----------+
-
-                        +----------------+         +----------------+
-                        | Cache Service  |<------->| Redis (optional|
-                        | (cache.py)     |         |  + in-memory)  |
-                        +----------------+         +----------------+
-
                         +----------------+ <------> +--------------+
                         | Embeddings     |          | Pinecone     |
                         | Service        |          | Vector Index |
@@ -75,7 +68,6 @@ Key modules used:
   - Application & server config (host, port, workers)
   - Gemini configuration & rate limits
   - Google Vision configuration
-  - Redis cache configuration
   - Pinecone vector store configuration
   - Processing thresholds and rate limiting parameters
 - Enforces presence of `GEMINI_API_KEY` at startup (raises if missing).
@@ -193,7 +185,7 @@ Outputs `PriorityResult` consumed by `/api/v1/priority` and `/api/v1/process`.
 - Manages text embeddings using `google-generativeai.embed_content` with `text-embedding-004`
 - Features:
   - Single and batch embedding generation with retry + truncation
-  - Redis-based caching with hash keys (and TTL)
+  - In-memory caching for repeated requests
   - Task types for different use cases: `retrieval_document`, `retrieval_query`, `semantic_similarity` etc.
 - Pinecone integration:
   - Lazy-initializes Pinecone client/index from env vars
@@ -205,32 +197,7 @@ Outputs `PriorityResult` consumed by `/api/v1/priority` and `/api/v1/process`.
   - `compute_similarity(text1, text2)` – cosine similarity between two embeddings
   - `get_metrics()` – embedding and cache statistics
 
-### 2.11 Caching (`src/utils/cache.py`)
-
-`CacheService`:
-
-- Async Redis cache with JSON serialization
-- Controlled via env:
-  - `REDIS_URL`
-  - `CACHE_ENABLED`
-  - `CACHE_TTL`
-- Exposes `get`, `set`, `delete`, `ping`, and `clear_pattern`
-
-`MemoryCache`:
-
-- Lightweight in-memory fallback when Redis is not reachable
-- Same async API as `CacheService`
-
-`get_cache()`:
-
-- Returns a `CacheService` instance if Redis is available and responding to `PING`
-- Falls back to `MemoryCache` otherwise
-
-Currently used by:
-- `/api/v1/classify` for classification result caching
-- `EmbeddingsService` for embedding caching
-
-### 2.12 Monitoring (`src/utils/monitoring.py`)
+### 2.11 Monitoring (`src/utils/monitoring.py`)
 
 `MetricsCollector`:
 
@@ -353,14 +320,6 @@ Configuration via env:
   - Indexing returns `success: false`
   - Search/similar endpoints return empty results but do not crash
 
-### 4.4 Redis Cache
-
-- Optional but recommended for:
-  - Classification response caching
-  - Embedding caching
-- Configuration via `REDIS_URL` and `CACHE_ENABLED`
-- If Redis is unreachable, `MemoryCache` fallback avoids service downtime.
-
 ## 5. Non-Functional Considerations
 
 ### 5.1 Performance & Scalability
@@ -373,8 +332,8 @@ Configuration via env:
 ### 5.2 Resilience
 
 - Tenacity-based retries for Gemini calls
-- External services (Redis, Pinecone, Google Vision) are optional where possible:
-  - Fallbacks: Gemini Vision, MemoryCache, no-op vector search
+- External services (Pinecone, Google Vision) are optional where possible:
+  - Fallbacks: Gemini Vision, no-op vector search
 - Errors are captured per step in the full processing pipeline, enabling partial success.
 
 ### 5.3 Observability
@@ -385,4 +344,4 @@ Configuration via env:
 
 ---
 
-This architecture is optimized for the hackathon context: quick to deploy, easy to extend, and resilient to missing optional infrastructure (Redis, Pinecone, Vision API) while still supporting a rich demo of KMRL document intelligence.
+This architecture is optimized for the hackathon context: quick to deploy, easy to extend, and resilient to missing optional infrastructure (Pinecone, Vision API) while still supporting a rich demo of KMRL document intelligence.

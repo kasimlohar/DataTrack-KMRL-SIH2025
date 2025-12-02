@@ -304,7 +304,7 @@ interface DocumentUploadedResponse {
   "document_id": "doc-550e8400-e29b-41d4-a716-446655440000",
   "job_id": "job-991234-processing",
   "status": "PROCESSING",
-  "message": "Upload confirmed, processing job enqueued"
+  "message": "Upload confirmed, processing started"
 }
 ```
 
@@ -947,9 +947,6 @@ type ClassifyResponse = BaseResponse<ClassificationResult>;
   "processing_time_ms": 520.4
 }
 ```
-
-**Caching**
-- Uses Redis/in-memory cache with key `classify:<hash(first-1000-chars)>`, TTL 3600s.
 
 **Error Responses**
 - `422` – validation error (e.g., text too short)
@@ -1743,22 +1740,6 @@ interface User {
   updated_at: timestamp;
   last_login?: timestamp;
   is_active: boolean;
-}
-```
-
-### Job Queue Model
-```typescript
-interface Job {
-  id: string;                  // UUID primary key
-  document_id: string;         // Foreign key to documents
-  job_type: JobType;           // DOCUMENT_PROCESSING, etc.
-  status: JobStatus;           // PENDING, RUNNING, SUCCESS, FAILED
-  payload: jsonb;              // Job parameters
-  priority: number;            // Priority level (1-10)
-  created_at: timestamp;
-  started_at?: timestamp;
-  completed_at?: timestamp;
-  error_message?: text;
 }
 ```
 
