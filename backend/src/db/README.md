@@ -57,7 +57,7 @@ db = SessionLocal()
 try:
     # Query documents
     documents = db.query(Document).filter(Document.status == "COMPLETED").all()
-    
+
     # Create new document
     new_doc = Document(
         title="Test Document",
@@ -67,7 +67,7 @@ try:
     db.add(new_doc)
     db.commit()
     db.refresh(new_doc)
-    
+
 finally:
     db.close()
 ```

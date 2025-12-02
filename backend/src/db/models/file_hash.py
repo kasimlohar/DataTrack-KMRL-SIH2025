@@ -22,13 +22,13 @@ class FileHash(Base):
 
     # Primary key
     id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    
+
     # Hash value (unique)
     sha256 = Column(Text, unique=True, nullable=False)
-    
+
     # Reference to document (nullable for orphaned hashes)
     document_id = Column(PG_UUID(as_uuid=True), nullable=True)
-    
+
     # Timestamp
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now())
 

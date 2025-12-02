@@ -23,24 +23,24 @@ class Embedding(Base):
 
     # Primary key
     id = Column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
-    
+
     # Foreign key to document
     document_id = Column(PG_UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
-    
+
     # Segment information
     segment_id = Column(Text, nullable=True)  # Optional segment within document (page-1, chunk-2)
-    
+
     # Vector store reference
     vector_id = Column(Text, nullable=True)  # UUID or Pinecone reference id
     pinecone_namespace = Column(Text, nullable=True)
     dims = Column(Integer, nullable=True)
-    
+
     # Timestamp
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=func.now())
-    
+
     # Flexible metadata
     metadata = Column(JSONB, nullable=False, server_default='{}')
-    
+
     # Relationships
     document = relationship("Document", back_populates="embeddings")
 

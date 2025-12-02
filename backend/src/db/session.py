@@ -53,13 +53,13 @@ SessionLocal = scoped_session(
 def get_db() -> Generator[Session, None, None]:
     """
     Dependency function for FastAPI to get database session.
-    
+
     Usage:
         @router.get("/endpoint")
         def endpoint(db: Session = Depends(get_db)):
             # Use db session
             pass
-    
+
     Yields:
         Session: SQLAlchemy database session
     """
@@ -77,7 +77,7 @@ def init_db():
     """
     from .base import Base
     from .models import document, entity, embedding, file_hash
-    
+
     logger.info("🔨 Creating database tables...")
     Base.metadata.create_all(bind=engine)
     logger.info("✅ Database tables created successfully")
