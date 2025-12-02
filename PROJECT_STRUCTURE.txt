@@ -1,0 +1,205 @@
+﻿DataTrack-KMRL-SIH2025/
+│
+├── 📄 Configuration Files
+│   ├── .env                           # Root environment variables
+│   ├── .env.example                   # Root env template
+│   ├── package.json                   # Root package config
+│   ├── README.md                      # Project documentation
+│   └── service-account.json           # Google Cloud service account
+│
+├── 📁 .github/                        # GitHub configurations
+│   └── copilot-instructions.md        # Copilot master instructions
+│
+├── 📁 .vscode/                        # VS Code settings
+│   ├── extensions.json
+│   ├── launch.json
+│   └── settings.json
+│
+├── 📁 AWS/                            # AWS S3 configuration
+│   ├── s3-bucket-policy.json
+│   ├── s3-cors-policy.json
+│   ├── S3-SETUP-INSTRUCTIONS.md
+│   └── simple-s3-config.ps1
+│
+├── 📁 backend/                        # FastAPI Backend
+│   ├── .env                           # Backend environment variables
+│   ├── .env.example                   # Backend env template
+│   ├── Dockerfile                     # Docker configuration
+│   ├── requirements.txt               # Python dependencies
+│   ├── README.md                      # Backend documentation
+│   ├── CLEANUP_SUMMARY.md            # Job queue removal summary
+│   │
+│   ├── 📁 docs/                       # Backend documentation
+│   │   ├── API.md                     # API endpoints reference
+│   │   ├── ARCHITECTURE.md            # Architecture overview
+│   │   ├── CONFIGURATION.md           # Configuration guide
+│   │   ├── dbMigration.md            # Database migration guide
+│   │   ├── EMAIL_SETUP_GUIDE.md      # Email setup instructions
+│   │   ├── MONITORING_IMPLEMENTATION.md
+│   │   └── TESTING.md                # Testing guide
+│   │
+│   ├── 📁 migrations/                 # Database migrations
+│   │   ├── 001_initial_schema.sql
+│   │   ├── 002_add_content_type_column.sql
+│   │   ├── 004_add_document_upload_columns.sql
+│   │   └── rollback_001_initial_schema.sql
+│   │
+│   └── 📁 src/                        # Source code
+│       ├── main.py                    # FastAPI application entry
+│       │
+│       ├── 📁 clients/                # External service clients
+│       │   ├── s3client.py            # AWS S3 client
+│       │   └── supabase_client.py     # Supabase client
+│       │
+│       ├── 📁 config/                 # Configuration
+│       │   ├── prompts.py             # AI prompts
+│       │   └── settings.py            # Application settings
+│       │
+│       ├── 📁 db/                     # Database
+│       │   ├── migrations/
+│       │   └── models/
+│       │
+│       ├── 📁 middleware/             # FastAPI middleware
+│       │   ├── __init__.py
+│       │   └── monitoring.py          # Monitoring middleware
+│       │
+│       ├── 📁 models/                 # AI models
+│       │   ├── embeddings.py          # Text embeddings
+│       │   ├── gemini_client.py       # Google Gemini client
+│       │   ├── language_classifier.py # Language detection
+│       │   └── vision_ocr.py          # OCR processing
+│       │
+│       ├── 📁 routers/                # API routes
+│       │   ├── __init__.py
+│       │   ├── auth.py                # Authentication endpoints
+│       │   ├── documents.py           # Document management
+│       │   ├── notifications.py       # Notification endpoints
+│       │   └── realtime.py            # SSE real-time events
+│       │
+│       ├── 📁 schemas/                # Pydantic schemas
+│       │   ├── documents.py           # Document schemas
+│       │   ├── requests.py            # Request schemas
+│       │   └── responses.py           # Response schemas
+│       │
+│       ├── 📁 scripts/                # Utility scripts
+│       │
+│       ├── 📁 test/                   # Tests
+│       │
+│       └── 📁 utils/                  # Utility functions
+│           ├── auth.py                # Auth helpers
+│           ├── cache.py               # In-memory caching
+│           ├── monitoring.py          # Monitoring utilities
+│           └── registry.py            # Service registry
+│
+├── 📁 docs/                           # Project documentation
+│   ├── 📁 Ai-Service-Research/        # AI optimization research
+│   │   ├── Async Processing and Concurrency.md
+│   │   ├── Database and Vector Store Optimization.md
+│   │   ├── External API Call Optimization.md
+│   │   ├── FastAPI Performance Optimization.md
+│   │   ├── Model Loading and Inference Optimization.md
+│   │   ├── Research techniques for streaming large responses.md
+│   │   └── Response Streaming and Chunking.md
+│   │
+│   ├── 📁 Screenshots/                # UI screenshots
+│   │   ├── Admin-Dashboard.png
+│   │   ├── analytics.png
+│   │   ├── compliance-1.png
+│   │   ├── document-view.png
+│   │   ├── login.png
+│   │   ├── notification.png
+│   │   ├── search&browse.png
+│   │   └── upload.png
+│   │
+│   ├── Smart India Hackathon 22ca992f47b780729a7cca9ffbcf3a1a.md
+│   ├── System Architecture ( python based) 2b7a992f47b780e78889faa7049cacc7.md
+│   └── 📄 DataTrack — Intelligent Document Automation Syst.md
+│
+└── 📁 frontend/                       # Next.js Frontend
+    ├── .env.example                   # Frontend env template
+    ├── .env.local                     # Frontend environment (gitignored)
+    ├── next.config.js                 # Next.js configuration
+    ├── package.json                   # Node dependencies
+    ├── tailwind.config.ts             # Tailwind CSS config
+    ├── tsconfig.json                  # TypeScript config
+    ├── components.json                # shadcn/ui config
+    │
+    ├── 📁 app/                        # Next.js App Router
+    │   ├── layout.tsx                 # Root layout
+    │   ├── page.tsx                   # Home page
+    │   ├── globals.css                # Global styles
+    │   │
+    │   ├── 📁 (auth)/                 # Auth route group
+    │   │   ├── layout.tsx
+    │   │   ├── login/page.tsx         # Login page
+    │   │   └── register/page.tsx      # Register page
+    │   │
+    │   ├── 📁 (dashboard)/            # Dashboard route group
+    │   │   ├── layout.tsx
+    │   │   ├── dashboard/page.tsx     # Main dashboard
+    │   │   ├── analytics/page.tsx     # Analytics page
+    │   │   ├── compliance/page.tsx    # Compliance page
+    │   │   ├── document/[id]/page.tsx # Document detail
+    │   │   ├── profile/page.tsx       # User profile
+    │   │   ├── search/page.tsx        # Search page
+    │   │   ├── settings/page.tsx      # Settings page
+    │   │   ├── upload/page.tsx        # Upload page
+    │   │   └── users/page.tsx         # User management
+    │   │
+    │   ├── 📁 api/                    # API routes
+    │   │   ├── notifications/route.ts
+    │   │   ├── notifications/mark-read/route.ts
+    │   │   └── test-notification/route.ts
+    │   │
+    │   └── 📁 auth-test/              # Auth testing
+    │       └── page.tsx
+    │
+    ├── 📁 components/                 # React components
+    │   ├── 📁 auth/
+    │   │   └── auth-guard.tsx         # Protected route wrapper
+    │   │
+    │   ├── 📁 layout/
+    │   │   ├── Layout.tsx             # Main layout
+    │   │   ├── Navbar.tsx             # Navigation bar
+    │   │   └── Sidebar.tsx            # Sidebar navigation
+    │   │
+    │   ├── 📁 ui/                     # shadcn/ui components (50+ files)
+    │   │   ├── button.tsx
+    │   │   ├── card.tsx
+    │   │   ├── dialog.tsx
+    │   │   ├── input.tsx
+    │   │   ├── table.tsx
+    │   │   └── ... (and many more)
+    │   │
+    │   ├── notification-center.tsx    # Notification UI
+    │   ├── notification-provider.tsx  # Notification context
+    │   ├── theme-provider.tsx         # Dark mode provider
+    │   └── theme-toggle.tsx           # Theme switcher
+    │
+    ├── 📁 contexts/                   # React contexts
+    │   └── auth-context.tsx           # Authentication context
+    │
+    ├── 📁 hooks/                      # Custom React hooks
+    │   ├── use-mobile.tsx             # Mobile detection
+    │   ├── use-sse.ts                 # SSE real-time hook
+    │   └── use-toast.ts               # Toast notifications
+    │
+    ├── 📁 lib/                        # Utility libraries
+    │   ├── api-client.ts              # HTTP client wrapper
+    │   ├── api-service.ts             # API service layer
+    │   ├── auth.ts                    # Auth utilities
+    │   ├── sse-client.ts              # SSE client
+    │   ├── supabase.ts                # Supabase client
+    │   ├── upload-service.ts          # File upload service
+    │   └── utils.ts                   # General utilities
+    │
+    ├── 📁 stores/                     # State management
+    │   └── notification-store.ts      # Zustand notification store
+    │
+    └── 📁 public/                     # Static assets
+        ├── robots.txt
+        ├── favicon.png
+        └── 📁 logos/
+            ├── datatrack-horizontal.png
+            ├── datatrack-icon.png
+            └── datatrack-vertical.png
