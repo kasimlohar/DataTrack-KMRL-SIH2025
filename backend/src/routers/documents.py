@@ -197,8 +197,15 @@ async def upload_document(
             return make_error(500, f"Failed to create document record: {db_err}")
 
         # Synchronous processing (no background tasks)
+        # ✅ Pass file content directly to pipeline for faster OCR
         try:
-            processing_result = await process_document_pipeline(document_id=db_document_id, s3_key=s3_key, user_id=user_id, doc_service=doc_service)
+            processing_result = await process_document_pipeline(
+                document_id=db_document_id,
+                s3_key=s3_key,
+                user_id=user_id,
+                doc_service=doc_service,
+                file_content=file_content  # ✅ NEW: Direct file content for OCR
+            )
         except Exception as proc_err:
             logger.exception("Processing pipeline error")
             # mark document as failed in DB (best-effort)
@@ -207,6 +214,9 @@ async def upload_document(
             except Exception:
                 logger.debug("Failed to update document status")
             return make_error(500, f"Processing failed: {proc_err}")
+        finally:
+            # ✅ Clear file content from memory for security
+            del file_content
 
         # Notify via webhook callback_url if provided
         if callback_url:

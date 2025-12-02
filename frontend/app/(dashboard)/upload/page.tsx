@@ -304,7 +304,8 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                           <div className="flex flex-wrap gap-2">
                             {file.ocrResults.entities.map((entity, index) => (
                               <Badge key={index} variant="secondary" className="text-xs">
-                                {entity}
+                                <span className="font-medium mr-1">{entity.type}:</span>
+                                {entity.value || entity.normalized_value}
                               </Badge>
                             ))}
                           </div>
