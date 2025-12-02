@@ -33,18 +33,18 @@ Successfully implemented comprehensive monitoring and observability for the Data
 - **Automatic Updates**: Health metrics automatically update Prometheus gauges
 
 ### 5. **Test Endpoints for Validation**
-- `/api/v1/test/errors/400` - Test 400 Bad Request errors
-- `/api/v1/test/errors/500` - Test 500 Internal Server errors
-- `/api/v1/test/errors/exception` - Test unhandled exceptions
-- `/api/v1/test/errors/ai-failure` - Test AI model failures
-- `/api/v1/test/slow-endpoint` - Test latency monitoring
+- `/api/test/errors/400` - Test 400 Bad Request errors
+- `/api/test/errors/500` - Test 500 Internal Server errors
+- `/api/test/errors/exception` - Test unhandled exceptions
+- `/api/test/errors/ai-failure` - Test AI model failures
+- `/api/test/slow-endpoint` - Test latency monitoring
 
 ## 📊 Monitoring Endpoints
 
 ### Core Endpoints
 - `GET /health` - Service health check with dependency status
 - `GET /metrics` - Prometheus metrics (when backend updated)
-- `GET /api/v1/metrics/summary` - Internal metrics summary
+- `GET /api/metrics/summary` - Internal metrics summary
 
 ### Current Status (Pre-Restart)
 - ✅ Health monitoring: **ACTIVE**
@@ -150,7 +150,7 @@ curl http://localhost:8001/health
 curl http://localhost:8001/metrics
 
 # AI endpoint test
-curl -X POST http://localhost:8001/api/v1/classify \
+curl -X POST http://localhost:8001/api/classify \
   -H "Content-Type: application/json" \
   -d '{"text":"Safety incident at metro station","language_hint":"en","include_reasoning":true}'
 ```
@@ -161,10 +161,10 @@ curl -X POST http://localhost:8001/api/v1/classify \
 python test_monitoring.py
 
 # Test error tracking
-curl http://localhost:8001/api/v1/test/errors/500
+curl http://localhost:8001/api/test/errors/500
 
 # Test latency monitoring
-curl http://localhost:8001/api/v1/test/slow-endpoint?delay_seconds=2
+curl http://localhost:8001/api/test/slow-endpoint?delay_seconds=2
 
 # Check Prometheus metrics
 curl http://localhost:8001/metrics

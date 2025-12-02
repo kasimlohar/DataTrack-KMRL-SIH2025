@@ -38,11 +38,11 @@ Expected:
 
 Script: `ai-service/test/test-full-process.py`
 
-This script exercises the **entire pipeline** via `POST /api/v1/process`:
+This script exercises the **entire pipeline** via `POST /api/process`:
 
 1. Reads a PDF file.
 2. Encodes it as base64.
-3. Sends it to `/api/v1/process` as `image_base64` with `file_type="pdf"`.
+3. Sends it to `/api/process` as `image_base64` with `file_type="pdf"`.
 4. Prints the full JSON response and a human-readable summary of each step.
 
 ### 3.1 Usage
@@ -63,7 +63,7 @@ python test-full-process.py "D:\SIH 2025\KMRL Project\DataTrack-KMRL-SIH2025\dat
 
 - Discovers sample PDFs in `data/sample-documents/**` if no path is given.
 - Prepares a `DocumentProcessRequest` payload and sends it to:
-  - `http://localhost:8001/api/v1/process`
+  - `http://localhost:8001/api/process`
 - Waits up to 180 seconds (for large or slow OCR/LLM calls).
 - Prints:
   - Full JSON response
@@ -106,11 +106,11 @@ Script: `ai-service/test/test-embeddings-api.py`
 This script tests vector-related endpoints:
 
 - `GET /health`
-- `POST /api/v1/embed`
-- `POST /api/v1/similarity`
-- `POST /api/v1/index`
-- `POST /api/v1/search`
-- `GET /api/v1/similar/{document_id}`
+- `POST /api/embed`
+- `POST /api/similarity`
+- `POST /api/index`
+- `POST /api/search`
+- `GET /api/similar/{document_id}`
 
 ### 4.1 Usage
 
@@ -127,11 +127,11 @@ python test-embeddings-api.py
    - Calls `GET /health`.
    - Fails early if service not reachable.
 
-2. **Test 1: Generate Embeddings (`/api/v1/embed`)**
+2. **Test 1: Generate Embeddings (`/api/embed`)**
    - Sends 3 sample KMRL-related sentences.
    - Expects a list of embeddings and correct dimensions (e.g. `768`).
 
-3. **Test 2: Text Similarity – Similar Texts (`/api/v1/similarity`)**
+3. **Test 2: Text Similarity – Similar Texts (`/api/similarity`)**
    - Compares two maintenance-related sentences.
    - Expects a relatively **high** similarity score (e.g. > 0.6).
 
@@ -139,16 +139,16 @@ python test-embeddings-api.py
    - Compares a maintenance sentence vs. a random weather sentence.
    - Expects a **low** similarity score (< 0.5) and prints a note if correctly identified as dissimilar.
 
-5. **Test 4: Index Document (`/api/v1/index`)**
+5. **Test 4: Index Document (`/api/index`)**
    - Attempts to index a test document `test-doc-001`.
    - If Pinecone is **not** configured, this may fail gracefully, and the script treats “Pinecone not configured” as acceptable.
 
-6. **Test 5: Semantic Search (`/api/v1/search`)**
+6. **Test 5: Semantic Search (`/api/search`)**
    - Searches for `"metro rail safety inspection"`.
    - If Pinecone has indexed docs, returns matching documents.
    - If not configured or empty, prints a warning but not a hard failure.
 
-7. **Test 6: Similar Documents (`/api/v1/similar/{document_id}`)**
+7. **Test 6: Similar Documents (`/api/similar/{document_id}`)**
    - Searches for documents similar to `test-doc-001`.
    - If Pinecone has records, returns a list; otherwise warns.
 
@@ -157,7 +157,7 @@ python test-embeddings-api.py
 Minimal acceptable outcome:
 
 - [ ] Health check passes.
-- [ ] Embeddings test passes (`/api/v1/embed`).
+- [ ] Embeddings test passes (`/api/embed`).
 - [ ] Similarity tests pass for both similar and dissimilar pairs.
 - [ ] Index/search/similar tests:
   - Either succeed (if Pinecone configured), or
@@ -168,7 +168,7 @@ Minimal acceptable outcome:
 ### 5.1 Classification
 
 ```powershell
-curl -X POST http://localhost:8001/api/v1/classify `
+curl -X POST http://localhost:8001/api/classify `
   -H "Content-Type: application/json" `
   -d '{
     "text": "Safety inspection report for Aluva metro station...",
@@ -181,7 +181,7 @@ Check that category is `SAFETY` (for safety docs) and confidence is reasonable.
 ### 5.2 OCR
 
 ```powershell
-curl -X POST http://localhost:8001/api/v1/ocr `
+curl -X POST http://localhost:8001/api/ocr `
   -H "Content-Type: application/json" `
   -d '{
     "image_url": "https://example.com/kmrl/safety_notice.pdf",
@@ -196,7 +196,7 @@ Verify `extracted_text`, `word_count`, and `language_detected`.
 ### 5.3 Priority Scoring
 
 ```powershell
-curl -X POST http://localhost:8001/api/v1/priority `
+curl -X POST http://localhost:8001/api/priority `
   -H "Content-Type: application/json" `
   -d '{
     "text": "URGENT: Safety incident at Aluva station requires immediate action.",

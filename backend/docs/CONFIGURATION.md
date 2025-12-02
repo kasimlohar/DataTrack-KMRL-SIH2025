@@ -140,8 +140,8 @@ PINECONE_INDEX_NAME=datatrack-documents
 ```
 
 If `PINECONE_API_KEY` is missing:
-- `/api/v1/index` will log a warning and return `success: false`.
-- `/api/v1/search` and `/api/v1/similar/{id}` will return empty results but keep the service running.
+- `/api/index` will log a warning and return `success: false`.
+- `/api/search` and `/api/similar/{id}` will return empty results but keep the service running.
 
 ### 2.5 Processing & Rate Limiting
 

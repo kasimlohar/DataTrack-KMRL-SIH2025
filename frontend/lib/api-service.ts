@@ -288,7 +288,7 @@ export const searchAPI = {
   } = {}) {
     const headers = await getHeaders();
 
-    const response = await fetch(`${API_BASE_URL}/api/v1/search`, {
+    const response = await fetch(`${API_BASE_URL}/api/search`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -313,7 +313,7 @@ export const searchAPI = {
   async getSimilarDocuments(documentId: string, topK: number = 5) {
     const headers = await getHeaders();
 
-    const response = await fetch(`${API_BASE_URL}/api/v1/similar/${documentId}?top_k=${topK}`, {
+    const response = await fetch(`${API_BASE_URL}/api/similar/${documentId}?top_k=${topK}`, {
       method: 'GET',
       headers
     });
@@ -343,7 +343,7 @@ export const processingAPI = {
   }) {
     const headers = await getHeaders();
 
-    const response = await fetch(`${API_BASE_URL}/api/v1/process`, {
+    const response = await fetch(`${API_BASE_URL}/api/process`, {
       method: 'POST',
       headers,
       body: JSON.stringify({

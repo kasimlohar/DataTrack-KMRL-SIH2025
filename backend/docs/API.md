@@ -150,12 +150,12 @@ type HealthResponse = BaseResponse<HealthStatus>;
 }
 ```
 
-### 2. `GET /api/v1/services/google-cloud/status` – Google Cloud Services Status
+### 2. `GET /api/services/google-cloud/status` – Google Cloud Services Status
 
 Detailed status check for Google Cloud Natural Language API.
 
 **Method & Path**
-- `GET /api/v1/services/google-cloud/status`
+- `GET /api/services/google-cloud/status`
 
 **Authentication**: None required
 
@@ -614,12 +614,12 @@ interface NotificationConfig {
 
 ## AI Processing Pipeline API
 
-### 2. `POST /api/v1/process` – Full Document Processing Pipeline
+### 2. `POST /api/process` – Full Document Processing Pipeline
 
 Runs OCR (if needed), classification, entity extraction, priority scoring, and summarization in a single call.
 
 **Method & Path**
-- `POST /api/v1/process`
+- `POST /api/process`
 
 **Request Schema** (`DocumentProcessRequest`)
 
@@ -832,12 +832,12 @@ type DocumentProcessResponse = BaseResponse<FullProcessingResult>;
 
 ---
 
-## 3. `POST /api/v1/ocr` – OCR Extraction
+## 3. `POST /api/ocr` – OCR Extraction
 
 Extracts text from images or PDFs using Google Cloud Vision (if enabled) and Gemini Vision.
 
 **Method & Path**
-- `POST /api/v1/ocr`
+- `POST /api/ocr`
 
 **Request Schema** (`OCRRequest`)
 
@@ -895,12 +895,12 @@ type OCRResponse = BaseResponse<OCRResult>;
 
 ---
 
-## 4. `POST /api/v1/classify` – Document Classification
+## 4. `POST /api/classify` – Document Classification
 
 Classifies document text into KMRL-specific categories.
 
 **Method & Path**
-- `POST /api/v1/classify`
+- `POST /api/classify`
 
 **Request Schema** (`ClassifyRequest`)
 
@@ -952,12 +952,12 @@ type ClassifyResponse = BaseResponse<ClassificationResult>;
 
 ---
 
-## 5. `POST /api/v1/extract` – Entity Extraction
+## 5. `POST /api/extract` – Entity Extraction
 
 Extracts named entities and key information from document text.
 
 **Method & Path**
-- `POST /api/v1/extract`
+- `POST /api/extract`
 
 **Request Schema** (`ExtractRequest`)
 
@@ -1020,12 +1020,12 @@ type ExtractResponse = BaseResponse<ExtractionResult>;
 
 ---
 
-## 6. `POST /api/v1/priority` – Priority Scoring
+## 6. `POST /api/priority` – Priority Scoring
 
 Calculates a priority score (1–10) and routing suggestions based on content and entities.
 
 **Method & Path**
-- `POST /api/v1/priority`
+- `POST /api/priority`
 
 **Request Schema** (`PriorityRequest`)
 
@@ -1088,12 +1088,12 @@ type PriorityResponse = BaseResponse<PriorityResult>;
 
 ---
 
-## 7. `POST /api/v1/summarize` – Document Summarization
+## 7. `POST /api/summarize` – Document Summarization
 
 Generates an executive summary, key points, action items, and important dates.
 
 **Method & Path**
-- `POST /api/v1/summarize`
+- `POST /api/summarize`
 
 **Request Schema** (`SummarizeRequest`)
 
@@ -1148,12 +1148,12 @@ type SummarizeResponse = BaseResponse<SummaryResult>;
 
 ---
 
-## 8. `POST /api/v1/embed` – Generate Embeddings
+## 8. `POST /api/embed` – Generate Embeddings
 
 Generates numeric vector embeddings for text(s) using Gemini text-embedding-004.
 
 **Method & Path**
-- `POST /api/v1/embed`
+- `POST /api/embed`
 
 **Request Schema** (`EmbeddingRequest`)
 
@@ -1216,12 +1216,12 @@ type EmbeddingResponse = BaseResponse<EmbeddingResult>;
 
 ---
 
-## 9. `POST /api/v1/search` – Semantic Search
+## 9. `POST /api/search` – Semantic Search
 
 Searches Pinecone for documents semantically similar to a query.
 
 **Method & Path**
-- `POST /api/v1/search`
+- `POST /api/search`
 
 **Request Schema** (`SemanticSearchRequest`)
 
@@ -1296,12 +1296,12 @@ type SemanticSearchResponse = BaseResponse<SemanticSearchResult>;
 
 ---
 
-## 10. `POST /api/v1/index` – Index Document in Pinecone
+## 10. `POST /api/index` – Index Document in Pinecone
 
 Indexes a document by generating its embedding and upserting into Pinecone.
 
 **Method & Path**
-- `POST /api/v1/index`
+- `POST /api/index`
 
 **Parameters**
 - Sent as **query parameters** (not JSON body) in current implementation:
@@ -1331,7 +1331,7 @@ interface IndexResponse {
 **Example Request (curl)**
 
 ```bash
-curl -X POST "http://localhost:8001/api/v1/index?document_id=test-doc-001" \
+curl -X POST "http://localhost:8001/api/index?document_id=test-doc-001" \
   --data-urlencode "text=This is a test document about Kochi Metro safety procedures."
 ```
 
@@ -1362,12 +1362,12 @@ If Pinecone is not configured, response will be:
 
 ---
 
-## 11. `GET /api/v1/similar/{document_id}` – Find Similar Documents
+## 11. `GET /api/similar/{document_id}` – Find Similar Documents
 
 Finds documents similar to a given document ID using Pinecone.
 
 **Method & Path**
-- `GET /api/v1/similar/{document_id}`
+- `GET /api/similar/{document_id}`
 
 **Path Parameters**
 - `document_id` – source document ID
@@ -1393,7 +1393,7 @@ interface SimilarDocumentsResponse {
 **Example Request**
 
 ```bash
-curl "http://localhost:8001/api/v1/similar/test-doc-001?top_k=5"
+curl "http://localhost:8001/api/similar/test-doc-001?top_k=5"
 ```
 
 **Example Success Response (simplified)**
@@ -1421,12 +1421,12 @@ curl "http://localhost:8001/api/v1/similar/test-doc-001?top_k=5"
 
 ---
 
-## 12. `POST /api/v1/similarity` – Text Similarity
+## 12. `POST /api/similarity` – Text Similarity
 
 Computes semantic similarity between two texts using embeddings.
 
 **Method & Path**
-- `POST /api/v1/similarity`
+- `POST /api/similarity`
 
 **Parameters**
 - Sent as **query parameters** (`text1`, `text2`) in current implementation:
@@ -1460,7 +1460,7 @@ Interpretation mapping:
 **Example Request (similar texts)**
 
 ```bash
-curl -X POST "http://localhost:8001/api/v1/similarity" \
+curl -X POST "http://localhost:8001/api/similarity" \
   --data-urlencode "text1=Kochi Metro Rail maintenance schedule for train coaches" \
   --data-urlencode "text2=KMRL coach maintenance timetable and service plan"
 ```

@@ -131,17 +131,17 @@ Once running, the service provides these endpoints:
 | Endpoint               | Method | Description                       |
 | ---------------------- | ------ | --------------------------------- |
 | `/health`              | GET    | Health check                      |
-| `/api/v1/process`      | POST   | Full document processing pipeline |
-| `/api/v1/ocr`          | POST   | OCR text extraction               |
-| `/api/v1/classify`     | POST   | Document classification           |
-| `/api/v1/extract`      | POST   | Entity extraction                 |
-| `/api/v1/priority`     | POST   | Priority scoring                  |
-| `/api/v1/summarize`    | POST   | Document summarization            |
-| `/api/v1/embed`        | POST   | Generate embeddings               |
-| `/api/v1/search`       | POST   | Semantic search                   |
-| `/api/v1/index`        | POST   | Index document to vector store    |
-| `/api/v1/similar/{id}` | GET    | Find similar documents            |
-| `/api/v1/similarity`   | POST   | Compute text similarity           |
+| `/api/process`      | POST   | Full document processing pipeline |
+| `/api/ocr`          | POST   | OCR text extraction               |
+| `/api/classify`     | POST   | Document classification           |
+| `/api/extract`      | POST   | Entity extraction                 |
+| `/api/priority`     | POST   | Priority scoring                  |
+| `/api/summarize`    | POST   | Document summarization            |
+| `/api/embed`        | POST   | Generate embeddings               |
+| `/api/search`       | POST   | Semantic search                   |
+| `/api/index`        | POST   | Index document to vector store    |
+| `/api/similar/{id}` | GET    | Find similar documents            |
+| `/api/similarity`   | POST   | Compute text similarity           |
 | `/metrics`             | GET    | Service metrics                   |
 
 ### Interactive API Documentation
@@ -168,7 +168,7 @@ python test-full-process.py "path/to/document.pdf"
 ### Classify Text
 
 ```bash
-curl -X POST http://localhost:8001/api/v1/classify \
+curl -X POST http://localhost:8001/api/classify \
   -H "Content-Type: application/json" \
   -d '{
     "text": "Safety inspection report for Aluva metro station...",
@@ -179,7 +179,7 @@ curl -X POST http://localhost:8001/api/v1/classify \
 ### Generate Embeddings
 
 ```bash
-curl -X POST http://localhost:8001/api/v1/embed \
+curl -X POST http://localhost:8001/api/embed \
   -H "Content-Type: application/json" \
   -d '{
     "texts": ["Metro rail maintenance schedule for December 2025"],
@@ -191,7 +191,7 @@ curl -X POST http://localhost:8001/api/v1/embed \
 ### Semantic Search
 
 ```bash
-curl -X POST http://localhost:8001/api/v1/search \
+curl -X POST http://localhost:8001/api/search \
   -H "Content-Type: application/json" \
   -d '{
     "query": "safety inspection report",

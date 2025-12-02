@@ -136,9 +136,9 @@ class MetricsMiddleware(BaseHTTPMiddleware):
 
         # Common patterns for KMRL DataTrack API
         patterns = [
-            ("/api/v1/documents/", "/api/v1/documents/{id}"),
-            ("/api/v1/similar/", "/api/v1/similar/{id}"),
-            ("/api/v1/jobs/", "/api/v1/jobs/{id}"),
+            ("/api/documents/", "/api/documents/{id}"),
+            ("/api/similar/", "/api/similar/{id}"),
+            ("/api/jobs/", "/api/jobs/{id}"),
         ]
 
         for pattern_prefix, normalized in patterns:

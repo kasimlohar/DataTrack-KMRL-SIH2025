@@ -119,7 +119,7 @@ Capabilities:
   6. Optionally enhance text with a Gemini-based OCR enhancement prompt
   7. Detect language (simple heuristic for Malayalam Unicode range)
 
-Outputs an `OCRResult` Pydantic model consumed by `/api/v1/ocr` and `/api/v1/process`.
+Outputs an `OCRResult` Pydantic model consumed by `/api/ocr` and `/api/process`.
 
 ### 2.6 Document Classification (`src/services/classifier.py`)
 
@@ -161,7 +161,7 @@ Pipeline:
 - Map score to `priority_level` (CRITICAL/HIGH/MEDIUM/LOW/ROUTINE)
 - Determine routing recommendations based on category and criticality
 
-Outputs `PriorityResult` consumed by `/api/v1/priority` and `/api/v1/process`.
+Outputs `PriorityResult` consumed by `/api/priority` and `/api/process`.
 
 ### 2.9 Summarization (`src/services/summarizer.py`)
 
@@ -217,7 +217,7 @@ Current wiring:
 
 ## 3. Data Flow – Document Processing Pipeline
 
-### 3.1 Full Pipeline (`POST /api/v1/process`)
+### 3.1 Full Pipeline (`POST /api/process`)
 
 1. **Input Validation**
    - Accepts `DocumentProcessRequest` with `document_id`, and some combination of `text`, `image_base64`, or `file_url`.
@@ -263,26 +263,26 @@ Current wiring:
 10. **Response**
     - Returns `DocumentProcessResponse` with `FullProcessingResult` including `steps_completed`, `errors`, and total time.
 
-### 3.2 OCR-Only Flow (`POST /api/v1/ocr`)
+### 3.2 OCR-Only Flow (`POST /api/ocr`)
 
 - Bypasses classification/extraction/scoring/summarization; returns `OCRResult` only.
 
 ### 3.3 Vector Search Flow
 
-- Indexing (`POST /api/v1/index`)
+- Indexing (`POST /api/index`)
   - `EmbeddingsService.upsert_document(id, text, metadata)`
   - Generates document embedding
   - Upserts vector into Pinecone with metadata (text preview, length, model)
 
-- Search (`POST /api/v1/search`)
+- Search (`POST /api/search`)
   - `EmbeddingsService.search(query, top_k, filters, include_metadata)`
   - Generates query embedding and queries Pinecone
 
-- Similar documents (`GET /api/v1/similar/{id}`)
+- Similar documents (`GET /api/similar/{id}`)
   - Fetches source vector from Pinecone
   - Queries for similar vectors, optionally excluding self
 
-- Text similarity (`POST /api/v1/similarity`)
+- Text similarity (`POST /api/similarity`)
   - Embeds both input texts with similarity task type
   - Computes cosine similarity on the two vectors
 
@@ -313,9 +313,9 @@ Configuration via env:
 - Used only when `PINECONE_API_KEY` and `PINECONE_INDEX_NAME` are configured
 - `EmbeddingsService.pinecone_index` lazy-creates a client and index handle
 - Endpoints depending on Pinecone:
-  - `/api/v1/index`
-  - `/api/v1/search`
-  - `/api/v1/similar/{document_id}`
+  - `/api/index`
+  - `/api/search`
+  - `/api/similar/{document_id}`
 - If not configured:
   - Indexing returns `success: false`
   - Search/similar endpoints return empty results but do not crash
