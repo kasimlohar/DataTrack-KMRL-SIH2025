@@ -67,13 +67,13 @@ async def process_document_pipeline(
         # Step 4: Priority Assessment
         await emit_processing_progress_update(user_id, processing_id, document_id, 80, "priority", "Calculating document priority")
 
-        priority_result = await calculate_priority(classification_result, extraction_result, document.filename)
+        priority_result = await calculate_priority(classification_result, extraction_result, document.filename, extracted_text)
         await asyncio.sleep(0.5)
 
         # Step 5: Summarization
         await emit_processing_progress_update(user_id, processing_id, document_id, 90, "summarization", "Generating document summary")
 
-        summary_result = await generate_summary(extracted_text, classification_result, extraction_result)
+        summary_result = await generate_summary(extracted_text, classification_result, extraction_result, priority_result)
         await asyncio.sleep(0.5)
 
         # Step 6: Update document with all results
@@ -159,26 +159,32 @@ async def perform_ocr(s3_key: str, filename: str) -> str:
         # Initialize OCR service
         ocr_service = VisionOCRService()
 
-        # Get S3 client and download URL
+        # Get settings and generate presigned URL
         from ..config.settings import get_settings
+        from ..clients.s3client import generate_presign_get
         settings = get_settings()
-        s3_client = make_s3_client(settings)
 
         # Generate presigned URL for OCR service to access the file
-        from ..clients.s3client import generate_presign_get
-        file_url = generate_presign_get(s3_client, settings.S3_BUCKET_NAME, s3_key, expires_in=3600)
-
-        # Perform OCR
-        from ..schemas.requests import OCRRequest
-        ocr_request = OCRRequest(
-            file_url=file_url,
-            file_type=filename.split('.')[-1].upper() if '.' in filename else 'PDF',
-            extract_tables=True,
-            language_hints=['en', 'ml']
+        file_url = generate_presign_get(
+            bucket=settings.S3_BUCKET_NAME,
+            key=s3_key,
+            expires_in=3600
         )
 
-        result = await ocr_service.extract_text(ocr_request)
-        extracted_text = result.get('text', '')
+        # Determine file type from filename
+        file_type = filename.split('.')[-1].lower() if '.' in filename else 'pdf'
+
+        # Perform OCR using the process method
+        result = await ocr_service.process(
+            image_url=file_url,
+            file_type=file_type,
+            enhance_text=True,
+            language_hints=['en', 'ml'],
+            fast_mode=False
+        )
+
+        # Extract text from result
+        extracted_text = result.text if hasattr(result, 'text') else result.get('text', '')
 
         if not extracted_text:
             logger.warning(f"No text extracted from {filename}, using placeholder")
@@ -191,8 +197,6 @@ async def perform_ocr(s3_key: str, filename: str) -> str:
         logger.error(f"OCR failed for {filename}: {e}")
         # Fallback to placeholder
         return f"Document: {filename}\nProcessed: {datetime.utcnow().isoformat()}\n[OCR failed: {str(e)}]"
-
-
 async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
     """Classify document type and category."""
     logger.info("🏷️ Classifying document")
@@ -201,18 +205,19 @@ async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
         # Initialize classifier service
         classifier = ClassifierService()
 
-        # Perform classification
-        from ..schemas.requests import ClassifyRequest
-        classify_request = ClassifyRequest(
+        # Perform classification with correct parameters
+        result = await classifier.classify(
             text=text,
             language_hint='en',
-            include_reasoning=True
+            include_reasoning=True,
+            use_primary_api=True
         )
 
-        result = await classifier.classify(classify_request)
+        # Convert ClassificationResult to dict
+        result_dict = result.model_dump() if hasattr(result, 'model_dump') else result
 
-        logger.info(f"✅ Classification: {result.get('category')} (confidence: {result.get('confidence', 0):.2f})")
-        return result
+        logger.info(f"✅ Classification: {result_dict.get('category')} (confidence: {result_dict.get('confidence', 0):.2f})")
+        return result_dict
 
     except Exception as e:
         logger.error(f"Classification failed: {e}")
@@ -227,8 +232,6 @@ async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
             return {"category": "ENGINEERING", "subcategory": "technical_report", "confidence": 0.75, "keywords": ["engineering"]}
         else:
             return {"category": "OPERATIONAL", "subcategory": "general_document", "confidence": 0.70, "keywords": ["general"]}
-
-
 async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -> Dict[str, Any]:
     """Extract key entities and information from document."""
     logger.info("🎯 Extracting entities")
@@ -237,19 +240,19 @@ async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -
         # Initialize extractor service
         extractor = ExtractorService()
 
-        # Perform entity extraction
-        from ..schemas.requests import ExtractRequest
-        extract_request = ExtractRequest(
+        # Perform entity extraction with correct parameters
+        result = await extractor.extract(
             text=text,
             category=classification.get('category'),
             entity_types=['PERSON', 'ORGANIZATION', 'LOCATION', 'DATE', 'MONEY', 'ID'],
             include_summary=True
         )
 
-        result = await extractor.extract(extract_request)
+        # Convert ExtractionResult to dict
+        result_dict = result.model_dump() if hasattr(result, 'model_dump') else result
 
-        logger.info(f"✅ Extracted {result.get('entity_count', 0)} entities")
-        return result
+        logger.info(f"✅ Extracted {result_dict.get('entity_count', 0)} entities")
+        return result_dict
 
     except Exception as e:
         logger.error(f"Entity extraction failed: {e}")
@@ -265,9 +268,7 @@ async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -
             },
             "entity_count": 2
         }
-
-
-async def calculate_priority(classification: Dict[str, Any], extraction: Dict[str, Any], filename: str) -> Dict[str, Any]:
+async def calculate_priority(classification: Dict[str, Any], extraction: Dict[str, Any], filename: str, text: str = "") -> Dict[str, Any]:
     """Calculate document priority based on category and content."""
     logger.info("⚡ Calculating priority")
 
@@ -275,21 +276,25 @@ async def calculate_priority(classification: Dict[str, Any], extraction: Dict[st
         # Initialize scorer service
         scorer = ScorerService()
 
-        # Perform priority scoring
-        from ..schemas.requests import PriorityRequest
-        priority_request = PriorityRequest(
+        # Convert entities list to dict format expected by scorer
+        entities_dict = {
+            'entities': extraction.get('entities', []),
+            'key_info': extraction.get('key_info', {})
+        }
+
+        # Perform priority scoring with correct parameters
+        result = await scorer.score(
+            text=text or filename,  # Use text if available, otherwise filename
             category=classification.get('category', 'OPERATIONAL'),
-            entities=extraction.get('entities', []),
-            metadata={
-                'filename': filename,
-                'key_info': extraction.get('key_info', {})
-            }
+            entities=entities_dict,
+            deadline_context=None
         )
 
-        result = await scorer.score(priority_request)
+        # Convert PriorityResult to dict
+        result_dict = result.model_dump() if hasattr(result, 'model_dump') else result
 
-        logger.info(f"✅ Priority calculated: {result.get('priority_level')} ({result.get('priority_score', 0)}/10)")
-        return result
+        logger.info(f"✅ Priority calculated: {result_dict.get('priority_level')} ({result_dict.get('priority_score', 0)}/10)")
+        return result_dict
 
     except Exception as e:
         logger.error(f"Priority calculation failed: {e}")
@@ -303,9 +308,7 @@ async def calculate_priority(classification: Dict[str, Any], extraction: Dict[st
             "priority_level": priority_level,
             "factors": {"category": category}
         }
-
-
-async def generate_summary(text: str, classification: Dict[str, Any], extraction: Dict[str, Any]) -> Dict[str, Any]:
+async def generate_summary(text: str, classification: Dict[str, Any], extraction: Dict[str, Any], priority_result: Dict[str, Any] = None) -> Dict[str, Any]:
     """Generate document summary."""
     logger.info("📝 Generating summary")
 
@@ -313,19 +316,20 @@ async def generate_summary(text: str, classification: Dict[str, Any], extraction
         # Initialize summarizer service
         summarizer = SummarizerService()
 
-        # Perform summarization
-        from ..schemas.requests import SummarizeRequest
-        summarize_request = SummarizeRequest(
+        # Perform summarization with correct parameters
+        result = await summarizer.summarize(
             text=text,
+            category=classification.get('category'),
+            priority=priority_result.get('priority_score') if priority_result else None,
             max_length=200,
-            include_key_points=True,
-            category=classification.get('category')
+            include_action_items=True
         )
 
-        result = await summarizer.summarize(summarize_request)
+        # Convert SummaryResult to dict
+        result_dict = result.model_dump() if hasattr(result, 'model_dump') else result
 
-        logger.info(f"✅ Summary generated ({result.get('word_count', 0)} words)")
-        return result
+        logger.info(f"✅ Summary generated ({result_dict.get('word_count', 0)} words)")
+        return result_dict
 
     except Exception as e:
         logger.error(f"Summary generation failed: {e}")
