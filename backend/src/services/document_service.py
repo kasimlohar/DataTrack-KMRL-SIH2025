@@ -69,7 +69,7 @@ class DocumentService:
                 "filename": filename,
                 "content_type": content_type,
                 "file_size": file_size,
-                "status": DocumentStatus.PENDING.value,
+                "status": DocumentStatus.UPLOADING.value,
                 "category": category.value if category else None,
                 "created_by": created_by,
                 "metadata": metadata or {},
@@ -86,7 +86,7 @@ class DocumentService:
                 "filename": filename,
                 "content_type": content_type,
                 "file_size": file_size,
-                "status": DocumentStatus.PENDING.value,
+                "status": DocumentStatus.UPLOADING.value,
                 "category": category.value if category else None,
                 "created_by": created_by,
                 "metadata": metadata or {}
@@ -164,7 +164,7 @@ class DocumentService:
             update_data = {
                 "s3_key": s3_key,
                 "file_size": actual_file_size,
-                "status": DocumentStatus.UPLOADED.value,
+                "status": DocumentStatus.UPLOADING.value,
                 "updated_at": datetime.utcnow().isoformat()
             }
 
@@ -341,7 +341,7 @@ class DocumentService:
                 return False
 
             # If processing completed successfully, create document version
-            if status == DocumentStatus.PROCESSED and extracted_text:
+            if status == DocumentStatus.COMPLETED and extracted_text:
                 await self._create_document_version(
                     document_id, extracted_text, {
                         "ocr_result": ocr_result,
@@ -501,7 +501,7 @@ class DocumentService:
         """
         try:
             query = self.supabase.table("documents").update({
-                "status": DocumentStatus.ARCHIVED.value,
+                "status": "ARCHIVED",  # Soft delete status (not in DocumentStatus enum)
                 "updated_at": datetime.utcnow().isoformat()
             }).eq("id", document_id)
 
@@ -550,7 +550,7 @@ class DocumentService:
             return {
                 "total_documents": result.count or 0,
                 "by_status": status_counts,
-                "processing_rate": status_counts.get("PROCESSED", 0) / max(result.count or 1, 1)
+                "processing_rate": status_counts.get("COMPLETED", 0) / max(result.count or 1, 1)
             }
 
         except Exception as e:

@@ -12,8 +12,7 @@ from .requests import DocumentCategory
 
 class DocumentStatus(str, Enum):
     """Document processing status for synchronous processing."""
-    PENDING = "PENDING"          # Document record created, awaiting upload
-    UPLOADED = "UPLOADED"        # File uploaded to S3, awaiting processing
+    UPLOADING = "UPLOADING"      # Document being uploaded
     PROCESSING = "PROCESSING"    # AI processing in progress
     COMPLETED = "COMPLETED"      # Processing completed successfully
     FAILED = "FAILED"            # Processing failed
