@@ -11,13 +11,10 @@ from .requests import DocumentCategory
 
 
 class DocumentStatus(str, Enum):
-    """Document processing status."""
-    PENDING = "PENDING"           # Document created, awaiting upload
-    UPLOADED = "UPLOADED"         # File uploaded to S3
+    """Document processing status for synchronous processing."""
     PROCESSING = "PROCESSING"     # AI processing in progress
-    PROCESSED = "PROCESSED"       # Processing completed successfully
+    COMPLETED = "COMPLETED"       # Processing completed successfully
     FAILED = "FAILED"            # Processing failed
-    ARCHIVED = "ARCHIVED"        # Document archived
 
 
 class DocumentType(str, Enum):

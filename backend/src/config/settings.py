@@ -1,11 +1,6 @@
 """
 Configuration settings for DataTrack AI Service.
-Updated with Google Cloud Natural Language API settings.
-
-TEMP_SYNC CHANGES:
-- Added QUEUE_ENABLED and FORCE_SYNC_PROCESSING flags for demo mode
-- To disable queue system: set QUEUE_ENABLED=false or FORCE_SYNC_PROCESSING=true
-- Revert: Remove TEMP_SYNC sections and restore original enqueue_job behavior
+Updated for synchronous document processing.
 """
 
 import os
@@ -58,7 +53,6 @@ class Settings(BaseSettings):
     # Server
     HOST: str = "0.0.0.0"
     PORT: int = 8001
-    # WORKERS: int = 4
 
     # Gemini AI
     GEMINI_API_KEY: str = Field(default="", description="Google Gemini API Key")

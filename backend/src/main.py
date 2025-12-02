@@ -1059,16 +1059,6 @@ async def broadcast_document_update(user_id: str, document_data: Dict[str, Any])
         logger.error(f"Failed to broadcast document update: {e}")
 
 
-async def broadcast_job_progress(user_id: str, job_data: Dict[str, Any]):
-    """Broadcast job progress updates via SSE."""
-    try:
-        from .services.sse_service import emit_job_progress
-        await emit_job_progress(user_id, job_data)
-        logger.debug(f"Broadcasted job progress to user {user_id}: {job_data.get('progress', 0)}%")
-    except Exception as e:
-        logger.error(f"Failed to broadcast job progress: {e}")
-
-
 async def broadcast_notification(user_id: str, notification_data: Dict[str, Any]):
     """Broadcast notifications via SSE."""
     try:

@@ -100,38 +100,6 @@ async def test_document_processed(
         "document": test_document
     }
 
-@router.post("/test/job-progress")
-async def test_job_progress(
-    user_id: str = Query(..., description="User ID to send test event to"),
-    progress: int = Query(50, description="Progress percentage (0-100)"),
-    stage: str = Query("processing", description="Current processing stage"),
-    current_user: Optional[AuthUser] = Depends(optional_auth)
-):
-    """
-    Test endpoint to emit a sample job_progress event.
-    For development/testing purposes only.
-    """
-
-    from ..services.sse_service import emit_job_progress
-
-    # Sample job data
-    test_job = {
-        "id": "job-456",
-        "document_id": "doc-789",
-        "status": "RUNNING",
-        "progress": progress,
-        "stage": stage,
-        "message": f"Processing document: {stage} ({progress}% complete)"
-    }
-
-    await emit_job_progress(user_id, test_job)
-
-    return {
-        "message": "Test job_progress event sent",
-        "user_id": user_id,
-        "job": test_job
-    }
-
 @router.post("/test/notification")
 async def test_notification(
     user_id: str = Query(..., description="User ID to send test event to"),

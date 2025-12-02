@@ -16,7 +16,6 @@ class ProcessingStatus(str, Enum):
     SUCCESS = "success"
     PARTIAL = "partial"
     FAILED = "failed"
-    PENDING = "pending"
     PROCESSING = "processing"
 
 

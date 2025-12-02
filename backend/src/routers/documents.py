@@ -238,32 +238,7 @@ async def test_document_workflow(
             workflow_results["errors"].append(error_msg)
             logger.error(f"❌ Step 2 failed: {error_msg}")
 
-        # Step 3: Create processing job
-        try:
-            logger.info("🔄 Step 3: Creating processing job...")
-
-            job_id = await supabase_service.create_job(
-                document_id=document_id,
-                job_type="PROCESS",
-                payload={
-                    "steps": ["OCR", "CLASSIFICATION", "EXTRACTION"],
-                    "priority": 5,
-                    "test_mode": True
-                }
-            )
-
-            workflow_results["job_id"] = job_id
-            workflow_results["steps"].append("✅ Processing job created")
-
-            logger.info(f"✅ Step 3 completed - Job {job_id} created")
-
-        except Exception as e:
-            error_msg = f"Job creation failed: {e}"
-            workflow_results["errors"].append(error_msg)
-            logger.error(f"❌ Step 3 failed: {error_msg}")
-            job_id = str(uuid4())  # Dummy for next steps
-
-        # Step 4: Save extracted entities (mock data)
+        # Step 3: Save extracted entities (mock data)
         try:
             logger.info("🔄 Step 4: Saving extracted entities...")
 
@@ -295,18 +270,18 @@ async def test_document_workflow(
 
             if entities_saved:
                 workflow_results["steps"].append(f"✅ Saved {len(mock_entities)} entities")
-                logger.info(f"✅ Step 4 completed - {len(mock_entities)} entities saved")
+                logger.info(f"✅ Step 3 completed - {len(mock_entities)} entities saved")
             else:
                 raise Exception("Entity save returned False")
 
         except Exception as e:
             error_msg = f"Entity save failed: {e}"
             workflow_results["errors"].append(error_msg)
-            logger.error(f"❌ Step 4 failed: {error_msg}")
+            logger.error(f"❌ Step 3 failed: {error_msg}")
 
-        # Step 5: Save embedding metadata (mock)
+        # Step 4: Save embedding metadata (mock)
         try:
-            logger.info("🔄 Step 5: Saving embedding metadata...")
+            logger.info("🔄 Step 4: Saving embedding metadata...")
 
             embedding_saved = await supabase_service.save_embedding_metadata(
                 document_id=document_id,
@@ -329,31 +304,11 @@ async def test_document_workflow(
         except Exception as e:
             error_msg = f"Embedding metadata save failed: {e}"
             workflow_results["errors"].append(error_msg)
-            logger.error(f"❌ Step 5 failed: {error_msg}")
+            logger.error(f"❌ Step 4 failed: {error_msg}")
 
-        # Step 6: Update job status to SUCCESS
+        # Step 5: Update document status to COMPLETED
         try:
-            logger.info("🔄 Step 6: Updating job status...")
-
-            job_updated = await supabase_service.update_job_status(
-                job_id=job_id,
-                status="SUCCESS"
-            )
-
-            if job_updated:
-                workflow_results["steps"].append("✅ Job marked as SUCCESS")
-                logger.info("✅ Step 6 completed - Job status updated")
-            else:
-                raise Exception("Job status update returned False")
-
-        except Exception as e:
-            error_msg = f"Job status update failed: {e}"
-            workflow_results["errors"].append(error_msg)
-            logger.error(f"❌ Step 6 failed: {error_msg}")
-
-        # Step 7: Update document status to COMPLETED
-        try:
-            logger.info("🔄 Step 7: Finalizing document status...")
+            logger.info("🔄 Step 5: Finalizing document status...")
 
             final_status_updated = await supabase_service.update_document_status(
                 document_id=document_id,
@@ -369,7 +324,7 @@ async def test_document_workflow(
         except Exception as e:
             error_msg = f"Final status update failed: {e}"
             workflow_results["errors"].append(error_msg)
-            logger.error(f"❌ Step 7 failed: {error_msg}")
+            logger.error(f"❌ Step 5 failed: {error_msg}")
 
         # Step 8: Retrieve and verify document
         try:
@@ -885,8 +840,8 @@ async def start_processing(
         if not document:
             raise HTTPException(status_code=404, detail="Document not found")
 
-        if document.status == DocumentStatus.PENDING:
-            raise HTTPException(status_code=400, detail="Document not uploaded yet")
+        if document.status == DocumentStatus.PROCESSING and not document.file_size:
+            raise HTTPException(status_code=400, detail="Document upload in progress")
 
         if document.status == DocumentStatus.PROCESSING and not request.force_reprocess:
             raise HTTPException(status_code=400, detail="Document already processing")

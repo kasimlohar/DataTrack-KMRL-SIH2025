@@ -280,7 +280,6 @@ interface DocumentUploadedRequest {
 ```ts
 interface DocumentUploadedResponse {
   document_id: string;
-  job_id: string;               // Background processing job ID
   status: "PROCESSING";         // New document status
   message: string;
 }
@@ -302,7 +301,6 @@ interface DocumentUploadedResponse {
 {
   "success": true,
   "document_id": "doc-550e8400-e29b-41d4-a716-446655440000",
-  "job_id": "job-991234-processing",
   "status": "PROCESSING",
   "message": "Upload confirmed, processing started"
 }

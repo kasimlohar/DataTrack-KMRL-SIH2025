@@ -157,18 +157,8 @@ async def test_upload_and_notify(
             confidence=0.92
         )
 
-        # Also send SSE events to simulate real processing
-        from ..services.sse_service import emit_document_processed, emit_job_progress
-
-        # Simulate job completion
-        await emit_job_progress(user_id, {
-            "id": f"job-{document_id}",
-            "document_id": document_id,
-            "status": "SUCCESS",
-            "progress": 100,
-            "stage": "completed",
-            "message": "Test document processing completed"
-        })
+        # Also send SSE event for document processed
+        from ..services.sse_service import emit_document_processed
 
         # Emit document processed event
         await emit_document_processed(user_id, {
