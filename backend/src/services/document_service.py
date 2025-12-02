@@ -557,6 +557,193 @@ class DocumentService:
             logger.error(f"Error getting processing stats: {e}")
             return {"total_documents": 0, "by_status": {}, "processing_rate": 0.0}
 
+    # =============================================
+    # ENTITY OPERATIONS
+    # =============================================
+
+    async def save_entities(
+        self,
+        document_id: str,
+        entities: List[Dict[str, Any]]
+    ) -> bool:
+        """
+        Save extracted entities for a document.
+
+        Args:
+            document_id: Document UUID
+            entities: List of entity data dicts
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not entities:
+                return True
+
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping entity save")
+                return False
+
+            # Prepare entity records
+            entity_records = []
+            for entity in entities:
+                entity_record = {
+                    "id": str(uuid4()),
+                    "document_id": document_id,
+                    "entity_type": entity.get("type", "UNKNOWN"),
+                    "entity_value": entity.get("value", ""),
+                    "value_normalized": entity.get("normalized"),
+                    "confidence": entity.get("confidence", 0.0),
+                    "span": entity.get("span"),
+                    "raw": entity
+                }
+                entity_records.append(entity_record)
+
+            # Batch insert entities
+            result = self.supabase.table('entities').insert(entity_records).execute()
+
+            success = result.data and len(result.data) == len(entity_records)
+            if success:
+                logger.info(f"💾 Saved {len(entity_records)} entities for document {document_id}")
+            else:
+                logger.error(f"❌ Failed to save entities for document {document_id}")
+
+            return success
+
+        except Exception as e:
+            logger.error(f"Error saving entities for document {document_id}: {e}")
+            return False
+
+    async def get_document_entities(
+        self,
+        document_id: str
+    ) -> List[Dict[str, Any]]:
+        """
+        Get all entities for a document.
+
+        Args:
+            document_id: Document UUID
+
+        Returns:
+            List of entity data dicts
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - returning empty entities")
+                return []
+
+            result = self.supabase.table('entities').select('*').eq('document_id', document_id).execute()
+
+            entities = result.data if result.data else []
+
+            logger.info(f"📊 Retrieved {len(entities)} entities for document {document_id}")
+
+            return entities
+
+        except Exception as e:
+            logger.error(f"Error getting entities for document {document_id}: {e}")
+            return []
+
+    # =============================================
+    # EMBEDDING OPERATIONS
+    # =============================================
+
+    async def save_embedding_metadata(
+        self,
+        document_id: str,
+        vector_id: str,
+        pinecone_namespace: str,
+        dimensions: int,
+        segment_id: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> bool:
+        """
+        Save embedding metadata to Supabase.
+
+        Args:
+            document_id: Document UUID
+            vector_id: Pinecone vector ID
+            pinecone_namespace: Pinecone namespace
+            dimensions: Vector dimensions
+            segment_id: Document segment ID (optional)
+            metadata: Additional metadata (optional)
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping embedding save")
+                return False
+
+            embedding_data = {
+                "id": str(uuid4()),
+                "document_id": document_id,
+                "segment_id": segment_id,
+                "vector_id": vector_id,
+                "pinecone_namespace": pinecone_namespace,
+                "dims": dimensions,
+                "metadata": metadata or {}
+            }
+
+            result = self.supabase.table('embeddings').insert(embedding_data).execute()
+
+            success = result.data and len(result.data) > 0
+            if success:
+                logger.info(f"🔗 Saved embedding metadata for document {document_id}, vector {vector_id}")
+
+            return success
+
+        except Exception as e:
+            logger.error(f"Error saving embedding metadata for document {document_id}: {e}")
+            return False
+
+    # =============================================
+    # HEALTH CHECK
+    # =============================================
+
+    async def health_check(self) -> Dict[str, Any]:
+        """
+        Perform a comprehensive health check.
+
+        Returns:
+            Health status dict
+        """
+        try:
+            if not self.supabase:
+                return {
+                    "status": "unhealthy",
+                    "connection": False,
+                    "error": "Supabase client not initialized",
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+
+            # Test basic connectivity
+            result = self.supabase.table('documents').select('id').limit(1).execute()
+
+            # Check table counts (non-blocking)
+            stats = {}
+            try:
+                doc_count = self.supabase.table('documents').select('id', count='exact').execute()
+                stats["documents_count"] = len(doc_count.data) if doc_count.data else 0
+            except:
+                stats["documents_count"] = "unknown"
+
+            return {
+                "status": "healthy",
+                "connection": True,
+                "database_stats": stats,
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        except Exception as e:
+            return {
+                "status": "unhealthy",
+                "connection": False,
+                "error": str(e),
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
 
 # Singleton instance
 _document_service: Optional[DocumentService] = None
