@@ -24,7 +24,7 @@ async def realtime_updates(
 
     Events emitted:
     - document_processed: When a document finishes processing
-    - job_progress: Progress updates during document processing
+    - processing_progress: Progress updates during document processing
     - notification: System notifications for the user
     """
 
