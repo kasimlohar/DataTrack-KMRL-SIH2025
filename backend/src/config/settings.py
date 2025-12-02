@@ -112,6 +112,12 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: Optional[str] = None
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
 
+    # Database (SQLAlchemy connection string)
+    DATABASE_URL: Optional[str] = Field(
+        default=None,
+        description="PostgreSQL connection URL for SQLAlchemy (e.g., postgresql://user:pass@host:port/db)"
+    )
+
     # Email Notifications (Resend)
     RESEND_API_KEY: Optional[str] = Field(default=None)
     FROM_EMAIL: str = Field(default="noreply@datatrack.onrender.com")
