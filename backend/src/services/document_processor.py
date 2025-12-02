@@ -10,6 +10,12 @@ from datetime import datetime
 
 from ..services.document_service import DocumentService, DocumentStatus
 from ..services.sse_service import emit_document_processed, emit_notification, emit_processing_progress
+from ..services.classifier import ClassifierService
+from ..services.extractor import ExtractorService
+from ..services.scorer import ScorerService
+from ..services.summarizer import SummarizerService
+from ..models.vision_ocr import VisionOCRService
+from ..clients.s3client import make_s3_client
 
 logger = logging.getLogger(__name__)
 
@@ -147,198 +153,189 @@ async def emit_processing_progress_update(user_id: str, processing_id: str, docu
 
 async def perform_ocr(s3_key: str, filename: str) -> str:
     """Extract text from document using OCR."""
-    # Simulate OCR extraction
     logger.info(f"🔍 Performing OCR on {filename}")
 
-    # Mock OCR result based on filename
-    if any(word in filename.lower() for word in ['safety', 'incident', 'emergency']):
-        return "SAFETY INCIDENT REPORT - KOCHI METRO RAIL LIMITED\nDate: 2024-12-02\nLocation: Aluva Station\nIncident Type: Minor operational delay\nDetails: Brief power interruption resolved within 5 minutes.\nReported by: Station Manager\nAction Required: Routine inspection completed."
-    elif any(word in filename.lower() for word in ['finance', 'budget', 'invoice']):
-        return "FINANCIAL DOCUMENT - KOCHI METRO RAIL LIMITED\nInvoice Number: KM-2024-0542\nVendor: Metro Maintenance Services\nAmount: Rs 45,000\nDescription: Monthly maintenance services for December 2024\nApproval Status: Pending Finance Department review"
-    elif any(word in filename.lower() for word in ['engineering', 'technical']):
-        return "ENGINEERING REPORT - KOCHI METRO RAIL LIMITED\nProject: Track Maintenance Phase 2\nDate: 2024-12-02\nEngineer: R. SHAJI\nStatus: In Progress\nDetails: Routine inspection of tracks between Aluva and Kalamassery completed. All systems operational."
-    else:
-        return f"Document content extracted from {filename}\nDate: {datetime.utcnow().strftime('%Y-%m-%d')}\nProcessed by: DataTrack AI System\nContent: Administrative document with operational details and requirements."
+    try:
+        # Initialize OCR service
+        ocr_service = VisionOCRService()
+
+        # Get S3 client and download URL
+        from ..config.settings import get_settings
+        settings = get_settings()
+        s3_client = make_s3_client(settings)
+
+        # Generate presigned URL for OCR service to access the file
+        from ..clients.s3client import generate_presign_get
+        file_url = generate_presign_get(s3_client, settings.S3_BUCKET_NAME, s3_key, expires_in=3600)
+
+        # Perform OCR
+        from ..schemas.requests import OCRRequest
+        ocr_request = OCRRequest(
+            file_url=file_url,
+            file_type=filename.split('.')[-1].upper() if '.' in filename else 'PDF',
+            extract_tables=True,
+            language_hints=['en', 'ml']
+        )
+
+        result = await ocr_service.extract_text(ocr_request)
+        extracted_text = result.get('text', '')
+
+        if not extracted_text:
+            logger.warning(f"No text extracted from {filename}, using placeholder")
+            extracted_text = f"Document: {filename}\nProcessed: {datetime.utcnow().isoformat()}\n[OCR extraction incomplete]"
+
+        logger.info(f"✅ OCR extracted {len(extracted_text)} characters from {filename}")
+        return extracted_text
+
+    except Exception as e:
+        logger.error(f"OCR failed for {filename}: {e}")
+        # Fallback to placeholder
+        return f"Document: {filename}\nProcessed: {datetime.utcnow().isoformat()}\n[OCR failed: {str(e)}]"
 
 
 async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
     """Classify document type and category."""
     logger.info("🏷️ Classifying document")
 
-    # Simple keyword-based classification
-    text_lower = text.lower() + " " + filename.lower()
+    try:
+        # Initialize classifier service
+        classifier = ClassifierService()
 
-    if any(word in text_lower for word in ['safety', 'incident', 'emergency', 'hazard']):
-        return {
-            "category": "SAFETY",
-            "subcategory": "incident_report",
-            "confidence": 0.92,
-            "keywords": ["safety", "incident", "emergency"]
-        }
-    elif any(word in text_lower for word in ['finance', 'invoice', 'budget', 'payment', 'rs ']):
-        return {
-            "category": "FINANCIAL",
-            "subcategory": "invoice_document",
-            "confidence": 0.89,
-            "keywords": ["finance", "invoice", "payment"]
-        }
-    elif any(word in text_lower for word in ['engineering', 'technical', 'maintenance', 'track']):
-        return {
-            "category": "ENGINEERING",
-            "subcategory": "technical_report",
-            "confidence": 0.87,
-            "keywords": ["engineering", "maintenance", "technical"]
-        }
-    elif any(word in text_lower for word in ['hr', 'employee', 'staff', 'personnel']):
-        return {
-            "category": "HR",
-            "subcategory": "personnel_document",
-            "confidence": 0.85,
-            "keywords": ["hr", "employee", "personnel"]
-        }
-    else:
-        return {
-            "category": "OPERATIONAL",
-            "subcategory": "general_document",
-            "confidence": 0.75,
-            "keywords": ["administrative", "operational"]
-        }
+        # Perform classification
+        from ..schemas.requests import ClassifyRequest
+        classify_request = ClassifyRequest(
+            text=text,
+            language_hint='en',
+            include_reasoning=True
+        )
+
+        result = await classifier.classify(classify_request)
+
+        logger.info(f"✅ Classification: {result.get('category')} (confidence: {result.get('confidence', 0):.2f})")
+        return result
+
+    except Exception as e:
+        logger.error(f"Classification failed: {e}")
+        # Fallback to simple keyword-based classification
+        text_lower = text.lower() + " " + filename.lower()
+
+        if any(word in text_lower for word in ['safety', 'incident', 'emergency', 'hazard']):
+            return {"category": "SAFETY", "subcategory": "incident_report", "confidence": 0.75, "keywords": ["safety"]}
+        elif any(word in text_lower for word in ['finance', 'invoice', 'budget', 'payment']):
+            return {"category": "FINANCIAL", "subcategory": "invoice_document", "confidence": 0.75, "keywords": ["finance"]}
+        elif any(word in text_lower for word in ['engineering', 'technical', 'maintenance']):
+            return {"category": "ENGINEERING", "subcategory": "technical_report", "confidence": 0.75, "keywords": ["engineering"]}
+        else:
+            return {"category": "OPERATIONAL", "subcategory": "general_document", "confidence": 0.70, "keywords": ["general"]}
 
 
 async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -> Dict[str, Any]:
     """Extract key entities and information from document."""
     logger.info("🎯 Extracting entities")
 
-    entities = []
-    key_info = {}
+    try:
+        # Initialize extractor service
+        extractor = ExtractorService()
 
-    # Extract common entities based on document type
-    category = classification.get('category', 'GENERAL')
+        # Perform entity extraction
+        from ..schemas.requests import ExtractRequest
+        extract_request = ExtractRequest(
+            text=text,
+            category=classification.get('category'),
+            entity_types=['PERSON', 'ORGANIZATION', 'LOCATION', 'DATE', 'MONEY', 'ID'],
+            include_summary=True
+        )
 
-    if category == "SAFETY":
-        entities = [
-            {"type": "LOCATION", "value": "Aluva Station", "confidence": 0.88},
-            {"type": "PERSON", "value": "Station Manager", "confidence": 0.82},
-            {"type": "DATE", "value": "2024-12-02", "confidence": 0.95}
-        ]
-        key_info = {
-            "incident_type": "Minor operational delay",
-            "resolution_time": "5 minutes",
-            "status": "Resolved"
-        }
-    elif category == "FINANCIAL":
-        entities = [
-            {"type": "MONEY", "value": "Rs 45,000", "confidence": 0.92},
-            {"type": "ORGANIZATION", "value": "Metro Maintenance Services", "confidence": 0.85},
-            {"type": "ID", "value": "KM-2024-0542", "confidence": 0.95}
-        ]
-        key_info = {
-            "amount": "45000.00 INR",
-            "vendor": "Metro Maintenance Services",
-            "status": "Pending Approval"
-        }
-    elif category == "ENGINEERING":
-        entities = [
-            {"type": "PERSON", "value": "R. SHAJI", "confidence": 0.90},
-            {"type": "LOCATION", "value": "Aluva to Kalamassery", "confidence": 0.88},
-            {"type": "PROJECT", "value": "Track Maintenance Phase 2", "confidence": 0.85}
-        ]
-        key_info = {
-            "project_status": "In Progress",
-            "inspection_result": "All systems operational",
-            "engineer": "R. SHAJI"
-        }
-    else:
-        entities = [
-            {"type": "ORGANIZATION", "value": "Kochi Metro Rail Limited", "confidence": 0.95},
-            {"type": "DATE", "value": datetime.utcnow().strftime('%Y-%m-%d'), "confidence": 0.90}
-        ]
-        key_info = {
-            "document_type": f"{category} Document",
-            "processing_date": datetime.utcnow().isoformat()
-        }
+        result = await extractor.extract(extract_request)
 
-    return {
-        "entities": entities,
-        "key_info": key_info,
-        "entity_count": len(entities)
-    }
+        logger.info(f"✅ Extracted {result.get('entity_count', 0)} entities")
+        return result
+
+    except Exception as e:
+        logger.error(f"Entity extraction failed: {e}")
+        # Fallback to basic extraction
+        return {
+            "entities": [
+                {"type": "ORGANIZATION", "value": "Kochi Metro Rail Limited", "confidence": 0.85},
+                {"type": "DATE", "value": datetime.utcnow().strftime('%Y-%m-%d'), "confidence": 0.90}
+            ],
+            "key_info": {
+                "document_type": classification.get('category', 'GENERAL'),
+                "processing_date": datetime.utcnow().isoformat()
+            },
+            "entity_count": 2
+        }
 
 
 async def calculate_priority(classification: Dict[str, Any], extraction: Dict[str, Any], filename: str) -> Dict[str, Any]:
     """Calculate document priority based on category and content."""
     logger.info("⚡ Calculating priority")
 
-    category = classification.get('category', 'GENERAL')
+    try:
+        # Initialize scorer service
+        scorer = ScorerService()
 
-    # Base priority by category
-    base_priority = {
-        'SAFETY': 9,
-        'ENGINEERING': 7,
-        'FINANCIAL': 6,
-        'HR': 5,
-        'OPERATIONAL': 4
-    }.get(category, 4)
+        # Perform priority scoring
+        from ..schemas.requests import PriorityRequest
+        priority_request = PriorityRequest(
+            category=classification.get('category', 'OPERATIONAL'),
+            entities=extraction.get('entities', []),
+            metadata={
+                'filename': filename,
+                'key_info': extraction.get('key_info', {})
+            }
+        )
 
-    # Adjust based on urgency keywords
-    urgency_keywords = ['urgent', 'critical', 'emergency', 'immediate', 'asap', 'priority']
-    text_to_check = filename.lower() + " " + str(extraction.get('key_info', {})).lower()
+        result = await scorer.score(priority_request)
 
-    if any(keyword in text_to_check for keyword in urgency_keywords):
-        base_priority = min(10, base_priority + 2)
+        logger.info(f"✅ Priority calculated: {result.get('priority_level')} ({result.get('priority_score', 0)}/10)")
+        return result
 
-    priority_level = "HIGH" if base_priority >= 8 else "MEDIUM" if base_priority >= 6 else "LOW"
+    except Exception as e:
+        logger.error(f"Priority calculation failed: {e}")
+        # Fallback to basic priority
+        category = classification.get('category', 'OPERATIONAL')
+        base_priority = {'SAFETY': 9, 'ENGINEERING': 7, 'FINANCIAL': 6, 'HR': 5, 'OPERATIONAL': 4}.get(category, 4)
+        priority_level = "HIGH" if base_priority >= 8 else "MEDIUM" if base_priority >= 6 else "LOW"
 
-    return {
-        "priority_score": base_priority,
-        "priority_level": priority_level,
-        "factors": {
-            "category": category,
-            "urgency_detected": any(keyword in text_to_check for keyword in urgency_keywords)
+        return {
+            "priority_score": base_priority,
+            "priority_level": priority_level,
+            "factors": {"category": category}
         }
-    }
 
 
 async def generate_summary(text: str, classification: Dict[str, Any], extraction: Dict[str, Any]) -> Dict[str, Any]:
     """Generate document summary."""
     logger.info("📝 Generating summary")
 
-    category = classification.get('category', 'GENERAL')
-    key_info = extraction.get('key_info', {})
+    try:
+        # Initialize summarizer service
+        summarizer = SummarizerService()
 
-    # Generate summary based on document type
-    if category == "SAFETY":
-        summary = f"Safety incident report documenting {key_info.get('incident_type', 'operational issue')}. Status: {key_info.get('status', 'Under review')}. Requires safety team attention."
-        action_items = [
-            "Review incident details",
-            "Update safety protocols if needed",
-            "File incident report"
-        ]
-    elif category == "FINANCIAL":
-        summary = f"Financial document for {key_info.get('vendor', 'services')} with amount {key_info.get('amount', 'specified')}. Status: {key_info.get('status', 'Pending review')}."
-        action_items = [
-            "Verify vendor details",
-            "Approve payment authorization",
-            "Update financial records"
-        ]
-    elif category == "ENGINEERING":
-        summary = f"Engineering report on {key_info.get('project_status', 'project activities')}. {key_info.get('inspection_result', 'Technical review completed')}."
-        action_items = [
-            "Review technical specifications",
-            "Schedule follow-up inspection",
-            "Update project status"
-        ]
-    else:
-        summary = f"Administrative document processed successfully. Category: {category}. Contains operational information requiring departmental review."
-        action_items = [
-            "Route to appropriate department",
-            "Review document content",
-            "Update records"
-        ]
+        # Perform summarization
+        from ..schemas.requests import SummarizeRequest
+        summarize_request = SummarizeRequest(
+            text=text,
+            max_length=200,
+            include_key_points=True,
+            category=classification.get('category')
+        )
 
-    return {
-        "summary": summary,
-        "action_items": action_items,
-        "word_count": len(text.split()),
-        "confidence": 0.85
-    }
+        result = await summarizer.summarize(summarize_request)
+
+        logger.info(f"✅ Summary generated ({result.get('word_count', 0)} words)")
+        return result
+
+    except Exception as e:
+        logger.error(f"Summary generation failed: {e}")
+        # Fallback to basic summary
+        category = classification.get('category', 'OPERATIONAL')
+        word_count = len(text.split())
+
+        return {
+            "summary": f"{category} document processed successfully. Contains {word_count} words requiring departmental review.",
+            "action_items": ["Route to appropriate department", "Review document content"],
+            "word_count": word_count,
+            "confidence": 0.75
+        }
