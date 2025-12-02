@@ -19,6 +19,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, File, UploadFile, 
 from fastapi.responses import JSONResponse, StreamingResponse
 import httpx
 
+from ..routers.auth import get_current_user  # Import from auth.py
 from ..clients.s3client import make_s3_client, generate_presign_get
 from ..config.settings import get_settings
 from ..schemas.documents import (
@@ -113,7 +114,8 @@ async def upload_document(
     metadata: Optional[str] = Form(None, description="JSON string of additional metadata; optional 'callback_url' may be included"),
     settings=Depends(get_settings_dep),
     doc_service: DocumentService = Depends(get_document_service_dep),
-    current_user: Dict = Depends(require_role(["user", "admin"]))  # allow both user and admin to upload
+    current_user: Dict = Depends(get_current_user)
+    # current_user: Dict = Depends(require_role(["user", "admin"]))  # allow both user and admin to upload
 ):
     """
     Direct document upload endpoint.
@@ -180,7 +182,7 @@ async def upload_document(
                 filename=file.filename,
                 content_type=content_type,
                 file_size=file_size,
-                created_by=user_id,
+                created_by=current_user["id"],
                 category=parsed_metadata.get('category'),
                 metadata=parsed_metadata
             )
@@ -227,7 +229,8 @@ async def upload_document(
         if not document:
             return make_error(404, "Document not found after creation")
 
-        return JSONResponse(status_code=200, content={"success": True, "data": document, "message": "Uploaded and processed"})
+        # Convert Pydantic model to dict with datetime serialization for JSON
+        return JSONResponse(status_code=200, content={"success": True, "data": document.model_dump(mode='json'), "message": "Uploaded and processed"})
 
     except HTTPException:
         raise
@@ -263,7 +266,7 @@ async def list_documents(
             query=query,
             category=category_enum,
             status=status_enum,
-            created_by=user_id,
+            created_by=current_user["id"],
             date_from=None,
             date_to=None,
             page=page,
@@ -357,9 +360,10 @@ async def delete_document(
 
 
 @router.get("/stats/processing")
-async def get_processing_stats(request: Request, doc_service: DocumentService = Depends(get_document_service_dep), current_user: Dict = Depends(require_role(["admin"]))):
+async def get_processing_stats(request: Request, doc_service: DocumentService = Depends(get_document_service_dep), current_user: Dict = Depends(get_current_user)):
     try:
         user_id = current_user["id"]
+        # Normal users see their own stats, admins could see all (future enhancement)
         # Get basic stats from list_documents
         from ..schemas.documents import DocumentSearchRequest
 

@@ -117,30 +117,24 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     token = credentials.credentials
 
     # Demo token fast-path
+    # if token.startswith("demo:"):
+    #     try:
+    #         demo_info = parse_demo_token(token)
+    #         return {
+    #             "id": demo_info["id"],
+    #             "email": demo_info.get("email"),
+    #             "role": demo_info.get("role"),
+    #             "auth_method": "demo"
+    #         }
+    #     except HTTPException:
+    #         raise
+
+    # Try demo token first (for testing)
     if token.startswith("demo:"):
-        try:
-            demo_info = parse_demo_token(token)
-            return {
-                "id": demo_info["id"],
-                "email": demo_info.get("email"),
-                "role": demo_info.get("role"),
-                "auth_method": "demo"
-            }
-        except HTTPException:
-            raise
+        return parse_demo_token(token)
 
     # Otherwise validate as real JWT
-    payload = await jwt_validator.validate_token(token)
-    return {
-        "id": payload.get("sub"),
-        "email": payload.get("email"),
-        "user_metadata": payload.get("user_metadata", {}),
-        "app_metadata": payload.get("app_metadata", {}),
-        "aud": payload.get("aud"),
-        "exp": payload.get("exp"),
-        "iat": payload.get("iat"),
-        "auth_method": "supabase"
-    }
+    return await jwt_validator.validate_token(token)
 
 # -------------------------
 # Helper: require_role dependency factory

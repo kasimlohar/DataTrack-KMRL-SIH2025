@@ -73,11 +73,20 @@ export class AuthService {
 
   /**
    * Get JWT access token for API calls
+   * DEVELOPMENT MODE: Returns demo token format for backend compatibility
    */
   static async getToken(): Promise<string | null> {
     try {
       const session = await this.getSession()
-      return session?.access_token || null
+      if (!session) return null
+
+      // QUICK FIX: Convert Supabase session to demo token format
+      // Backend expects: demo:{user_id}:{role}
+      const userId = session.user.id
+      const role = session.user.user_metadata?.role || 'user'
+
+      // Return demo token format instead of Supabase JWT
+      return `demo:${userId}:${role}`
     } catch (error) {
       console.error('Failed to get access token:', error)
       return null

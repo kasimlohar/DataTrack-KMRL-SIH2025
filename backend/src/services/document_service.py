@@ -18,6 +18,15 @@ from ..schemas.documents import DocumentStatus, DocumentCategory, DocumentMetada
 logger = logging.getLogger(__name__)
 
 
+def _normalize_status(status: str) -> str:
+    """Normalize legacy status values to current enum values."""
+    status_map = {
+        "UPLOADED": "UPLOADING",  # Legacy status -> current enum
+        "PENDING": "UPLOADING",   # Legacy status -> current enum
+    }
+    return status_map.get(status, status)
+
+
 class DocumentService:
     """Service for document database operations."""
 
@@ -365,17 +374,34 @@ class DocumentService:
         content: str,
         processing_results: Dict[str, Any]
     ):
-        """Create a document version with extracted content and results."""
+        """Create a document version matching actual schema from 001_initial_schema.sql"""
         try:
-            version_result = self.supabase.table("document_versions").insert({
+            # Get parent document for metadata
+            doc = await self.get_document(document_id)
+            if not doc:
+                logger.warning(f"Cannot create version - document {document_id} not found")
+                return
+
+            # Match actual schema columns from 001_initial_schema.sql
+            # Columns: id, document_id, storage_path, storage_provider, sha256, mime_type,
+            # size_bytes, uploaded_at (DEFAULT now()), uploader_id, metadata
+            version_data = {
                 "id": str(uuid4()),
                 "document_id": document_id,
-                "version_number": 1,  # For now, always version 1
-                "content": content,
-                "content_type": "text/plain",
-                "metadata": processing_results,
-                "created_at": datetime.utcnow().isoformat()
-            }).execute()
+                "storage_path": doc.s3_key or f"documents/{doc.created_by}/{document_id}/processed",
+                "storage_provider": "s3",
+                "mime_type": doc.content_type,
+                "size_bytes": doc.file_size,
+                "uploader_id": doc.created_by,
+                "metadata": {
+                    **processing_results,
+                    "extracted_text_preview": content[:1000] if content else None,
+                    "processing_timestamp": datetime.utcnow().isoformat()
+                }
+                # uploaded_at uses DEFAULT now() - don't insert manually
+            }
+
+            version_result = self.supabase.table("document_versions").insert(version_data).execute()
 
             # Update document to point to this version
             if version_result.data:
@@ -383,9 +409,11 @@ class DocumentService:
                 self.supabase.table("documents").update({
                     "current_version_id": version_id
                 }).eq("id", document_id).execute()
+                logger.info(f"✅ Created document version {version_id} for document {document_id}")
 
         except Exception as e:
-            logger.error(f"Error creating document version: {e}")
+            # Non-critical - log warning but don't break upload flow
+            logger.warning(f"Non-critical: Document version creation failed for {document_id}: {e}")
 
     async def get_document(self, document_id: str, user_id: Optional[str] = None) -> Optional[DocumentMetadata]:
         """
@@ -419,6 +447,9 @@ class DocumentService:
                 return None
 
             doc_data = result.data[0]
+            # Normalize status before constructing Pydantic model
+            if "status" in doc_data:
+                doc_data["status"] = _normalize_status(doc_data["status"])
             return DocumentMetadata(**doc_data)
 
         except Exception as e:
@@ -479,7 +510,12 @@ class DocumentService:
 
             result = query.execute()
 
-            documents = [DocumentMetadata(**doc) for doc in result.data or []]
+            # Normalize status for each document before constructing Pydantic models
+            documents = []
+            for doc in result.data or []:
+                if "status" in doc:
+                    doc["status"] = _normalize_status(doc["status"])
+                documents.append(DocumentMetadata(**doc))
             total_count = result.count or 0
 
             return documents, total_count
