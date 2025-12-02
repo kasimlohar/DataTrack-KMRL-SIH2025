@@ -14,6 +14,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
 import httpx
 from datetime import datetime, timedelta
+import time
 
 from ..config.settings import get_settings
 
@@ -212,3 +213,46 @@ async def auth_health_check():
     except Exception as e:
         logger.exception("Auth health check failed")
         return {"success": False, "data": {"status": "unhealthy", "error": str(e)}, "message": "Auth unhealthy"}
+
+
+@router.post("/sse-token")
+async def generate_sse_token(current_user: Dict = Depends(get_current_user)):
+    """
+    Generate short-lived token for SSE connections.
+    Since EventSource cannot set Authorization headers, we need token in query param.
+    """
+    try:
+        settings = get_settings()
+        user_id = current_user.get("id")
+
+        if not user_id:
+            raise HTTPException(status_code=400, detail="User ID not found in token")
+
+        # Create short-lived JWT for SSE
+        payload = {
+            "sub": user_id,
+            "email": current_user.get("email"),
+            "auth_method": current_user.get("auth_method"),
+            "exp": int(time.time()) + settings.SSE_TOKEN_EXPIRY,
+            "iat": int(time.time()),
+            "purpose": "sse"
+        }
+
+        sse_token = jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
+
+        logger.info(f"Generated SSE token for user {user_id}")
+
+        return {
+            "success": True,
+            "data": {
+                "token": sse_token,
+                "expires_in": settings.SSE_TOKEN_EXPIRY,
+                "user_id": user_id
+            },
+            "message": "SSE token generated"
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Failed to generate SSE token")
+        raise HTTPException(status_code=500, detail="Failed to generate SSE token")

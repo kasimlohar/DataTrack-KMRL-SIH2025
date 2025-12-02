@@ -24,6 +24,8 @@ export interface SSEEventHandlers {
 export interface SSEConnectionOptions {
   /** API URL for SSE endpoint */
   url: string;
+  /** Auth token for fetching SSE token */
+  authToken?: string;
   /** Auto-reconnect on connection loss */
   autoReconnect?: boolean;
   /** Reconnection delay in ms */
@@ -43,6 +45,7 @@ export class SSEClient {
   private reconnectAttempts = 0;
   private isConnected = false;
   private reconnectTimeoutId: NodeJS.Timeout | null = null;
+  private sseToken: string | null = null;
 
   constructor(options: SSEConnectionOptions) {
     this.options = {
@@ -55,10 +58,43 @@ export class SSEClient {
   }
 
   /**
+   * Fetch SSE token from backend
+   */
+  private async fetchSSEToken(): Promise<string | null> {
+    if (!this.options.authToken) {
+      console.warn('⚠️ No auth token provided for SSE token fetch');
+      return null;
+    }
+
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
+      const response = await fetch(`${apiUrl}/auth/sse-token`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.options.authToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        console.error('❌ Failed to fetch SSE token:', response.statusText);
+        return null;
+      }
+
+      const data = await response.json();
+      console.log('✅ SSE token fetched successfully');
+      return data.data?.token || null;
+    } catch (error) {
+      console.error('❌ Error fetching SSE token:', error);
+      return null;
+    }
+  }
+
+  /**
    * Connect to SSE endpoint
    */
-  connect(): Promise<void> {
-    return new Promise((resolve, reject) => {
+  async connect(): Promise<void> {
+    return new Promise(async (resolve, reject) => {
       try {
         // Prevent multiple concurrent connections
         if (this.eventSource && this.eventSource.readyState === EventSource.OPEN) {
@@ -77,13 +113,27 @@ export class SSEClient {
         if (this.eventSource) {
           this.eventSource.close();
         }
-        // Build URL with query parameters
-        const url = new URL(this.options.url);
-        if (this.options.clientId) {
-          url.searchParams.set('client_id', this.options.clientId);
+
+        // Fetch SSE token if auth token is provided
+        if (this.options.authToken && !this.sseToken) {
+          this.sseToken = await this.fetchSSEToken();
         }
 
-        console.log(`🔄 Connecting to SSE: ${url.toString()}`);
+        // Build URL with query parameters
+        const url = new URL(this.options.url);
+
+        // Add SSE token to query if available
+        if (this.sseToken) {
+          url.searchParams.set('token', this.sseToken);
+          console.log('🔐 Using SSE token authentication');
+        } else if (this.options.clientId) {
+          url.searchParams.set('client_id', this.options.clientId);
+          console.log('🆔 Using client_id authentication');
+        } else {
+          console.log('⚠️ No authentication method available');
+        }
+
+        console.log(`🔄 Connecting to SSE: ${url.toString().replace(/token=[^&]+/, 'token=***')}`);
 
         this.eventSource = new EventSource(url.toString());
 
@@ -100,19 +150,10 @@ export class SSEClient {
             timestamp: new Date().toISOString()
           });
 
-          if (this.options.showToasts && this.reconnectAttempts > 0) {
-            toast.success('Real-time connection restored');
-          }
-
           resolve();
         };
 
-        // Handle messages
-        this.eventSource.onmessage = (event) => {
-          this.handleMessage(event);
-        };
-
-        // Handle errors
+        // Connection error
         this.eventSource.onerror = (event) => {
           console.error('❌ SSE connection error:', {
             readyState: this.eventSource?.readyState,
@@ -166,6 +207,7 @@ export class SSEClient {
     }
 
     this.isConnected = false;
+    this.sseToken = null; // Clear token on disconnect
   }
 
   /**
@@ -268,19 +310,10 @@ export class SSEClient {
     // Ping event (keep-alive)
     this.eventSource.addEventListener('ping', (event) => {
       const data = JSON.parse(event.data);
-      console.debug('🏓 Ping received:', data.timestamp);
+      console.log('🏓 Ping received:', data);
 
       this.handlers.onPing?.(data);
     });
-  }
-
-  private handleMessage(event: MessageEvent): void {
-    try {
-      const data = JSON.parse(event.data);
-      console.log('📨 SSE message:', data);
-    } catch (error) {
-      console.error('❌ Failed to parse SSE message:', error);
-    }
   }
 
   private scheduleReconnect(): void {
@@ -329,6 +362,8 @@ export class SSEClient {
     this.reconnectTimeoutId = setTimeout(() => {
       // Double-check connection state before reconnecting
       if (!this.isConnected || this.eventSource?.readyState !== EventSource.OPEN) {
+        // Clear SSE token before reconnecting to fetch a fresh one
+        this.sseToken = null;
         this.handlers.onReconnect?.();
         this.connect().catch(error => {
           console.error('❌ Reconnection failed:', error);
@@ -349,6 +384,7 @@ let globalSSEClient: SSEClient | null = null;
 export function initializeSSE(options: Partial<SSEConnectionOptions> = {}): SSEClient {
   const defaultOptions: SSEConnectionOptions = {
     url: options.url || `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/realtime/updates`,
+    authToken: options.authToken, // Pass auth token for SSE token fetching
     autoReconnect: true,
     reconnectDelay: 8000, // 8 second delay to prevent rapid reconnections
     maxReconnectAttempts: 2, // Only 2 attempts

@@ -53,6 +53,14 @@ class Settings(BaseSettings):
     # Server
     HOST: str = "0.0.0.0"
     PORT: int = 8001
+    SECRET_KEY: str = Field(
+        default="datatrack-secret-key-change-in-production",
+        description="Secret key for JWT signing (SSE tokens, etc.)"
+    )
+    SSE_TOKEN_EXPIRY: int = Field(
+        default=300,
+        description="SSE token expiry time in seconds (default: 5 minutes)"
+    )
 
     # Gemini AI
     GEMINI_API_KEY: str = Field(default="", description="Google Gemini API Key")

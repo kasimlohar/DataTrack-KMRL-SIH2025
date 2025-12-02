@@ -8,27 +8,86 @@ Real-time SSE endpoints for document processing updates (simplified).
   which can emit a document_processed or notification event to a target user.
 """
 import logging
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from fastapi.responses import StreamingResponse
 from typing import Optional, Dict, Any
 
 from ..utils.auth import optional_auth, AuthUser
 from ..services.sse_service import sse_manager, create_sse_response, emit_document_processed, emit_notification
+from ..config.settings import get_settings
 
 logger = logging.getLogger(__name__)
+
+
+async def validate_sse_token(token: Optional[str]) -> Optional[Dict[str, Any]]:
+    """
+    Validate SSE token from query parameter.
+    Returns user info if valid, None if invalid/missing.
+    """
+    if not token:
+        return None
+
+    try:
+        settings = get_settings()
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=["HS256"],
+            options={"verify_exp": True}
+        )
+
+        # Verify it's an SSE token
+        if payload.get("purpose") != "sse":
+            logger.warning("Token is not an SSE token")
+            return None
+
+        return {
+            "id": payload.get("sub"),
+            "email": payload.get("email"),
+            "auth_method": payload.get("auth_method", "sse_token")
+        }
+    except jwt.ExpiredSignatureError:
+        logger.warning("SSE token has expired")
+        return None
+    except jwt.InvalidTokenError as e:
+        logger.warning(f"Invalid SSE token: {e}")
+        return None
+    except Exception as e:
+        logger.error(f"SSE token validation error: {e}")
+        return None
+
+
 router = APIRouter(prefix="/api/realtime", tags=["realtime"])
 
 
 @router.get("/updates")
 async def realtime_updates(
+    token: Optional[str] = Query(None, description="SSE authentication token"),
     user: Optional[AuthUser] = Depends(optional_auth),
     client_id: Optional[str] = Query(None, description="Optional client identifier")
 ) -> StreamingResponse:
     """
     Subscribe to real-time updates via Server-Sent Events (SSE).
-    If an authenticated user exists, events are scoped to that user; otherwise client_id may be used for demo.
+
+    Authentication priority:
+    1. token query parameter (from /auth/sse-token)
+    2. Authorization header (if provided)
+    3. client_id for anonymous/demo access
     """
-    effective_user_id = user.id if user else (client_id or "anonymous")
+    # Priority 1: Validate token query param
+    token_user = await validate_sse_token(token) if token else None
+
+    # Determine effective user ID
+    if token_user:
+        effective_user_id = token_user["id"]
+        logger.info(f"SSE connection via token auth: {effective_user_id}")
+    elif user:
+        effective_user_id = user.id
+        logger.info(f"SSE connection via header auth: {effective_user_id}")
+    else:
+        effective_user_id = client_id or "anonymous"
+        logger.info(f"SSE connection anonymous: {effective_user_id}")
 
     try:
         connection = sse_manager.add_connection(effective_user_id)
