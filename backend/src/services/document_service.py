@@ -27,6 +27,31 @@ async def run_sync(f, *args, **kwargs):
     return await asyncio.to_thread(functools.partial(f, *args, **kwargs))
 
 
+# =============================================
+# JSONB SERIALIZATION HELPER
+# =============================================
+def _to_plain(obj):
+    """
+    Convert Pydantic models, dataclass-like objects, or complex types to JSON-serializable primitives.
+    Prevents serialization errors when saving to JSONB columns.
+    """
+    try:
+        if obj is None:
+            return None
+        # Pydantic v2 models
+        if hasattr(obj, "model_dump"):
+            return obj.model_dump()
+        # Pydantic v1 models
+        if hasattr(obj, "dict"):
+            return obj.dict()
+        # Primitives and dict/list pass-through
+        return obj
+    except Exception as e:
+        # Last-resort: convert to string to avoid DB crash
+        logger.warning(f"Failed to serialize object to plain dict, converting to string: {e}")
+        return str(obj)
+
+
 def _normalize_status(status: str) -> str:
     """Normalize legacy status values to current enum values."""
     status_map = {
@@ -348,18 +373,19 @@ class DocumentService:
             }
 
             if ocr_result:
-                update_data["ocr_result"] = ocr_result
+                update_data["ocr_result"] = _to_plain(ocr_result)
             if classification_result:
-                update_data["classification_result"] = classification_result
+                update_data["classification_result"] = _to_plain(classification_result)
                 # Update category if classified
-                if "category" in classification_result:
-                    update_data["category"] = classification_result["category"]
+                classification_plain = _to_plain(classification_result)
+                if isinstance(classification_plain, dict) and "category" in classification_plain:
+                    update_data["category"] = classification_plain["category"]
             if extraction_result:
-                update_data["extraction_result"] = extraction_result
+                update_data["extraction_result"] = _to_plain(extraction_result)
             if priority_result:
-                update_data["priority_result"] = priority_result
+                update_data["priority_result"] = _to_plain(priority_result)
             if summary_result:
-                update_data["summary_result"] = summary_result
+                update_data["summary_result"] = _to_plain(summary_result)
             if extracted_text:
                 update_data["extracted_text"] = extracted_text[:10000]  # Limit text length
             if status:
@@ -415,6 +441,9 @@ class DocumentService:
             # Match actual schema columns from 001_initial_schema.sql
             # Columns: id, document_id, storage_path, storage_provider, sha256, mime_type,
             # size_bytes, uploaded_at (DEFAULT now()), uploader_id, metadata
+            # Convert processing_results to plain dict to avoid Pydantic serialization issues
+            processing_results_plain = _to_plain(processing_results)
+
             version_data = {
                 "id": str(uuid4()),
                 "document_id": document_id,
@@ -424,7 +453,7 @@ class DocumentService:
                 "size_bytes": doc.file_size,
                 "uploader_id": doc.created_by,
                 "metadata": {
-                    **processing_results,
+                    **(processing_results_plain if isinstance(processing_results_plain, dict) else {}),
                     "extracted_text_preview": content[:1000] if content else None,
                     "processing_timestamp": datetime.utcnow().isoformat()
                 }
