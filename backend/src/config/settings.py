@@ -21,9 +21,9 @@ DOTENV_PATH = BACKEND_DIR / ".env"
 # Explicitly load .env file BEFORE Settings class is instantiated
 if DOTENV_PATH.exists():
     load_dotenv(dotenv_path=DOTENV_PATH, override=True)
-    print(f"✅ Loaded .env from: {DOTENV_PATH}")
+    print(f"[OK] Loaded .env from: {DOTENV_PATH}")
 else:
-    print(f"⚠️ .env file not found at: {DOTENV_PATH}")
+    print(f"[WARN] .env file not found at: {DOTENV_PATH}")
 
 
 class Settings(BaseSettings):
@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     AWS_SECRET_ACCESS_KEY: Optional[str] = None
     S3_BUCKET: str = Field(default="datatrack-docs")
     S3_REGION: str = Field(default="ap-south-1")
-    S3_ENDPOINT_URL: Optional[str] = Field(default=None)  # ✅ None for AWS S3
+    S3_ENDPOINT_URL: Optional[str] = Field(default=None)  # None for AWS S3
 
     # Server
     HOST: str = "0.0.0.0"
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
         if v and v.strip():
             v = v.strip()
             os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = v
-            print(f"✅ Set GOOGLE_APPLICATION_CREDENTIALS: {v}")
+            print(f"[OK] Set GOOGLE_APPLICATION_CREDENTIALS: {v}")
         return v
 
     # Caching disabled - no external cache service
@@ -139,9 +139,9 @@ class Settings(BaseSettings):
     def validate_s3_endpoint(cls, v: Optional[str]) -> Optional[str]:
         """Validate S3 endpoint URL - should be None for AWS S3."""
         if v == "":
-            return None  # ✅ Empty string → None
+            return None  # Empty string -> None
         if v and v.startswith("https://") and ".s3." in v:
-            # ✅ Strip bucket name if accidentally included
+            # Strip bucket name if accidentally included
             if v.count(".s3.") == 1:
                 parts = v.split(".s3.")
                 # Extract region endpoint only
@@ -158,7 +158,7 @@ class Settings(BaseSettings):
             "region_name": self.S3_REGION,
         }
 
-        # ✅ Only add endpoint_url for MinIO/custom S3
+        # Only add endpoint_url for MinIO/custom S3
         if self.S3_ENDPOINT_URL:
             config["endpoint_url"] = self.S3_ENDPOINT_URL
 
@@ -190,11 +190,11 @@ class Settings(BaseSettings):
         if not v or v == "":
             v = os.environ.get("GEMINI_API_KEY", "")
 
-        # ✅ FIX: Warn instead of raise to allow running without AI features
+        # FIX: Warn instead of raise to allow running without AI features
         if not v or v.strip() == "":
             print(
                 "\n" + "="*60 + "\n"
-                "⚠️ WARNING: GEMINI_API_KEY is not configured!\n"
+                "[WARN] WARNING: GEMINI_API_KEY is not configured!\n"
                 "="*60 + "\n"
                 "AI features (classification, extraction, summarization) will be disabled.\n"
                 "To enable AI features:\n"
@@ -207,7 +207,7 @@ class Settings(BaseSettings):
 
         return v.strip()
 
-    # ✅ Add AWS credential helper methods
+    # Add AWS credential helper methods
     def get_aws_access_key(self) -> str:
         """
         Get AWS access key from either naming convention.
@@ -264,11 +264,11 @@ def get_settings() -> Settings:
     global _settings_instance
     if _settings_instance is None:
         _settings_instance = Settings()
-        # ✅ FIX: Don't log API keys in production
+        # FIX: Don't log API keys in production
         if _settings_instance.GEMINI_API_KEY:
-            print(f"✅ Settings loaded with AI features enabled")
+            print(f"[OK] Settings loaded with AI features enabled")
         else:
-            print(f"⚠️ Settings loaded with AI features DISABLED (no API key)")
+            print(f"[WARN] Settings loaded with AI features DISABLED (no API key)")
         print(f"   Model: {_settings_instance.GEMINI_MODEL}")
     return _settings_instance
 

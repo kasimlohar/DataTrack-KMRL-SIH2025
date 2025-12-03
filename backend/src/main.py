@@ -377,13 +377,13 @@ async def generate_embeddings(request: EmbeddingRequest):
     try:
         from .models.embeddings import get_embeddings_service
         from .schemas.responses import EmbeddingResult
-        
+
         svc = get_embeddings_service()
         embeddings = await svc.generate_embeddings_batch(
-            texts=request.texts, 
+            texts=request.texts,
             task_type=request.task_type
         )
-        
+
         processing_time = (time.time() - start_time) * 1000
         result = EmbeddingResult(
             embeddings=embeddings,
@@ -391,7 +391,7 @@ async def generate_embeddings(request: EmbeddingRequest):
             dimensions=len(embeddings[0]) if embeddings else 0,
             token_count=sum(len(t) // 4 for t in request.texts)
         )
-        
+
         return EmbeddingResponse(
             success=True,
             data=result,

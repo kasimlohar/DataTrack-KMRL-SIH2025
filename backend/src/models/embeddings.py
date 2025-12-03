@@ -95,8 +95,8 @@ class EmbeddingsService:
         # Check cache first
         if use_cache:
             cache_key = self._get_cache_key(text, task_type)
-            cache = await get_cache()
-            cached = await cache.get(cache_key)
+            cache = get_cache()  # ✅ FIX: Don't await - returns instance directly
+            cached = await cache.get(cache_key)  # ✅ Await the cache method
             if cached:
                 self._cache_hits += 1
                 logger.debug(f"Embedding cache hit for text hash: {cache_key[:16]}")
@@ -122,8 +122,8 @@ class EmbeddingsService:
 
             # Cache the result
             if use_cache:
-                cache = await get_cache()
-                await cache.set(cache_key, embedding, ttl=86400)  # 24h cache
+                cache = get_cache()  # ✅ FIX: Don't await - returns instance directly
+                await cache.set(cache_key, embedding, ttl=86400)  # ✅ Await the cache method
 
             return embedding
 
@@ -151,16 +151,16 @@ class EmbeddingsService:
             List of embedding vectors
         """
         embeddings = []
-        cache = await get_cache() if use_cache else None
+        cache = get_cache() if use_cache else None  # ✅ FIX: Don't await - get_cache() returns instance directly
 
         # Check cache for all texts first
         uncached_indices = []
         uncached_texts = []
 
         for i, text in enumerate(texts):
-            if use_cache:
+            if use_cache and cache:
                 cache_key = self._get_cache_key(text, task_type)
-                cached = await cache.get(cache_key)
+                cached = await cache.get(cache_key)  # ✅ Await the cache.get() method, not get_cache()
                 if cached:
                     embeddings.append((i, cached))
                     self._cache_hits += 1
