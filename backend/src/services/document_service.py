@@ -406,19 +406,18 @@ class DocumentService:
             # Match actual schema columns from 001_initial_schema.sql
             # Columns: id, document_id, storage_path, storage_provider, sha256, mime_type,
             # size_bytes, uploaded_at (DEFAULT now()), uploader_id, metadata
-            # Convert processing_results to plain dict to avoid Pydantic serialization issues
-            processing_results_plain = _to_plain(processing_results)
-
             version_data = {
                 "id": str(uuid4()),
                 "document_id": document_id,
                 "storage_path": doc.s3_key or f"documents/{doc.created_by}/{document_id}/processed",
-                "storage_provider": "s3",
+                "s3_key": doc.s3_key,
+                "storage_provider": "s3",  # ✅ FIX: consistent with deployments on S3 Storage
                 "mime_type": doc.content_type,
                 "size_bytes": doc.file_size,
                 "uploader_id": doc.created_by,
                 "metadata": {
-                    **(processing_results_plain if isinstance(processing_results_plain, dict) else {}),
+                    # ✅ FIX: Ensure all processing_results values are serialized to plain JSON
+                    **{k: _to_plain(v) for k, v in (processing_results or {}).items()},
                     "extracted_text_preview": content[:1000] if content else None,
                     "processing_timestamp": datetime.utcnow().isoformat()
                 }
