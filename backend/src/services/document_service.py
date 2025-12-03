@@ -10,7 +10,6 @@ from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any, Tuple
 from uuid import uuid4
 
-import asyncpg
 from supabase import Client
 
 from ..config.settings import get_settings
@@ -104,6 +103,9 @@ class DocumentService:
         Uses centralized client from clients/supabase_client.py to ensure
         server-side operations always use SERVICE_ROLE key, never ANON key.
         This bypasses RLS and allows server writes.
+
+        Returns:
+            Optional[Client]: Supabase admin client, or None if unavailable
         """
         if not self._supabase:
             try:
@@ -112,7 +114,7 @@ class DocumentService:
                 logger.info("Supabase admin client initialized for DocumentService")
             except Exception as e:
                 logger.error(f"Failed to get Supabase admin client: {e}")
-                # Return None to indicate client unavailable
+                # Return None to allow fallback behavior
                 return None
         return self._supabase
 
