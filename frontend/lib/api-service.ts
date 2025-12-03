@@ -158,14 +158,29 @@ export const uploadAPI = {
 // Document management API calls
 export const documentAPI = {
   /**
-   * Get document metadata and processing results
+   * Get document metadata and processing results with optional presigned download URL.
+   *
+   * @param documentId - Document UUID
+   * @param includeURL - Include presigned download URL in response (default: true)
+   * @param urlExpiresIn - URL expiration time in seconds (default: 3600 = 1 hour)
+   * @returns Document metadata with download_url and download_url_expires_at if includeURL is true
    */
-  async getDocument(documentId: string) {
+  async getDocument(
+    documentId: string,
+    includeURL: boolean = true,
+    urlExpiresIn: number = 3600
+  ) {
     await requireAuth();
     const userId = await getUserId();
     const headers = await getHeaders();
 
-    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}?user_id=${userId}`, {
+    const params = new URLSearchParams({
+      user_id: userId,
+      include_url: String(includeURL),
+      url_expires_in: String(urlExpiresIn)
+    });
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}?${params}`, {
       method: 'GET',
       headers
     });
@@ -181,7 +196,8 @@ export const documentAPI = {
       throw new Error(error.detail || `HTTP ${response.status}`);
     }
 
-    return await response.json();
+    const result = await response.json();
+    return result.data || result; // Extract data from API response wrapper
   },
 
   /**

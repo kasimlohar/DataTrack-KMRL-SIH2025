@@ -304,15 +304,46 @@ async def list_documents(
 async def get_document_metadata(
     request: Request,
     document_id: str,
+    include_url: bool = Query(True, description="Include presigned download URL in response"),
+    url_expires_in: int = Query(3600, ge=300, le=86400, description="URL expiration time in seconds (5min-24hrs)"),
     doc_service: DocumentService = Depends(get_document_service_dep),
-    current_user: Dict = Depends(require_role(["user", "admin"]))
+    current_user: Dict = Depends(require_role(["user", "admin"])),
+    settings = Depends(get_settings_dep)
 ):
+    """Get document metadata with optional presigned download URL."""
     user_id = current_user["id"]
     try:
         document = await doc_service.get_document(document_id, user_id)
         if not document:
             return make_error(404, "Document not found")
-        return JSONResponse(status_code=200, content={"success": True, "data": document, "message": "Document metadata retrieved"})
+
+        # Convert to dict for JSON response
+        response_data = document.model_dump(mode='json') if hasattr(document, 'model_dump') else document
+
+        # Generate presigned download URL if requested and S3 key exists
+        if include_url and hasattr(document, 's3_key') and document.s3_key:
+            try:
+                download_url = generate_presign_get(
+                    bucket=settings.S3_BUCKET,
+                    key=document.s3_key,
+                    expires_in=url_expires_in
+                )
+
+                # Add URL and expiry timestamp to response
+                response_data["download_url"] = download_url
+                response_data["download_url_expires_at"] = (
+                    datetime.utcnow() + timedelta(seconds=url_expires_in)
+                ).isoformat() + "Z"
+
+                logger.info(f"Generated presigned URL: doc={document_id} user={user_id} expires_in={url_expires_in}s")
+
+            except Exception as url_error:
+                logger.error(f"Failed to generate presigned URL for doc={document_id}: {url_error}")
+                # Don't fail the entire request, just omit the URL
+                response_data["download_url"] = None
+                response_data["download_url_expires_at"] = None
+
+        return JSONResponse(status_code=200, content={"success": True, "data": response_data, "message": "Document metadata retrieved"})
     except Exception as e:
         logger.exception("Get metadata failed")
         raise HTTPException(status_code=500, detail=str(e))

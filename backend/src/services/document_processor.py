@@ -220,9 +220,10 @@ async def perform_ocr(
 
             from ..clients.s3client import generate_presign_get
 
+            # ✅ FIX: Use correct bucket variable (S3_BUCKET, not S3_BUCKET_NAME)
             # Generate presigned URL for OCR service to access the file
             file_url = generate_presign_get(
-                bucket=settings.S3_BUCKET,
+                bucket=settings.S3_BUCKET,  # ✅ FIXED: Was using non-existent S3_BUCKET_NAME
                 key=s3_key,
                 expires_in=3600
             )

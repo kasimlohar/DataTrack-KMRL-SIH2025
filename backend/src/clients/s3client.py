@@ -5,33 +5,32 @@ from ..config.settings import get_settings
 
 def make_s3_client():
     """
-    Create S3 client configured for AWS S3 or MinIO.
-    Reads S3_ENDPOINT_URL from settings for MinIO compatibility.
+    Create S3 client with SigV4 and virtual addressing for presigned URL compatibility.
+
+    Virtual addressing ensures presigned URLs use regional endpoints (e.g., s3.ap-south-1.amazonaws.com)
+    which is required for signature matching. Path-style addressing would cause SignatureDoesNotMatch
+    errors when the presigned URL host differs from the signing region.
+
+    For MinIO or custom S3 endpoints: Set S3_ENDPOINT_URL in .env and ensure it matches your region.
     """
     settings = get_settings()
 
-    # Create config with proper timeouts and retry settings
+    # ✅ SigV4 required for AWS regions; virtual addressing ensures region-aware URLs
     config = Config(
         signature_version="s3v4",
-        s3={'addressing_style': 'path'},
-        retries={
-            'max_attempts': 2,
-            'mode': 'standard'
-        },
-        connect_timeout=10,
-        read_timeout=10
+        s3={'addressing_style': 'virtual'},  # Critical: ensures bucket.s3.<region>.amazonaws.com format
     )
 
-    # Build client parameters
+    # ✅ Use helper methods for proper credential fallback (S3_ACCESS_KEY or AWS_ACCESS_KEY_ID)
     client_params = {
         "service_name": "s3",
-        "aws_access_key_id": settings.S3_ACCESS_KEY,
-        "aws_secret_access_key": settings.S3_SECRET_KEY,
-        "region_name": settings.S3_REGION,
+        "aws_access_key_id": settings.get_aws_access_key(),
+        "aws_secret_access_key": settings.get_aws_secret_key(),
+        "region_name": settings.S3_REGION,  # Critical: must match bucket's actual region
         "config": config
     }
 
-    # Only add endpoint_url if it's not None (for MinIO compatibility)
+    # ✅ Only set endpoint for MinIO/custom S3 (not AWS S3)
     if settings.S3_ENDPOINT_URL:
         client_params["endpoint_url"] = settings.S3_ENDPOINT_URL
 
@@ -68,7 +67,7 @@ def generate_presign_put(bucket: str, key: str, content_type: str, expires_in: i
 
 def generate_presign_get(bucket: str, key: str, expires_in: int = 3600):
     """
-    Generate presigned URL for downloading a file from S3/MinIO.
+    Generate presigned URL for downloading a file from S3.
 
     Args:
         bucket: S3 bucket name
@@ -76,11 +75,28 @@ def generate_presign_get(bucket: str, key: str, expires_in: int = 3600):
         expires_in: URL expiration time in seconds (default 1 hour)
 
     Returns:
-        Presigned URL string
+        Presigned URL string with regional endpoint (e.g., https://bucket.s3.ap-south-1.amazonaws.com/...)
+
+    Raises:
+        Exception: If S3 client fails or URL generation fails
+
+    Note: Generated URLs use virtual addressing with regional endpoints to ensure
+    signature compatibility. If you get SignatureDoesNotMatch errors:
+    - Check system clock (must be within 5 minutes of AWS time)
+    - Verify S3_REGION matches bucket's actual region
+    - Ensure no proxy is rewriting the Host header
+    - Confirm S3_ENDPOINT_URL is not set for AWS S3 (should be None/empty)
     """
-    s3 = make_s3_client()
-    return s3.generate_presigned_url(
-        "get_object",
-        Params={"Bucket": bucket, "Key": key},
-        ExpiresIn=expires_in,
-    )
+    try:
+        s3 = make_s3_client()
+        url = s3.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": bucket, "Key": key},
+            ExpiresIn=expires_in,
+        )
+        return url
+    except Exception as e:
+        raise Exception(
+            f"Failed to generate presigned GET URL: {str(e)}\n"
+            f"Bucket: {bucket}, Key: {key}, Region: {get_settings().S3_REGION}"
+        )

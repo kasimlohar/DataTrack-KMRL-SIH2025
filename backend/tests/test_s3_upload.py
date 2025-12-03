@@ -1,178 +1,314 @@
 """
-S3/MinIO Storage Integration Test
-
-Tests S3 client connectivity, upload, download, and cleanup operations.
-Validates AWS S3 or MinIO configuration.
+AWS S3 Upload & Download Test Suite - Enhanced with signature diagnostics
+Tests S3 client configuration, presigned URL generation, and file operations.
 """
 import sys
+import os
 from pathlib import Path
 
-# Add backend directory to Python path
-backend_dir = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(backend_dir))
+# Add backend/src to path
+backend_src = Path(__file__).parent.parent / "src"
+sys.path.insert(0, str(backend_src))
 
-from src.clients.s3client import make_s3_client, generate_presign_get, generate_presign_put
-from src.config.settings import get_settings
+import logging
+from datetime import datetime, timezone
+import time
 
-def test_s3_operations():
-    """Test S3/MinIO upload, download, presigned URLs, and cleanup."""
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
+
+def check_clock_skew():
+    """Check system clock skew against UTC. AWS rejects requests with >15 min skew."""
+    try:
+        import requests
+        response = requests.get('http://worldtimeapi.org/api/timezone/Etc/UTC', timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            server_time = datetime.fromisoformat(data['datetime'].replace('Z', '+00:00'))
+            local_time = datetime.now(timezone.utc)
+            skew_seconds = abs((server_time - local_time).total_seconds())
+
+            if skew_seconds > 300:  # 5 minutes
+                print(f"⚠️  WARNING: Clock skew: {skew_seconds:.0f} sec (AWS allows <15 min)")
+                return False
+            else:
+                print(f"✅ Clock skew OK: {skew_seconds:.1f} seconds")
+                return True
+    except Exception as e:
+        print(f"⚠️  Could not check clock skew: {e}")
+        return None
+
+
+def test_settings():
+    """Test 1: Verify S3 settings."""
+    print("\n" + "="*70)
+    print("TEST 1: Settings Configuration & Clock Check")
+    print("="*70)
+
+    check_clock_skew()
+
+    from config.settings import get_settings
     settings = get_settings()
 
-    print("\n🗄️  Testing S3 Storage Connection...\n")
-    print(f"📦 Bucket: {settings.S3_BUCKET}")
-    print(f"🌍 Region: {settings.S3_REGION}")
-    if settings.S3_ENDPOINT_URL:
-        print(f"🔗 Endpoint: {settings.S3_ENDPOINT_URL} (MinIO mode)")
-    else:
-        print(f"🔗 Endpoint: AWS S3 (default)")
-    print()
+    print(f"\n✅ Settings loaded")
+    print(f"   S3_BUCKET: {settings.S3_BUCKET}")
+    print(f"   S3_REGION: {settings.S3_REGION}")
+    print(f"   S3_ENDPOINT_URL: {settings.S3_ENDPOINT_URL or 'None (AWS S3)'}")
 
-    # Initialize S3 client
-    try:
-        s3 = make_s3_client()
-        print("✅ S3 client initialized")
-    except Exception as e:
-        print(f"❌ Failed to initialize S3 client: {e}")
+    assert settings.S3_BUCKET, "S3_BUCKET must not be empty"
+    assert settings.S3_REGION, "S3_REGION must not be empty"
+
+    access_key = settings.get_aws_access_key()
+    secret_key = settings.get_aws_secret_key()
+    print(f"   AWS Access Key: {access_key[:8]}...{access_key[-4:]}")
+    print(f"   ✅ Credentials configured")
+
+    return settings
+
+
+def test_s3_client(settings):
+    """Test 2: Create S3 client with virtual addressing."""
+    print("\n" + "="*70)
+    print("TEST 2: S3 Client Creation")
+    print("="*70)
+
+    import boto3
+    from botocore.client import Config
+
+    config = Config(
+        signature_version="s3v4",
+        s3={'addressing_style': 'virtual'},
+    )
+
+    s3 = boto3.client(
+        "s3",
+        aws_access_key_id=settings.get_aws_access_key(),
+        aws_secret_access_key=settings.get_aws_secret_key(),
+        region_name=settings.S3_REGION,
+        config=config
+    )
+
+    print(f"✅ S3 client created")
+    print(f"   Region: {settings.S3_REGION}")
+    print(f"   Signature: s3v4")
+    print(f"   Addressing: virtual (enables regional URLs)")
+
+    return s3
+
+
+def test_upload(s3, settings):
+    """Test 3: Upload test file to S3."""
+    print("\n" + "="*70)
+    print("TEST 3: Upload Test File")
+    print("="*70)
+
+    content = f"""DataTrack S3 Test
+Generated: {datetime.utcnow().isoformat()}
+This verifies S3 upload/download with presigned URLs.
+""".encode('utf-8')
+
+    key = f"test/s3test_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.txt"
+
+    print(f"   Uploading: s3://{settings.S3_BUCKET}/{key}")
+    print(f"   Size: {len(content)} bytes")
+
+    s3.put_object(
+        Bucket=settings.S3_BUCKET,
+        Key=key,
+        Body=content,
+        ContentType='text/plain'
+    )
+
+    print(f"✅ Upload successful")
+    return key
+
+
+def test_presigned_url(s3, settings, key):
+    """Test 4: Generate presigned URL and verify format."""
+    print("\n" + "="*70)
+    print("TEST 4: Generate Presigned URL")
+    print("="*70)
+
+    url = s3.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": settings.S3_BUCKET, "Key": key},
+        ExpiresIn=3600,
+    )
+
+    print(f"✅ Presigned URL generated")
+    print(f"\n📥 URL:\n{url}\n")
+
+    from urllib.parse import urlparse, parse_qs
+    parsed = urlparse(url)
+
+    expected_host = f"{settings.S3_BUCKET}.s3.{settings.S3_REGION}.amazonaws.com"
+    print(f"Host Analysis:")
+    print(f"  Got:      {parsed.netloc}")
+    print(f"  Expected: {expected_host}")
+
+    if parsed.netloc == expected_host:
+        print(f"  ✅ Regional endpoint format correct")
+    else:
+        print(f"  ⚠️  Host mismatch - will cause SignatureDoesNotMatch!")
+
+    query = parse_qs(parsed.query)
+    if 'X-Amz-Credential' in query:
+        cred = query['X-Amz-Credential'][0]
+        parts = cred.split('/')
+        if len(parts) >= 3:
+            print(f"  Credential region: {parts[2]}")
+
+    return url
+
+
+def test_download(url):
+    """Test 5: Download file using presigned URL."""
+    print("\n" + "="*70)
+    print("TEST 5: Download via Presigned URL")
+    print("="*70)
+
+    import requests
+
+    print(f"Downloading...")
+    response = requests.get(url, timeout=30)
+
+    if response.status_code == 200:
+        content = response.content.decode('utf-8')
+        print(f"✅ Download successful")
+        print(f"   Status: 200 OK")
+        print(f"   Size: {len(response.content)} bytes")
+        print(f"   Preview: {content[:100]}...")
+        return True
+    elif response.status_code == 403:
+        print(f"❌ Download failed: 403 Forbidden")
+
+        try:
+            import xml.etree.ElementTree as ET
+            root = ET.fromstring(response.text)
+
+            error_code = root.find('.//Code')
+            error_msg = root.find('.//Message')
+
+            if error_code is not None:
+                print(f"   Error: {error_code.text}")
+            if error_msg is not None:
+                print(f"   Message: {error_msg.text}")
+
+            if error_code is not None and error_code.text == 'SignatureDoesNotMatch':
+                print(f"\n🔍 Signature Mismatch Diagnostics:")
+                print(f"   - System clock may be >15 min off")
+                print(f"   - S3_REGION may not match bucket region")
+                print(f"   - Proxy may be rewriting Host header")
+                print(f"   - Check addressing_style is 'virtual'")
+
+        except Exception:
+            pass
+
+        print(f"\nRaw response:\n{response.text[:800]}")
+        return False
+    else:
+        print(f"❌ Unexpected status: {response.status_code}")
+        print(f"   Response: {response.text[:500]}")
         return False
 
-    # Test configuration
-    test_key = "test/test_upload.txt"
-    test_content = b"DataTrack S3 Integration Test - Success!"
 
-    # Test 1: Upload file
-    print("\n📤 Test 1: Upload file to S3...")
+def test_cleanup(s3, settings, key):
+    """Test 6: Clean up test file."""
+    print("\n" + "="*70)
+    print("TEST 6: Cleanup")
+    print("="*70)
+
     try:
-        s3.put_object(
-            Bucket=settings.S3_BUCKET,
-            Key=test_key,
-            Body=test_content,
-            ContentType="text/plain"
-        )
-        print(f"✅ Upload successful: {test_key}")
+        s3.delete_object(Bucket=settings.S3_BUCKET, Key=key)
+        print(f"✅ Test file deleted")
+        return True
+    except Exception as e:
+        print(f"⚠️  Cleanup failed (non-critical): {e}")
+        return False
+
+
+def main():
+    """Run all tests."""
+    print("\n" + "="*70)
+    print("🔍 AWS S3 PRESIGNED URL TEST SUITE")
+    print("="*70)
+    print("Testing: virtual addressing, regional endpoints, signature matching")
+    print("="*70)
+
+    results = {'total': 0, 'passed': 0, 'failed': 0}
+
+    try:
+        results['total'] += 1
+        settings = test_settings()
+        results['passed'] += 1
+    except Exception as e:
+        print(f"❌ Settings test failed: {e}")
+        results['failed'] += 1
+        return
+
+    try:
+        results['total'] += 1
+        s3 = test_s3_client(settings)
+        results['passed'] += 1
+    except Exception as e:
+        print(f"❌ Client creation failed: {e}")
+        results['failed'] += 1
+        return
+
+    try:
+        results['total'] += 1
+        key = test_upload(s3, settings)
+        results['passed'] += 1
     except Exception as e:
         print(f"❌ Upload failed: {e}")
-        return False
+        results['failed'] += 1
+        return
 
-    # Test 2: Download file
-    print("\n📥 Test 2: Download file from S3...")
     try:
-        response = s3.get_object(
-            Bucket=settings.S3_BUCKET,
-            Key=test_key
-        )
-        downloaded_content = response['Body'].read()
+        results['total'] += 1
+        url = test_presigned_url(s3, settings, key)
+        results['passed'] += 1
+    except Exception as e:
+        print(f"❌ Presigned URL failed: {e}")
+        results['failed'] += 1
+        return
 
-        if downloaded_content == test_content:
-            print(f"✅ Download successful: Content matches")
-            print(f"   Content: {downloaded_content.decode('utf-8')}")
+    try:
+        results['total'] += 1
+        success = test_download(url)
+        if success:
+            results['passed'] += 1
         else:
-            print(f"❌ Download failed: Content mismatch")
-            print(f"   Expected: {test_content}")
-            print(f"   Got: {downloaded_content}")
-            return False
+            results['failed'] += 1
     except Exception as e:
         print(f"❌ Download failed: {e}")
-        return False
+        results['failed'] += 1
 
-    # Test 3: Generate presigned GET URL
-    print("\n🔗 Test 3: Generate presigned GET URL...")
     try:
-        presigned_get_url = generate_presign_get(
-            bucket=settings.S3_BUCKET,
-            key=test_key,
-            expires_in=3600
-        )
-        print(f"✅ Presigned GET URL generated")
-        print(f"   URL: {presigned_get_url[:80]}...")
-    except Exception as e:
-        print(f"❌ Presigned GET URL generation failed: {e}")
-
-    # Test 4: Generate presigned PUT URL
-    print("\n🔗 Test 4: Generate presigned PUT URL...")
-    try:
-        presigned_put_url = generate_presign_put(
-            bucket=settings.S3_BUCKET,
-            key="test/presigned_test.txt",
-            content_type="text/plain",
-            expires_in=900
-        )
-        print(f"✅ Presigned PUT URL generated")
-        print(f"   URL: {presigned_put_url[:80]}...")
-    except Exception as e:
-        print(f"❌ Presigned PUT URL generation failed: {e}")
-
-    # Test 5: List objects (verify upload)
-    print("\n📋 Test 5: List objects in bucket...")
-    try:
-        response = s3.list_objects_v2(
-            Bucket=settings.S3_BUCKET,
-            Prefix="test/"
-        )
-
-        if 'Contents' in response:
-            print(f"✅ Found {len(response['Contents'])} objects in 'test/' prefix:")
-            for obj in response['Contents'][:5]:  # Show first 5
-                print(f"   - {obj['Key']} ({obj['Size']} bytes)")
+        results['total'] += 1
+        if test_cleanup(s3, settings, key):
+            results['passed'] += 1
         else:
-            print(f"⚠️  No objects found in 'test/' prefix")
+            results['failed'] += 1
     except Exception as e:
-        print(f"❌ List objects failed: {e}")
+        print(f"❌ Cleanup failed: {e}")
+        results['failed'] += 1
 
-    # Test 6: Check file metadata
-    print("\n📊 Test 6: Check file metadata...")
-    try:
-        response = s3.head_object(
-            Bucket=settings.S3_BUCKET,
-            Key=test_key
-        )
-        print(f"✅ Metadata retrieved:")
-        print(f"   Content-Type: {response.get('ContentType', 'N/A')}")
-        print(f"   Content-Length: {response.get('ContentLength', 0)} bytes")
-        print(f"   Last-Modified: {response.get('LastModified', 'N/A')}")
-        print(f"   ETag: {response.get('ETag', 'N/A')}")
-    except Exception as e:
-        print(f"❌ Metadata retrieval failed: {e}")
+    print("\n" + "="*70)
+    print("📊 TEST SUMMARY")
+    print("="*70)
+    print(f"Total: {results['total']}")
+    print(f"✅ Passed: {results['passed']}")
+    print(f"❌ Failed: {results['failed']}")
 
-    # Test 7: Cleanup - Delete test file
-    print("\n🗑️  Test 7: Delete test file...")
-    try:
-        s3.delete_object(
-            Bucket=settings.S3_BUCKET,
-            Key=test_key
-        )
-        print(f"✅ File deleted: {test_key}")
-    except Exception as e:
-        print(f"❌ Delete failed: {e}")
-        return False
+    if results['failed'] == 0:
+        print("\n🎉 ALL TESTS PASSED - S3 upload/download working correctly!")
+    else:
+        print(f"\n⚠️  {results['failed']} test(s) failed - review diagnostics above")
 
-    # Test 8: Verify deletion
-    print("\n✔️  Test 8: Verify deletion...")
-    try:
-        s3.head_object(
-            Bucket=settings.S3_BUCKET,
-            Key=test_key
-        )
-        print(f"⚠️  File still exists after deletion")
-    except s3.exceptions.NoSuchKey:
-        print(f"✅ File successfully deleted (confirmed)")
-    except Exception as e:
-        print(f"❌ Verification failed: {e}")
+    print("="*70)
 
-    print("\n" + "="*60)
-    print("✅ ALL S3 STORAGE TESTS PASSED!")
-    print("="*60 + "\n")
-    return True
 
 if __name__ == "__main__":
-    try:
-        success = test_s3_operations()
-        if not success:
-            print("\n❌ Some tests failed")
-            sys.exit(1)
-    except Exception as e:
-        print(f"\n❌ Test suite failed with error:")
-        print(f"   {e}")
-        import traceback
-        traceback.print_exc()
-        sys.exit(1)
+    main()

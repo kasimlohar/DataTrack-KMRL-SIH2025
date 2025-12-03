@@ -6,7 +6,7 @@ Updated for synchronous document processing.
 import os
 from pathlib import Path
 from functools import lru_cache
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, field_validator
 from dotenv import load_dotenv
@@ -37,18 +37,24 @@ else:
 class Settings(BaseSettings):
     """Application settings with environment variable support."""
 
-    model_config = SettingsConfigDict(
-        env_file=str(DOTENV_PATH),
-        env_file_encoding="utf-8",
-        case_sensitive=False,
-        extra="ignore"
-    )
+    # Gemini AI Configuration
+    GEMINI_API_KEY: str
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_VISION_MODEL: str = "gemini-2.5-flash"
+    GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
+    GEMINI_MAX_RETRIES: int = 3
+    GEMINI_TIMEOUT: float = 30.0
+    GEMINI_RPM_LIMIT: int = 60  # Requests per minute
+    GEMINI_TPM_LIMIT: int = 100000  # Tokens per minute
 
-    # Application
-    APP_NAME: str = "DataTrack AI Service"
-    APP_VERSION: str = "1.0.0"
-    DEBUG: bool = False
-    ENVIRONMENT: str = "development"
+    # AWS S3 Configuration - Support both naming conventions
+    S3_ACCESS_KEY: Optional[str] = None
+    S3_SECRET_KEY: Optional[str] = None
+    AWS_ACCESS_KEY_ID: Optional[str] = None
+    AWS_SECRET_ACCESS_KEY: Optional[str] = None
+    S3_BUCKET: str = Field(default="datatrack-docs")
+    S3_REGION: str = Field(default="ap-south-1")
+    S3_ENDPOINT_URL: Optional[str] = Field(default=None)  # ✅ None for AWS S3
 
     # Server
     HOST: str = "0.0.0.0"
@@ -62,20 +68,10 @@ class Settings(BaseSettings):
         description="SSE token expiry time in seconds (default: 5 minutes)"
     )
 
-    # Gemini AI
-    GEMINI_API_KEY: str = Field(default="", description="Google Gemini API Key")
-    GEMINI_MODEL: str = "gemini-2.5-flash"
-    GEMINI_VISION_MODEL: str = "gemini-2.5-flash"
-    GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
-    GEMINI_MAX_RETRIES: int = 3
-    GEMINI_TIMEOUT: float = 30.0
-    GEMINI_RPM_LIMIT: int = 60  # Requests per minute
-    GEMINI_TPM_LIMIT: int = 100000  # Tokens per minute
-
     # Google Cloud Vision (OCR)
     GOOGLE_CLOUD_PROJECT: Optional[str] = None
     GOOGLE_APPLICATION_CREDENTIALS: Optional[str] = None
-    VISION_API_ENABLED: bool = False
+    VISION_API_ENABLED: bool = True
 
     @field_validator("GOOGLE_APPLICATION_CREDENTIALS", mode="before")
     @classmethod
@@ -141,13 +137,35 @@ class Settings(BaseSettings):
     HIGH_PRIORITY_THRESHOLD: int = 6
     FRONTEND_URL: Optional[str] = Field(default="http://localhost:8080")
 
-    # S3 Storage
-    S3_BUCKET: str = Field(default="datatrack-dev")
-    S3_REGION: str = Field(default="us-east-1")
-    S3_ACCESS_KEY: str = Field(default="minioadmin")
-    S3_SECRET_KEY: str = Field(default="minioadmin")
-    S3_ENDPOINT_URL: Optional[str] = Field(default=None)
-    S3_FORCE_PATH_STYLE: bool = Field(default=True)
+    @field_validator('S3_ENDPOINT_URL')
+    @classmethod
+    def validate_s3_endpoint(cls, v: Optional[str]) -> Optional[str]:
+        """Validate S3 endpoint URL - should be None for AWS S3."""
+        if v == "":
+            return None  # ✅ Empty string → None
+        if v and v.startswith("https://") and ".s3." in v:
+            # ✅ Strip bucket name if accidentally included
+            if v.count(".s3.") == 1:
+                parts = v.split(".s3.")
+                # Extract region endpoint only
+                region_part = parts[1].split("/")[0]
+                return f"https://s3.{region_part}"
+        return v
+
+    @property
+    def s3_config(self) -> Dict[str, Any]:
+        """Get S3 client configuration."""
+        config = {
+            "aws_access_key_id": self.AWS_ACCESS_KEY_ID,
+            "aws_secret_access_key": self.AWS_SECRET_ACCESS_KEY,
+            "region_name": self.S3_REGION,
+        }
+
+        # ✅ Only add endpoint_url for MinIO/custom S3
+        if self.S3_ENDPOINT_URL:
+            config["endpoint_url"] = self.S3_ENDPOINT_URL
+
+        return config
 
     # TEMP_SYNC: Feature flags for queue system
     QUEUE_ENABLED: bool = Field(default=True)
@@ -189,6 +207,51 @@ class Settings(BaseSettings):
                 "="*60
             )
         return v.strip()
+
+    # ✅ Add AWS credential helper methods
+    def get_aws_access_key(self) -> str:
+        """
+        Get AWS access key from either naming convention.
+        Supports both S3_ACCESS_KEY and AWS_ACCESS_KEY_ID.
+
+        Returns:
+            str: AWS access key ID
+
+        Raises:
+            ValueError: If no access key is configured
+        """
+        key = self.S3_ACCESS_KEY or self.AWS_ACCESS_KEY_ID
+        if not key:
+            raise ValueError(
+                "AWS credentials not configured. "
+                "Set S3_ACCESS_KEY or AWS_ACCESS_KEY_ID in .env file.\n"
+                "Example:\n"
+                "  S3_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE\n"
+                "  S3_SECRET_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+            )
+        return key
+
+    def get_aws_secret_key(self) -> str:
+        """
+        Get AWS secret key from either naming convention.
+        Supports both S3_SECRET_KEY and AWS_SECRET_ACCESS_KEY.
+
+        Returns:
+            str: AWS secret access key
+
+        Raises:
+            ValueError: If no secret key is configured
+        """
+        secret = self.S3_SECRET_KEY or self.AWS_SECRET_ACCESS_KEY
+        if not secret:
+            raise ValueError(
+                "AWS credentials not configured. "
+                "Set S3_SECRET_KEY or AWS_SECRET_ACCESS_KEY in .env file.\n"
+                "Example:\n"
+                "  S3_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE\n"
+                "  S3_SECRET_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+            )
+        return secret
 
 
 # Singleton settings instance
