@@ -271,41 +271,6 @@ class DocumentService:
             logger.error(f"Error updating document status: {e}")
             return False
 
-    async def update_document_s3_key(self, document_id: str, s3_key: str) -> bool:
-        """
-        Update document with S3 key after presigned URL generation.
-
-        Args:
-            document_id: Document ID
-            s3_key: S3 object key
-
-        Returns:
-            bool: Success status
-        """
-        try:
-            if not self.supabase:
-                logger.warning("Supabase not available - skipping S3 key update")
-                return True
-
-            # ✅ FIX: Run blocking Supabase call in thread
-            def _update():
-                return self.supabase.table("documents").update({
-                    "s3_key": s3_key,
-                    "updated_at": datetime.utcnow().isoformat()
-                }).eq("id", document_id).execute()
-            result = await run_sync(_update)
-
-            if not result.data:
-                logger.error(f"Document {document_id} not found for S3 key update")
-                return False
-
-            logger.info(f"Updated document {document_id} with S3 key: {s3_key}")
-            return True
-
-        except Exception as e:
-            logger.error(f"Error updating document S3 key: {e}")
-            return False
-
     async def start_processing(self, document_id: str) -> bool:
         """
         Mark document as processing and create initial processing job.
