@@ -61,6 +61,32 @@ def _normalize_status(status: str) -> str:
     return status_map.get(status, status)
 
 
+def _normalize_document_data(doc_data: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Normalize document data from DB to match Pydantic enum expectations.
+    Converts DB text fields to enum-compatible values safely.
+    """
+    # Normalize status (handles legacy values)
+    if "status" in doc_data and doc_data["status"]:
+        doc_data["status"] = _normalize_status(doc_data["status"])
+    
+    # Normalize category - ensure it's a valid enum value or None
+    if "category" in doc_data:
+        category_value = doc_data["category"]
+        if category_value:
+            # DB stores as text, Pydantic expects enum
+            # If it's already a valid enum value, keep it; otherwise log warning
+            try:
+                # Validate it's a valid DocumentCategory value
+                DocumentCategory(category_value)
+            except ValueError:
+                logger.warning(f"Invalid category value '{category_value}', setting to None")
+                doc_data["category"] = None
+        # else already None, keep as-is
+    
+    return doc_data
+
+
 class DocumentService:
     """Service for document database operations."""
 
@@ -460,6 +486,7 @@ class DocumentService:
             if document_id in self._mock_documents:
                 doc_data = self._mock_documents[document_id]
                 logger.info(f"Mock: Retrieved document {document_id}")
+                doc_data = _normalize_document_data(doc_data)
                 return DocumentMetadata(**doc_data)
             return None
 
@@ -477,9 +504,8 @@ class DocumentService:
                 return None
 
             doc_data = result.data[0]
-            # Normalize status before constructing Pydantic model
-            if "status" in doc_data:
-                doc_data["status"] = _normalize_status(doc_data["status"])
+            # Normalize DB data (status, category) before constructing Pydantic model
+            doc_data = _normalize_document_data(doc_data)
             return DocumentMetadata(**doc_data)
 
         except Exception as e:
@@ -543,11 +569,10 @@ class DocumentService:
                 return query.execute()
             result = await run_sync(_execute_query)
 
-            # Normalize status for each document before constructing Pydantic models
+            # Normalize DB data (status, category) for each document before constructing Pydantic models
             documents = []
             for doc in result.data or []:
-                if "status" in doc:
-                    doc["status"] = _normalize_status(doc["status"])
+                doc = _normalize_document_data(doc)
                 documents.append(DocumentMetadata(**doc))
             total_count = result.count or 0
 
