@@ -286,15 +286,16 @@ async def list_documents(
         # list_documents returns Tuple[List[DocumentMetadata], int]
         documents, total = await doc_service.list_documents(user_id=user_id, search_params=search_params)
 
-        # Build pagination response
+        # Build pagination response matching DocumentListResponse schema
+        has_more = total > (page * page_size)
         payload = {
-            "items": [doc.model_dump() for doc in documents],
+            "documents": [doc.model_dump() for doc in documents],
             "total": total,
             "page": page,
             "page_size": page_size,
-            "next_page": page + 1 if (total > page * page_size) else None
+            "has_more": has_more
         }
-        return JSONResponse(status_code=200, content={"success": True, "data": payload, "message": f"Found {payload['total']} documents"})
+        return JSONResponse(status_code=200, content={"success": True, "data": payload, "message": f"Found {total} documents"})
     except Exception as e:
         logger.exception("List documents failed")
         raise HTTPException(status_code=500, detail=str(e))
