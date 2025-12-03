@@ -239,8 +239,8 @@ async def upload_document(
         if not document:
             return make_error(404, "Document not found after creation")
 
-        # Convert Pydantic model to dict for JSON response
-        return JSONResponse(status_code=200, content={"success": True, "data": document.model_dump(), "message": "Uploaded and processed"})
+        # Convert Pydantic model to dict for JSON response (mode='json' serializes datetime)
+        return JSONResponse(status_code=200, content={"success": True, "data": document.model_dump(mode='json'), "message": "Uploaded and processed"})
 
     except HTTPException:
         raise
@@ -289,7 +289,7 @@ async def list_documents(
         # Build pagination response matching DocumentListResponse schema
         has_more = total > (page * page_size)
         payload = {
-            "documents": [doc.model_dump() for doc in documents],
+            "documents": [doc.model_dump(mode='json') for doc in documents],
             "total": total,
             "page": page,
             "page_size": page_size,
@@ -318,8 +318,8 @@ async def get_document_metadata(
         if not document:
             return make_error(404, "Document not found")
 
-        # Convert to dict for JSON response
-        response_data = document.model_dump() if hasattr(document, 'model_dump') else document
+        # Convert to dict for JSON response (mode='json' serializes datetime)
+        response_data = document.model_dump(mode='json') if hasattr(document, 'model_dump') else document
 
         # Generate presigned download URL if requested and S3 key exists
         if include_url and hasattr(document, 's3_key') and document.s3_key:
@@ -377,7 +377,7 @@ async def get_download_url(
             file_size=document.file_size,
             expires_at=expires_at
         )
-        return JSONResponse(status_code=200, content={"success": True, "data": response_data.model_dump(), "message": "Download URL generated"})
+        return JSONResponse(status_code=200, content={"success": True, "data": response_data.model_dump(mode='json'), "message": "Download URL generated"})
     except Exception as e:
         logger.exception("Generate download URL failed")
         raise HTTPException(status_code=500, detail=str(e))
