@@ -14,6 +14,7 @@ from ..services.classifier import ClassifierService
 from ..services.extractor import ExtractorService
 from ..services.scorer import ScorerService
 from ..services.summarizer import SummarizerService
+from ..services.rag_service import get_rag_service
 from ..models.vision_ocr import VisionOCRService
 from ..clients.s3client import make_s3_client
 
@@ -171,7 +172,24 @@ async def process_document_pipeline(
             summary_result=summary_result
         )
 
-        # Step 7: Emit completion events
+        # Step 8: Process document for RAG (non-blocking)
+        await emit_processing_progress_update(user_id, processing_id, document_id, 97, "rag_processing", "Processing for RAG search")
+        try:
+            await process_document_for_rag(document_id, text_for_downstream, {
+                'title': document.filename,  # Use filename as title since title doesn't exist
+                'filename': document.filename,
+                'category': document.category,
+                'content_type': document.content_type,
+                'document_type': classification_result.get('document_type'),
+                'uploaded_by': user_id,
+                'file_size': document.file_size
+            })
+            logger.info(f"✅ RAG processing completed for document {document_id}")
+        except Exception as rag_error:
+            # RAG processing is non-critical, so we log the error but don't fail the pipeline
+            logger.warning(f"⚠️ RAG processing failed for document {document_id} (non-critical): {rag_error}")
+
+        # Step 9: Emit completion events
         await emit_processing_progress_update(user_id, processing_id, document_id, 100, "completed", "Document processing completed")
 
         # Emit document processed event
@@ -486,3 +504,30 @@ async def generate_summary(text: str, classification: Dict[str, Any], extraction
         logger.error(f"Summary generation failed: {e}")
         # Wrap in ProcessingError for better error context
         raise ProcessingError("Summarization", f"Failed to generate summary: {str(e)}")
+
+
+async def process_document_for_rag(document_id: str, text: str, metadata: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Process document for RAG (Retrieval-Augmented Generation) functionality.
+    This is called after successful document processing to enable AI-powered search.
+    """
+    try:
+        logger.info(f"🔍 Processing document {document_id} for RAG")
+        
+        # Get RAG service
+        rag_service = get_rag_service()
+        
+        # Process document for RAG
+        result = await rag_service.process_document_for_rag(
+            document_id=document_id,
+            text=text,
+            metadata=metadata
+        )
+        
+        logger.info(f"✅ RAG processing completed for {document_id}: {result.get('chunks_created', 0)} chunks created")
+        return result
+        
+    except Exception as e:
+        logger.error(f"❌ RAG processing failed for document {document_id}: {e}")
+        # Re-raise for caller to handle
+        raise e
