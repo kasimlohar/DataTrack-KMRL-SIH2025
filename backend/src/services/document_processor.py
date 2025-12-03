@@ -23,6 +23,20 @@ from ..services.translation_service import translate_ocr_blocks
 logger = logging.getLogger(__name__)
 
 
+# =============================================
+# CUSTOM EXCEPTION FOR PIPELINE ERRORS
+# =============================================
+class ProcessingError(Exception):
+    """Custom exception for document processing pipeline errors."""
+    def __init__(self, stage: str, message: str):
+        super().__init__(message)
+        self.stage = stage
+        self.message = message
+
+    def __str__(self):
+        return f"[{self.stage}] {self.message}"
+
+
 async def process_document_pipeline(
     document_id: str,
     s3_key: str,
@@ -182,12 +196,45 @@ async def process_document_pipeline(
         logger.info(f"✅ Successfully processed document {document_id}")
         return True
 
+    except ProcessingError as e:
+        # Structured error with stage information
+        logger.error(f"❌ Processing failed at stage '{e.stage}' for document {document_id}: {e.message}")
+        error_message = f"{e.stage}: {e.message}"
+
+        # Update document with specific error information
+        try:
+            await doc_service.update_processing_results(
+                document_id=document_id,
+                status=DocumentStatus.FAILED,
+                error_message=error_message
+            )
+
+            # Emit failure notification
+            await emit_processing_progress_update(user_id, processing_id, document_id, 0, "error", f"Processing failed: {error_message[:100]}")
+
+            await emit_notification(user_id, {
+                "title": "Document Processing Failed",
+                "message": f"Failed to process '{document.filename}' at {e.stage}: {e.message[:100]}",
+                "type": "error",
+                "action_url": f"/documents/{document_id}"
+            })
+        except Exception as notify_error:
+            logger.warning(f"Failed to send error notifications: {notify_error}")
+
+        return False
+
     except Exception as e:
-        logger.error(f"❌ Failed to process document {document_id}: {e}")
+        # Generic unexpected errors
+        logger.error(f"❌ Unexpected error processing document {document_id}: {e}")
+        error_message = f"Unexpected error: {str(e)}"
 
         # Update document status to failed
         try:
-            await doc_service.update_document_status(document_id, DocumentStatus.FAILED)
+            await doc_service.update_processing_results(
+                document_id=document_id,
+                status=DocumentStatus.FAILED,
+                error_message=error_message
+            )
 
             # Emit failure notification
             await emit_processing_progress_update(user_id, processing_id, document_id, 0, "error", f"Processing failed: {str(e)[:100]}")
@@ -198,8 +245,8 @@ async def process_document_pipeline(
                 "type": "error",
                 "action_url": f"/documents/{document_id}"
             })
-        except:
-            pass  # Don't fail if we can't send notifications
+        except Exception as notify_error:
+            logger.warning(f"Failed to send error notifications: {notify_error}")
 
         return False
 
@@ -325,7 +372,8 @@ async def perform_ocr(
             logger.error(f"Exception type: {type(e)}, Result not present (error occurred before OCR call)")
         import traceback
         logger.error(traceback.format_exc())
-        raise  # Re-raise exception instead of returning mock data
+        # Wrap in ProcessingError for better error context
+        raise ProcessingError("OCR", f"Failed to extract text from {filename}: {str(e)}")
 
 async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
     """Classify document type and category."""
@@ -351,7 +399,8 @@ async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
 
     except Exception as e:
         logger.error(f"Classification failed: {e}")
-        raise  # Re-raise exception instead of returning mock data
+        # Wrap in ProcessingError for better error context
+        raise ProcessingError("Classification", f"Failed to classify document: {str(e)}")
 async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -> Dict[str, Any]:
     """Extract key entities and information from document."""
     logger.info("🎯 Extracting entities")
@@ -376,7 +425,8 @@ async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -
 
     except Exception as e:
         logger.error(f"Entity extraction failed: {e}")
-        raise  # Re-raise exception instead of returning mock data
+        # Wrap in ProcessingError for better error context
+        raise ProcessingError("Entity Extraction", f"Failed to extract entities: {str(e)}")
 async def calculate_priority(classification: Dict[str, Any], extraction: Dict[str, Any], filename: str, text: str = "") -> Dict[str, Any]:
     """Calculate document priority based on category and content."""
     logger.info("⚡ Calculating priority")
@@ -407,7 +457,8 @@ async def calculate_priority(classification: Dict[str, Any], extraction: Dict[st
 
     except Exception as e:
         logger.error(f"Priority calculation failed: {e}")
-        raise  # Re-raise exception instead of returning mock data
+        # Wrap in ProcessingError for better error context
+        raise ProcessingError("Priority Calculation", f"Failed to calculate priority: {str(e)}")
 async def generate_summary(text: str, classification: Dict[str, Any], extraction: Dict[str, Any], priority_result: Dict[str, Any] = None) -> Dict[str, Any]:
     """Generate document summary."""
     logger.info("📝 Generating summary")
@@ -433,4 +484,5 @@ async def generate_summary(text: str, classification: Dict[str, Any], extraction
 
     except Exception as e:
         logger.error(f"Summary generation failed: {e}")
-        raise  # Re-raise exception instead of returning mock data
+        # Wrap in ProcessingError for better error context
+        raise ProcessingError("Summarization", f"Failed to generate summary: {str(e)}")
