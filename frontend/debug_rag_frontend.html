@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RAG Frontend Debug</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="p-6 bg-gray-100">
+    <div class="max-w-4xl mx-auto">
+      <h1 class="text-2xl font-bold mb-6">RAG Frontend Debug Tool</h1>
+
+      <!-- Test Results -->
+      <div id="results" class="space-y-4 mb-6"></div>
+
+      <!-- Test Controls -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white p-4 rounded shadow">
+          <h2 class="text-lg font-semibold mb-3">Test Direct API Calls</h2>
+          <button
+            onclick="testHealthEndpoint()"
+            class="bg-blue-500 text-white px-4 py-2 rounded mr-2 mb-2"
+          >
+            Test Health
+          </button>
+          <button
+            onclick="testQueryWithoutAuth()"
+            class="bg-red-500 text-white px-4 py-2 rounded mr-2 mb-2"
+          >
+            Test Query (No Auth)
+          </button>
+          <button
+            onclick="testQueryWithDemoAuth()"
+            class="bg-green-500 text-white px-4 py-2 rounded mb-2"
+          >
+            Test Query (Demo Auth)
+          </button>
+        </div>
+
+        <div class="bg-white p-4 rounded shadow">
+          <h2 class="text-lg font-semibold mb-3">Test Frontend API Routes</h2>
+          <button
+            onclick="testFrontendHealth()"
+            class="bg-purple-500 text-white px-4 py-2 rounded mr-2 mb-2"
+          >
+            Test /api/rag/health
+          </button>
+          <button
+            onclick="testFrontendQueryNoAuth()"
+            class="bg-red-500 text-white px-4 py-2 rounded mr-2 mb-2"
+          >
+            Test /api/rag/query (No Auth)
+          </button>
+          <button
+            onclick="testFrontendQueryWithAuth()"
+            class="bg-green-500 text-white px-4 py-2 rounded mb-2"
+          >
+            Test /api/rag/query (With Auth)
+          </button>
+        </div>
+      </div>
+
+      <!-- Manual Query Test -->
+      <div class="bg-white p-4 rounded shadow mt-4">
+        <h2 class="text-lg font-semibold mb-3">Manual Query Test</h2>
+        <input
+          type="text"
+          id="queryInput"
+          placeholder="Enter your query..."
+          class="w-full p-2 border rounded mb-2"
+          value="What documents are available?"
+        />
+        <button
+          onclick="runManualQuery()"
+          class="bg-blue-500 text-white px-4 py-2 rounded"
+        >
+          Send Query
+        </button>
+      </div>
+    </div>
+
+    <script>
+      function addResult(title, status, data) {
+        const results = document.getElementById("results");
+        const statusColor =
+          status === "success"
+            ? "green"
+            : status === "error"
+            ? "red"
+            : "yellow";
+
+        const resultDiv = document.createElement("div");
+        resultDiv.className = `bg-white p-4 rounded shadow border-l-4 border-${statusColor}-500`;
+        resultDiv.innerHTML = `
+                <h3 class="text-lg font-semibold text-${statusColor}-700">${title}</h3>
+                <pre class="mt-2 text-sm text-gray-700 overflow-auto">${JSON.stringify(
+                  data,
+                  null,
+                  2
+                )}</pre>
+            `;
+        results.appendChild(resultDiv);
+      }
+
+      async function testHealthEndpoint() {
+        try {
+          const response = await fetch("http://localhost:8001/api/rag/health");
+          const data = await response.json();
+          addResult("Direct Backend Health Check", "success", {
+            status: response.status,
+            data,
+          });
+        } catch (error) {
+          addResult("Direct Backend Health Check", "error", {
+            error: error.message,
+          });
+        }
+      }
+
+      async function testQueryWithoutAuth() {
+        try {
+          const response = await fetch("http://localhost:8001/api/rag/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: "What documents are available?" }),
+          });
+          const data = await response.json();
+          addResult(
+            "Direct Backend Query (No Auth)",
+            response.ok ? "warning" : "error",
+            { status: response.status, data }
+          );
+        } catch (error) {
+          addResult("Direct Backend Query (No Auth)", "error", {
+            error: error.message,
+          });
+        }
+      }
+
+      async function testQueryWithDemoAuth() {
+        try {
+          const response = await fetch("http://localhost:8001/api/rag/query", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer demo:test-user:user",
+            },
+            body: JSON.stringify({ query: "What documents are available?" }),
+          });
+          const data = await response.json();
+          addResult(
+            "Direct Backend Query (Demo Auth)",
+            response.ok ? "success" : "error",
+            { status: response.status, data }
+          );
+        } catch (error) {
+          addResult("Direct Backend Query (Demo Auth)", "error", {
+            error: error.message,
+          });
+        }
+      }
+
+      async function testFrontendHealth() {
+        try {
+          const response = await fetch("/api/rag/health");
+          const data = await response.json();
+          addResult("Frontend API Health", response.ok ? "success" : "error", {
+            status: response.status,
+            data,
+          });
+        } catch (error) {
+          addResult("Frontend API Health", "error", { error: error.message });
+        }
+      }
+
+      async function testFrontendQueryNoAuth() {
+        try {
+          const response = await fetch("/api/rag/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: "What documents are available?" }),
+          });
+          const data = await response.json();
+          addResult(
+            "Frontend API Query (No Auth)",
+            response.ok ? "warning" : "error",
+            { status: response.status, data }
+          );
+        } catch (error) {
+          addResult("Frontend API Query (No Auth)", "error", {
+            error: error.message,
+          });
+        }
+      }
+
+      async function testFrontendQueryWithAuth() {
+        try {
+          const response = await fetch("/api/rag/query", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer demo:test-user:user",
+            },
+            body: JSON.stringify({ query: "What documents are available?" }),
+          });
+          const data = await response.json();
+          addResult(
+            "Frontend API Query (With Auth)",
+            response.ok ? "success" : "error",
+            { status: response.status, data }
+          );
+        } catch (error) {
+          addResult("Frontend API Query (With Auth)", "error", {
+            error: error.message,
+          });
+        }
+      }
+
+      async function runManualQuery() {
+        const query = document.getElementById("queryInput").value;
+        if (!query.trim()) return;
+
+        try {
+          const response = await fetch("/api/rag/query", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer demo:test-user:user",
+            },
+            body: JSON.stringify({ query }),
+          });
+          const data = await response.json();
+          addResult(
+            `Manual Query: "${query}"`,
+            response.ok ? "success" : "error",
+            { status: response.status, data }
+          );
+        } catch (error) {
+          addResult(`Manual Query: "${query}"`, "error", {
+            error: error.message,
+          });
+        }
+      }
+
+      // Auto-run some tests on page load
+      window.addEventListener("load", () => {
+        setTimeout(testHealthEndpoint, 500);
+        setTimeout(testFrontendHealth, 1000);
+      });
+    </script>
+  </body>
+</html>

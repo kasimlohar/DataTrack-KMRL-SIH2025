@@ -19,7 +19,7 @@ python-multipart==0.0.9
 tenacity==8.2.3
 
 # Vector Store
-pinecone-client==3.0.0
+pinecone-client>=5.0.0
 
 # Database
 supabase==2.1.0

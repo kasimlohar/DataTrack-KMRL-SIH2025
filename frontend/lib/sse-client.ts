@@ -94,14 +94,16 @@ export class SSEClient {
    * Connect to SSE endpoint
    */
   async connect(): Promise<void> {
-    return new Promise(async (resolve, reject) => {
-      try {
-        // Prevent multiple concurrent connections
-        if (this.eventSource && this.eventSource.readyState === EventSource.OPEN) {
-          console.log('🔗 SSE already connected');
-          resolve();
-          return;
-        }
+    return new Promise((resolve, reject) => {
+      // Prevent multiple concurrent connections
+      if (this.eventSource && this.eventSource.readyState === EventSource.OPEN) {
+        console.log('🔗 SSE already connected');
+        resolve();
+        return;
+      }
+
+      const connectAsync = async () => {
+        try {
 
         if (this.eventSource && this.eventSource.readyState === EventSource.CONNECTING) {
           console.log('🔄 SSE connection already in progress');
@@ -183,10 +185,14 @@ export class SSEClient {
         // Add specific event listeners
         this.addEventListeners();
 
-      } catch (error) {
-        console.error('❌ Failed to create SSE connection:', error);
-        reject(error);
-      }
+        } catch (error) {
+          console.error('❌ Failed to create SSE connection:', error);
+          reject(error);
+        }
+      };
+
+      // Execute the async connection
+      connectAsync();
     });
   }
 

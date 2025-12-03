@@ -362,12 +362,12 @@ export class DocumentUploadService {
         department: this.mapCategoryToDepartment(metadata.classification_result.category),
 
         // Original OCR text (before translation)
-        extractedText: metadata.ocr_result?.original_text || metadata.extracted_text || '',
+        extractedText: (metadata as any).ocr_result?.original_text || (metadata as any).extracted_text || '',
 
         // Translation (NEW)
-        translatedText: metadata.ocr_result?.translated_text || undefined,
-        wasTranslated: metadata.ocr_result?.translation_meta?.should_translate || false,
-        detectedLanguage: metadata.ocr_result?.translation_meta?.detected_lang || undefined,
+        translatedText: (metadata as any).ocr_result?.translated_text || undefined,
+        wasTranslated: (metadata as any).ocr_result?.translation_meta?.should_translate || false,
+        detectedLanguage: (metadata as any).ocr_result?.translation_meta?.detected_lang || undefined,
 
         // Entities & Key Info
         entities: entities,

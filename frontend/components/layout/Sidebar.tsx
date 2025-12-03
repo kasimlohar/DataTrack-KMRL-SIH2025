@@ -8,7 +8,7 @@ import {
   Upload, 
   Search, 
   FileText, 
-  Shield, 
+  MessageCircle, 
   Settings,
   Users,
   BarChart3
@@ -31,9 +31,9 @@ const navigationItems = [
     icon: Search,
   },
   {
-    title: "Compliance",
-    href: "/compliance",
-    icon: Shield,
+    title: "RAG Chat",
+    href: "/rag-chat",
+    icon: MessageCircle,
   },
   {
     title: "Analytics",

@@ -258,15 +258,28 @@ class GeminiClient:
                     # Try simple text accessor first
                     response_text = response.text.strip()
                 except ValueError as e:
-                    # Handle complex response with multiple parts
+                    # Handle complex response with multiple parts or safety filtering
                     logger.warning(f"Simple text accessor failed, using parts: {e}")
+                    
+                    # Check for safety filtering or empty response
                     if hasattr(response, 'candidates') and response.candidates:
-                        for candidate in response.candidates:
-                            if hasattr(candidate, 'content') and candidate.content:
-                                if hasattr(candidate.content, 'parts'):
-                                    for part in candidate.content.parts:
-                                        if hasattr(part, 'text') and part.text:
-                                            response_text += part.text
+                        candidate = response.candidates[0]
+                        if hasattr(candidate, 'finish_reason'):
+                            finish_reason = candidate.finish_reason
+                            if finish_reason == 2:  # SAFETY filter
+                                logger.warning("Response blocked by safety filter")
+                                response_text = "I cannot provide a response to this query due to safety constraints. Please try rephrasing your question."
+                            elif finish_reason == 3:  # RECITATION filter  
+                                logger.warning("Response blocked by recitation filter")
+                                response_text = "I cannot provide a response that may contain copyrighted content. Please try a different approach."
+                            else:
+                                # Try to extract text from parts
+                                if hasattr(candidate, 'content') and candidate.content:
+                                    if hasattr(candidate.content, 'parts'):
+                                        for part in candidate.content.parts:
+                                            if hasattr(part, 'text') and part.text:
+                                                response_text += part.text
+                    
                     response_text = response_text.strip()
                 except Exception as e:
                     logger.error(f"Failed to extract text from response: {e}")
@@ -276,6 +289,11 @@ class GeminiClient:
                             if hasattr(part, 'text'):
                                 response_text += part.text
                     response_text = response_text.strip()
+                
+                # If still no text, provide a generic fallback
+                if not response_text:
+                    logger.warning("No response text available, using fallback")
+                    response_text = "I apologize, but I cannot generate a response to your query at this time. Please try rephrasing your question or contact support if this issue persists."
 
                 # Update metrics
                 duration = time.time() - start_time
