@@ -1,0 +1,116 @@
+{
+  "test_info": {
+    "file_name": "malayalam test.pdf",
+    "file_path": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\SIH\\DataTrack-KMRL-SIH2025\\backend\\malayalam test.pdf",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-12-03 13:15:29",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 100.5634765625,
+    "preparation_time_ms": 0.4584789276123047,
+    "base64_length": 137304
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        288.93089294433594,
+        60000
+      ],
+      "avg_time_ms": 288.93089294433594,
+      "min_time_ms": 288.93089294433594,
+      "max_time_ms": 60000,
+      "success_rate": 50.0
+    },
+    "classification": {
+      "times_ms": [
+        2.775907516479492
+      ],
+      "avg_time_ms": 2.775907516479492,
+      "min_time_ms": 2.775907516479492,
+      "max_time_ms": 2.775907516479492,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        1.6570091247558594
+      ],
+      "avg_time_ms": 1.6570091247558594,
+      "min_time_ms": 1.6570091247558594,
+      "max_time_ms": 1.6570091247558594,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        1.3458728790283203
+      ],
+      "avg_time_ms": 1.3458728790283203,
+      "min_time_ms": 1.3458728790283203,
+      "max_time_ms": 1.3458728790283203,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        1.302957534790039
+      ],
+      "avg_time_ms": 1.302957534790039,
+      "min_time_ms": 1.302957534790039,
+      "max_time_ms": 1.302957534790039,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 296.01263999938965,
+      "total_min_time_ms": 296.01263999938965,
+      "total_max_time_ms": 60007.081747055054,
+      "total_avg_time_seconds": 0.29601263999938965,
+      "total_min_time_seconds": 0.29601263999938965,
+      "total_max_time_seconds": 60.007081747055054
+    },
+    "individual_operations": {
+      "total_operations": 6,
+      "overall_avg_time_ms": 10049.335439999899,
+      "overall_min_time_ms": 1.302957534790039,
+      "overall_max_time_ms": 60000
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 4
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "ocr": {
+      "success": false,
+      "error": {
+        "code": "http_error",
+        "message": "Missing Authorization header"
+      },
+      "data": null
+    },
+    "classification": {
+      "detail": "Not Found"
+    },
+    "extraction": {
+      "detail": "Not Found"
+    },
+    "priority": {
+      "detail": "Not Found"
+    },
+    "summarization": {
+      "detail": "Not Found"
+    },
+    "total_avg_time_ms": 296.01263999938965,
+    "total_avg_time_seconds": 0.29601263999938965
+  }
+}

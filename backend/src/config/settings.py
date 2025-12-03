@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     # Google Cloud Vision (OCR)
     GOOGLE_CLOUD_PROJECT: Optional[str] = None
     GOOGLE_APPLICATION_CREDENTIALS: Optional[str] = None
-    VISION_API_ENABLED: bool = False
+    VISION_API_ENABLED: bool = True
 
     @field_validator("GOOGLE_APPLICATION_CREDENTIALS", mode="before")
     @classmethod
@@ -159,6 +159,12 @@ class Settings(BaseSettings):
     # Fallback settings
     ENABLE_GEMINI_FALLBACK: bool = Field(default=True)
     ENABLE_KEYWORD_FALLBACK: bool = Field(default=True)
+
+    # Translation Settings
+    TRANSLATE_ENGINE: str = Field(default="google", description="Translation engine: 'google' or 'self_hosted'")
+    TRANSLATE_MAX_CHUNK_CHARS: int = Field(default=3000, description="Maximum characters per translation chunk")
+    TRANSLATE_FALLBACK_ON_ERROR: bool = Field(default=True, description="Fallback to alternate engine on error")
+    SELF_HOSTED_TRANSLATE_URL: str = Field(default="http://localhost:5000/translate", description="Self-hosted translation service URL")
 
     @property
     def is_queue_enabled(self) -> bool:

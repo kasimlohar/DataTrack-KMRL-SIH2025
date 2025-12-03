@@ -1,0 +1,107 @@
+{
+  "test_info": {
+    "file_name": "malayalam test.pdf",
+    "file_path": "C:\\Users\\Lenovo\\OneDrive\\Desktop\\SIH\\DataTrack-KMRL-SIH2025\\backend\\malayalam test.pdf",
+    "runs_per_test": 3,
+    "test_timestamp": "2025-12-03 13:14:54",
+    "base_url": "http://localhost:8001",
+    "file_size_kb": 100.5634765625,
+    "preparation_time_ms": 0.43392181396484375,
+    "base64_length": 137304
+  },
+  "performance_metrics": {
+    "ocr": {
+      "times_ms": [
+        60000
+      ],
+      "avg_time_ms": 60000,
+      "min_time_ms": 60000,
+      "max_time_ms": 60000,
+      "success_rate": 0.0
+    },
+    "classification": {
+      "times_ms": [
+        273.1432914733887
+      ],
+      "avg_time_ms": 273.1432914733887,
+      "min_time_ms": 273.1432914733887,
+      "max_time_ms": 273.1432914733887,
+      "success_rate": 100.0
+    },
+    "extraction": {
+      "times_ms": [
+        1.6553401947021484
+      ],
+      "avg_time_ms": 1.6553401947021484,
+      "min_time_ms": 1.6553401947021484,
+      "max_time_ms": 1.6553401947021484,
+      "success_rate": 100.0
+    },
+    "priority": {
+      "times_ms": [
+        1.3446807861328125
+      ],
+      "avg_time_ms": 1.3446807861328125,
+      "min_time_ms": 1.3446807861328125,
+      "max_time_ms": 1.3446807861328125,
+      "success_rate": 100.0
+    },
+    "summarization": {
+      "times_ms": [
+        1.4188289642333984
+      ],
+      "avg_time_ms": 1.4188289642333984,
+      "min_time_ms": 1.4188289642333984,
+      "max_time_ms": 1.4188289642333984,
+      "success_rate": 100.0
+    }
+  },
+  "total_stats": {
+    "pipeline_performance": {
+      "total_avg_time_ms": 60277.56214141846,
+      "total_min_time_ms": 60277.56214141846,
+      "total_max_time_ms": 60277.56214141846,
+      "total_avg_time_seconds": 60.27756214141846,
+      "total_min_time_seconds": 60.27756214141846,
+      "total_max_time_seconds": 60.27756214141846
+    },
+    "individual_operations": {
+      "total_operations": 5,
+      "overall_avg_time_ms": 12055.512428283691,
+      "overall_min_time_ms": 1.3446807861328125,
+      "overall_max_time_ms": 60000
+    },
+    "test_summary": {
+      "total_tests_run": 5,
+      "successful_tests": 4
+    }
+  },
+  "optimization_summary": {
+    "expected_improvements": {
+      "ocr": "40% faster",
+      "classification": "30% faster",
+      "extraction": "60% faster",
+      "priority": "70% faster",
+      "summarization": "60% faster"
+    },
+    "total_expected_improvement": "63% faster",
+    "baseline_time_estimate_seconds": 81.5,
+    "optimized_time_estimate_seconds": 29.5
+  },
+  "api_responses": {
+    "classification": {
+      "detail": "Not Found"
+    },
+    "extraction": {
+      "detail": "Not Found"
+    },
+    "priority": {
+      "detail": "Not Found"
+    },
+    "summarization": {
+      "detail": "Not Found"
+    },
+    "total_avg_time_ms": 60277.56214141846,
+    "total_avg_time_seconds": 60.27756214141846
+  }
+}

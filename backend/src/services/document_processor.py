@@ -1,6 +1,6 @@
 """
 Direct document processing pipeline without job queues.
-Processes documents through: OCR -> Classification -> Entity Extraction -> Priority -> Summarization
+Processes documents through: OCR -> Translation (if Malayalam) -> Classification -> Entity Extraction -> Priority -> Summarization
 """
 
 import asyncio
@@ -10,6 +10,9 @@ from datetime import datetime
 
 from ..services.document_service import DocumentService, DocumentStatus
 from ..services.sse_service import emit_document_processed, emit_notification, emit_processing_progress
+
+# NEW: import the translation helper
+from ..services.translation_service import translate_ocr_blocks
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +26,7 @@ async def process_document_pipeline(
     """
     Direct document processing pipeline:
     1. OCR - Extract text from document
+    1.5. Translation - Translate Malayalam -> English (if detected)
     2. Classification - Classify document type/category
     3. Entity Extraction - Extract key entities and information
     4. Priority Assessment - Calculate document priority
@@ -46,16 +50,37 @@ async def process_document_pipeline(
         extracted_text = await perform_ocr(s3_key, document.filename)
         await asyncio.sleep(1)  # Simulate processing time
 
+        # Step 1.5: Translation (Malayalam -> English) — run translation in thread to avoid blocking event loop
+        await emit_processing_progress_update(user_id, processing_id, document_id, 30, "translation", "Detecting language and translating if needed")
+        try:
+            # translate_ocr_blocks expects a list of blocks like [{"text": "..."}]
+            blocks = [{"text": extracted_text}]
+            # translate_ocr_blocks is synchronous in the helper — call it in a thread
+            translated_text, translate_meta = await asyncio.to_thread(translate_ocr_blocks, blocks)
+            logger.info("🌐 Translation meta: %s", translate_meta)
+
+            # If translation actually happened, use translated_text; otherwise fall back to OCR text
+            if translate_meta.get("should_translate", False):
+                text_for_downstream = translated_text
+                # emit small progress update that translation happened
+                await emit_processing_progress_update(user_id, processing_id, document_id, 35, "translation_done",
+                                                      f"Translation completed (engine={translate_meta.get('engine_preference')}, time_ms={translate_meta.get('total_time_ms')})")
+            else:
+                text_for_downstream = extracted_text
+        except Exception as e:
+            logger.exception("Translation step failed, proceeding with OCR text: %s", e)
+            text_for_downstream = extracted_text
+
         # Step 2: Classification
         await emit_processing_progress_update(user_id, processing_id, document_id, 40, "classification", "Classifying document type")
 
-        classification_result = await perform_classification(extracted_text, document.filename)
+        classification_result = await perform_classification(text_for_downstream, document.filename)
         await asyncio.sleep(1)
 
         # Step 3: Entity Extraction
         await emit_processing_progress_update(user_id, processing_id, document_id, 60, "extraction", "Extracting key entities")
 
-        extraction_result = await perform_entity_extraction(extracted_text, classification_result)
+        extraction_result = await perform_entity_extraction(text_for_downstream, classification_result)
         await asyncio.sleep(1)
 
         # Step 4: Priority Assessment
@@ -67,7 +92,7 @@ async def process_document_pipeline(
         # Step 5: Summarization
         await emit_processing_progress_update(user_id, processing_id, document_id, 90, "summarization", "Generating document summary")
 
-        summary_result = await generate_summary(extracted_text, classification_result, extraction_result)
+        summary_result = await generate_summary(text_for_downstream, classification_result, extraction_result)
         await asyncio.sleep(0.5)
 
         # Step 6: Update document with all results
@@ -76,7 +101,7 @@ async def process_document_pipeline(
         await doc_service.update_processing_results(
             document_id=document_id,
             status=DocumentStatus.COMPLETED,
-            extracted_text=extracted_text,
+            extracted_text=text_for_downstream,  # store translated text (or original if no translation)
             classification_result=classification_result,
             extraction_result=extraction_result,
             priority_result=priority_result,
@@ -147,7 +172,7 @@ async def emit_processing_progress_update(user_id: str, processing_id: str, docu
 
 async def perform_ocr(s3_key: str, filename: str) -> str:
     """Extract text from document using OCR."""
-    # Simulate OCR extraction
+
     logger.info(f"🔍 Performing OCR on {filename}")
 
     # Mock OCR result based on filename
