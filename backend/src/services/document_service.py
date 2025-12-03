@@ -4,6 +4,7 @@ Handles CRUD operations for documents table using Supabase.
 """
 
 import asyncio
+import functools
 import logging
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any, Tuple
@@ -16,6 +17,14 @@ from ..config.settings import get_settings
 from ..schemas.documents import DocumentStatus, DocumentCategory, DocumentMetadata, DocumentSearchRequest
 
 logger = logging.getLogger(__name__)
+
+
+# =============================================
+# ASYNC HELPER FOR BLOCKING SUPABASE CALLS
+# =============================================
+async def run_sync(f, *args, **kwargs):
+    """Run a synchronous function in a thread to avoid blocking the event loop."""
+    return await asyncio.to_thread(functools.partial(f, *args, **kwargs))
 
 
 def _normalize_status(status: str) -> str:
@@ -103,7 +112,10 @@ class DocumentService:
 
             logger.info(f"Attempting to insert document with data: {insert_data}")
 
-            result = self.supabase.table("documents").insert(insert_data).execute()
+            # ✅ FIX: Run blocking Supabase call in thread to avoid blocking event loop
+            def _insert():
+                return self.supabase.table("documents").insert(insert_data).execute()
+            result = await run_sync(_insert)
 
             if not result.data:
                 raise Exception("Failed to create document record - no data returned")
@@ -133,10 +145,13 @@ class DocumentService:
                 logger.warning("Supabase not available - skipping S3 key update")
                 return True
 
-            result = self.supabase.table("documents").update({
-                "s3_key": s3_key,
-                "updated_at": datetime.utcnow().isoformat()
-            }).eq("id", document_id).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _update():
+                return self.supabase.table("documents").update({
+                    "s3_key": s3_key,
+                    "updated_at": datetime.utcnow().isoformat()
+                }).eq("id", document_id).execute()
+            result = await run_sync(_update)
 
             if not result.data:
                 logger.error(f"Document {document_id} not found for S3 key update")
@@ -182,9 +197,12 @@ class DocumentService:
                     update_data["metadata"] = {}
                 update_data["metadata"]["s3_etag"] = etag
 
-            result = self.supabase.table("documents").update(
-                update_data
-            ).eq("id", document_id).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _update():
+                return self.supabase.table("documents").update(
+                    update_data
+                ).eq("id", document_id).execute()
+            result = await run_sync(_update)
 
             if not result.data:
                 logger.error(f"Document {document_id} not found for upload update")
@@ -209,10 +227,13 @@ class DocumentService:
             bool: Success status
         """
         try:
-            result = self.supabase.table("documents").update({
-                "status": status.value,
-                "updated_at": datetime.utcnow().isoformat()
-            }).eq("id", document_id).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _update():
+                return self.supabase.table("documents").update({
+                    "status": status.value,
+                    "updated_at": datetime.utcnow().isoformat()
+                }).eq("id", document_id).execute()
+            result = await run_sync(_update)
 
             if not result.data:
                 logger.error(f"Document {document_id} not found for status update")
@@ -241,10 +262,13 @@ class DocumentService:
                 logger.warning("Supabase not available - skipping S3 key update")
                 return True
 
-            result = self.supabase.table("documents").update({
-                "s3_key": s3_key,
-                "updated_at": datetime.utcnow().isoformat()
-            }).eq("id", document_id).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _update():
+                return self.supabase.table("documents").update({
+                    "s3_key": s3_key,
+                    "updated_at": datetime.utcnow().isoformat()
+                }).eq("id", document_id).execute()
+            result = await run_sync(_update)
 
             if not result.data:
                 logger.error(f"Document {document_id} not found for S3 key update")
@@ -269,10 +293,13 @@ class DocumentService:
         """
         try:
             # Update document status
-            doc_result = self.supabase.table("documents").update({
-                "status": DocumentStatus.PROCESSING.value,
-                "updated_at": datetime.utcnow().isoformat()
-            }).eq("id", document_id).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _update():
+                return self.supabase.table("documents").update({
+                    "status": DocumentStatus.PROCESSING.value,
+                    "updated_at": datetime.utcnow().isoformat()
+                }).eq("id", document_id).execute()
+            doc_result = await run_sync(_update)
 
             if not doc_result.data:
                 logger.error(f"Document {document_id} not found")
@@ -341,9 +368,12 @@ class DocumentService:
                 update_data["error_message"] = error_message
 
             # Update document
-            result = self.supabase.table("documents").update(
-                update_data
-            ).eq("id", document_id).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _update():
+                return self.supabase.table("documents").update(
+                    update_data
+                ).eq("id", document_id).execute()
+            result = await run_sync(_update)
 
             if not result.data:
                 logger.error(f"Document {document_id} not found for results update")
@@ -401,14 +431,20 @@ class DocumentService:
                 # uploaded_at uses DEFAULT now() - don't insert manually
             }
 
-            version_result = self.supabase.table("document_versions").insert(version_data).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _insert_version():
+                return self.supabase.table("document_versions").insert(version_data).execute()
+            version_result = await run_sync(_insert_version)
 
             # Update document to point to this version
             if version_result.data:
                 version_id = version_result.data[0]["id"]
-                self.supabase.table("documents").update({
-                    "current_version_id": version_id
-                }).eq("id", document_id).execute()
+                # ✅ FIX: Run blocking Supabase call in thread
+                def _update_version():
+                    return self.supabase.table("documents").update({
+                        "current_version_id": version_id
+                    }).eq("id", document_id).execute()
+                await run_sync(_update_version)
                 logger.info(f"✅ Created document version {version_id} for document {document_id}")
 
         except Exception as e:
@@ -435,13 +471,14 @@ class DocumentService:
             return None
 
         try:
-            query = self.supabase.table("documents").select("*").eq("id", document_id)
-
-            # Add user filter if provided (RLS will handle this automatically)
-            if user_id:
-                query = query.eq("created_by", user_id)
-
-            result = query.execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _query():
+                query = self.supabase.table("documents").select("*").eq("id", document_id)
+                # Add user filter if provided (RLS will handle this automatically)
+                if user_id:
+                    query = query.eq("created_by", user_id)
+                return query.execute()
+            result = await run_sync(_query)
 
             if not result.data:
                 return None
@@ -508,7 +545,10 @@ class DocumentService:
             # Order by creation date (newest first)
             query = query.order("created_at", desc=True)
 
-            result = query.execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _execute_query():
+                return query.execute()
+            result = await run_sync(_execute_query)
 
             # Normalize status for each document before constructing Pydantic models
             documents = []
@@ -536,15 +576,18 @@ class DocumentService:
             bool: Success status
         """
         try:
-            query = self.supabase.table("documents").update({
-                "status": "ARCHIVED",  # Soft delete status (not in DocumentStatus enum)
-                "updated_at": datetime.utcnow().isoformat()
-            }).eq("id", document_id)
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _delete():
+                query = self.supabase.table("documents").update({
+                    "status": "ARCHIVED",  # Soft delete status (not in DocumentStatus enum)
+                    "updated_at": datetime.utcnow().isoformat()
+                }).eq("id", document_id)
 
-            if user_id:
-                query = query.eq("created_by", user_id)
+                if user_id:
+                    query = query.eq("created_by", user_id)
 
-            result = query.execute()
+                return query.execute()
+            result = await run_sync(_delete)
 
             if not result.data:
                 return False
@@ -575,7 +618,10 @@ class DocumentService:
             if user_id:
                 query = query.eq("created_by", user_id)
 
-            result = query.execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _execute_stats():
+                return query.execute()
+            result = await run_sync(_execute_stats)
 
             # Count by status
             status_counts = {}
@@ -636,7 +682,10 @@ class DocumentService:
                 entity_records.append(entity_record)
 
             # Batch insert entities
-            result = self.supabase.table('entities').insert(entity_records).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _insert_entities():
+                return self.supabase.table('entities').insert(entity_records).execute()
+            result = await run_sync(_insert_entities)
 
             success = result.data and len(result.data) == len(entity_records)
             if success:
@@ -668,7 +717,10 @@ class DocumentService:
                 logger.warning("Supabase unavailable - returning empty entities")
                 return []
 
-            result = self.supabase.table('entities').select('*').eq('document_id', document_id).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _get_entities():
+                return self.supabase.table('entities').select('*').eq('document_id', document_id).execute()
+            result = await run_sync(_get_entities)
 
             entities = result.data if result.data else []
 
@@ -722,7 +774,10 @@ class DocumentService:
                 "metadata": metadata or {}
             }
 
-            result = self.supabase.table('embeddings').insert(embedding_data).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _insert_embedding():
+                return self.supabase.table('embeddings').insert(embedding_data).execute()
+            result = await run_sync(_insert_embedding)
 
             success = result.data and len(result.data) > 0
             if success:
@@ -755,12 +810,17 @@ class DocumentService:
                 }
 
             # Test basic connectivity
-            result = self.supabase.table('documents').select('id').limit(1).execute()
+            # ✅ FIX: Run blocking Supabase call in thread
+            def _test_connection():
+                return self.supabase.table('documents').select('id').limit(1).execute()
+            result = await run_sync(_test_connection)
 
             # Check table counts (non-blocking)
             stats = {}
             try:
-                doc_count = self.supabase.table('documents').select('id', count='exact').execute()
+                def _get_count():
+                    return self.supabase.table('documents').select('id', count='exact').execute()
+                doc_count = await run_sync(_get_count)
                 stats["documents_count"] = len(doc_count.data) if doc_count.data else 0
             except:
                 stats["documents_count"] = "unknown"
