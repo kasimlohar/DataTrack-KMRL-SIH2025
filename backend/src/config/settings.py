@@ -29,6 +29,11 @@ else:
 class Settings(BaseSettings):
     """Application settings with environment variable support."""
 
+    # Application Info
+    APP_NAME: str = "DataTrack AI Service"
+    APP_VERSION: str = "1.0.0"
+    DEBUG: bool = False
+
     # Gemini AI Configuration
     GEMINI_API_KEY: str
     GEMINI_MODEL: str = "gemini-2.5-flash"

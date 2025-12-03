@@ -372,15 +372,33 @@ async def process_batch(requests: List[DocumentProcessRequest], current_user: Di
 
 @app.post("/api/embed", response_model=EmbeddingResponse, tags=["Embeddings"])
 async def generate_embeddings(request: EmbeddingRequest):
+    """Generate embeddings for a list of texts using Gemini embedding model."""
+    start_time = time.time()
     try:
-        embeddings_service = get_metrics_collector()  # dummy pattern if you wanted; replace with real embeddings service
-        # For clarity we call the real embeddings service from your codebase
         from .models.embeddings import get_embeddings_service
-        svc = get_embeddings_service()
-        embeddings = await svc.generate_embeddings_batch(texts=request.texts, task_type=request.task_type)
         from .schemas.responses import EmbeddingResult
-        result = EmbeddingResult(embeddings=embeddings, model=request.model, dimensions=len(embeddings[0]) if embeddings else 0, token_count=sum(len(t) // 4 for t in request.texts))
-        return EmbeddingResponse(success=True, data=result, message="Embeddings generated", error=None, processing_time_ms=0.0)
+        
+        svc = get_embeddings_service()
+        embeddings = await svc.generate_embeddings_batch(
+            texts=request.texts, 
+            task_type=request.task_type
+        )
+        
+        processing_time = (time.time() - start_time) * 1000
+        result = EmbeddingResult(
+            embeddings=embeddings,
+            model=request.model,
+            dimensions=len(embeddings[0]) if embeddings else 0,
+            token_count=sum(len(t) // 4 for t in request.texts)
+        )
+        
+        return EmbeddingResponse(
+            success=True,
+            data=result,
+            message="Embeddings generated",
+            error=None,
+            processing_time_ms=processing_time
+        )
     except Exception as e:
         logger.exception("Embedding generation failed")
         raise HTTPException(status_code=500, detail=str(e))
