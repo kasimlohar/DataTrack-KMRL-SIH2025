@@ -14,7 +14,7 @@ CLIENT TYPES:
    - Used for ALL server-side database writes
    - MUST be used in backend services (DocumentService, etc.)
    - NEVER expose to frontend/browser
-   
+
 2. Anonymous Client (ANON_KEY):
    - Respects Row Level Security (RLS) policies
    - Used for frontend client operations
@@ -27,7 +27,7 @@ USAGE RULES:
    - Import get_supabase_admin() in backend services
    - Use SERVICE_ROLE_KEY only in backend/.env (never frontend)
    - Centralize all client creation through this module
-   
+
 ❌ DON'T:
    - Never call create_client() directly in services
    - Never expose SERVICE_ROLE_KEY to frontend
