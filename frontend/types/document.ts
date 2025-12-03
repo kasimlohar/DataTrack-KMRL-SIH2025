@@ -5,15 +5,24 @@
 export interface Document {
   id: string;
   filename: string;
+  title?: string;  // ✅ FIX: Extracted title from filename
   content_type: string;
   file_size: number;
   s3_key?: string;
   status: 'UPLOADING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
   category?: string;
+  subcategory?: string;  // ✅ FIX: Extracted from classification
   created_by: string;
   created_at: string;
   updated_at: string;
   metadata?: Record<string, any>;
+
+  // ✅ FIX: Top-level extracted fields from AI processing
+  language?: string;  // Detected language (en, ml, etc.)
+  priority?: number;  // Priority score 1-10
+  confidence?: number;  // Classification confidence 0-1
+  summary?: string;  // Executive summary
+  current_version_id?: string;  // Current version reference
 
   // Processing results
   extracted_text?: string;

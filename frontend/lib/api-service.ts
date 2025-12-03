@@ -271,6 +271,33 @@ export const documentAPI = {
   },
 
   /**
+   * Get entities extracted from a document
+   */
+  async getDocumentEntities(documentId: string) {
+    await requireAuth();
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const params = new URLSearchParams({ user_id: userId });
+
+    const response = await fetch(`${API_BASE_URL}/api/documents/${documentId}/entities?${params}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error('Document not found');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to get entities' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    return result.data || result;
+  },
+
+  /**
    * Get download URL for a document
    */
   async getDownloadUrl(documentId: string) {

@@ -81,16 +81,25 @@ class DocumentMetadata(BaseModel):
     """Document metadata and processing results."""
     id: str
     filename: str
+    title: Optional[str] = None  # ✅ FIX: Extracted title from filename
     content_type: str
     file_size: int
     s3_key: Optional[str] = None
     status: DocumentStatus
     category: Optional[DocumentCategory] = None
+    subcategory: Optional[str] = None  # ✅ FIX: Extracted from classification
     created_by: str
     created_at: datetime
     updated_at: datetime
 
-    # Processing results
+    # ✅ FIX: Top-level extracted fields from AI processing
+    language: Optional[str] = None  # Detected language (en, ml, etc.)
+    priority: Optional[int] = Field(None, ge=1, le=10, description="Priority score 1-10")
+    confidence: Optional[float] = Field(None, ge=0.0, le=1.0, description="Classification confidence")
+    summary: Optional[str] = None  # Executive summary extracted from AI
+    current_version_id: Optional[str] = None  # Current version reference
+
+    # Processing results (JSONB)
     extracted_text: Optional[str] = None
     classification_result: Optional[Dict[str, Any]] = None
     extraction_result: Optional[Dict[str, Any]] = None

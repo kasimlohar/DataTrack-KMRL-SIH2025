@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { documentAPI } from "@/lib/api-service";
 import {
   Calendar,
@@ -16,7 +15,6 @@ import {
   FileText,
   FolderOpen,
   Loader2,
-  MessageSquare,
   RefreshCw,
   Share2,
   Shield,
@@ -28,44 +26,66 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+// ✅ Entity interface matching database schema
+interface ExtractedEntity {
+  id?: string;
+  entity_type: string;
+  entity_value: string;
+  value_normalized?: string;
+  confidence?: number;
+  span?: any;
+  raw?: any;
+}
+
 const DocumentViewerPage = () => {
   const params = useParams();
   const id = params.id as string;
   const [document, setDocument] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [reprocessing, setReprocessing] = useState(false);
-  const [comments, setComments] = useState([
-    {
-      id: 1,
-      author: "John Doe",
-      date: "2024-06-15 10:30",
-      text: "This document has been reviewed and approved for compliance.",
-      type: "approval"
-    },
-    {
-      id: 2,
-      author: "Sarah Smith",
-      date: "2024-06-14 15:45",
-      text: "Please review section 3.2 for accuracy before final approval.",
-      type: "review"
-    }
-  ]);
+  const [error, setError] = useState<string | null>(null);  // ✅ Add error state
+
+  // ✅ FIX: Remove mock comments - feature not implemented yet
+  // const [comments, setComments] = useState([...]);
+
+  // ✅ FIX: Add real entities state with proper type
+  const [entities, setEntities] = useState<ExtractedEntity[]>([]);
+  const [loadingEntities, setLoadingEntities] = useState(false);
 
   // Fetch document data from API
   useEffect(() => {
     const fetchDocument = async () => {
       try {
         setLoading(true);
+        console.log('🔍 Fetching document with ID:', id);
+        console.log('🌐 API URL:', process.env.NEXT_PUBLIC_API_URL);
+
         const result = await documentAPI.getDocument(id);
-        if (result.success) {
-          setDocument(result.data);
+        console.log('📥 Document API Response:', result);
+
+        // ✅ FIX: api-service already extracts data, so result IS the document
+        if (result && result.id) {
+          setDocument(result);
+
+          // ✅ FIX: Fetch entities separately
+          fetchEntities();
         } else {
-          throw new Error(result.message || 'Document not found');
+          console.error('❌ Invalid document response:', result);
+          throw new Error('Invalid document data received');
         }
       } catch (error) {
-        console.error('Failed to fetch document:', error);
-        console.error('Error details:', error instanceof Error ? error.message : 'Unknown error');
-        toast.error('Failed to load document');
+        console.error('❌ Failed to fetch document:', error);
+        console.error('❌ Error type:', error?.constructor?.name);
+        console.error('❌ Error message:', error instanceof Error ? error.message : 'Unknown error');
+        console.error('❌ Full error:', error);
+
+        const errorMsg = error instanceof Error ? error.message : 'Unknown error occurred';
+        setError(errorMsg);
+
+        toast.error('Failed to load document', {
+          description: errorMsg
+        });
+
         // No fallback - document remains null to show not found state
         setDocument(null);
       } finally {
@@ -77,6 +97,23 @@ const DocumentViewerPage = () => {
       fetchDocument();
     }
   }, [id]);
+
+  // ✅ FIX: Fetch entities from backend
+  const fetchEntities = async () => {
+    try {
+      setLoadingEntities(true);
+      const result = await documentAPI.getDocumentEntities(id);
+      if (result.entities) {
+        setEntities(result.entities);
+      }
+    } catch (error) {
+      console.error('Failed to fetch entities:', error);
+      // Don't show error toast - entities are optional
+      setEntities([]);
+    } finally {
+      setLoadingEntities(false);
+    }
+  };
 
   // Handle document download using presign-download endpoint
   const handleDownload = async () => {
@@ -138,30 +175,11 @@ const DocumentViewerPage = () => {
     }
   };
 
-  interface ExtractedEntity {
-    type: string;
-    value: string;
-    confidence: number;
-  }
+  // ✅ FIX: Use real entities from state, no mock fallback
+  const extractedEntities: ExtractedEntity[] = entities;
 
-  const extractedEntities: ExtractedEntity[] = (document?.extraction_result?.entities as ExtractedEntity[] | undefined) || [
-    { type: "Person", value: "John Doe", confidence: 0.95 },
-    { type: "Organization", value: "KMRL", confidence: 0.98 },
-    { type: "Date", value: "Q2 2024", confidence: 0.92 },
-    { type: "Location", value: "Kochi", confidence: 0.88 },
-    { type: "Document Type", value: "Safety Report", confidence: 0.96 }
-  ];
-
-  const addComment = (text: string) => {
-    const newComment = {
-      id: comments.length + 1,
-      author: "Current User",
-      date: new Date().toLocaleString(),
-      text,
-      type: "comment"
-    };
-    setComments([...comments, newComment]);
-  };
+  // ✅ FIX: Remove addComment function - feature not implemented
+  // Comments feature disabled until backend support is added
 
   if (loading) {
     return (
@@ -176,8 +194,42 @@ const DocumentViewerPage = () => {
 
   if (!document) {
     return (
-      <div className="text-center py-8">
-        <p className="text-muted-foreground">Document not found</p>
+      <div className="container mx-auto p-6 max-w-4xl">
+        <Card className="border-destructive">
+          <CardHeader>
+            <CardTitle className="text-destructive flex items-center gap-2">
+              <FileText className="h-5 w-5" />
+              Document Not Found
+            </CardTitle>
+            <CardDescription>
+              {error || 'The document you are looking for could not be loaded.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="bg-muted p-4 rounded-lg">
+              <p className="text-sm font-medium mb-2">Possible reasons:</p>
+              <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
+                <li>You are not logged in or your session expired</li>
+                <li>The document does not exist or was deleted</li>
+                <li>You don't have permission to view this document</li>
+                <li>The backend server is not running</li>
+                <li>Network connection issue</li>
+              </ul>
+            </div>
+            <div className="flex gap-3">
+              <Button variant="default" onClick={() => window.location.href = '/dashboard'}>
+                Go to Dashboard
+              </Button>
+              <Button variant="outline" onClick={() => window.location.reload()}>
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Retry
+              </Button>
+            </div>
+            <div className="text-xs text-muted-foreground">
+              Document ID: <code className="bg-muted px-1 py-0.5 rounded">{id}</code>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -185,7 +237,7 @@ const DocumentViewerPage = () => {
   // Format document data for display
   const displayDocument = {
     id: document.id,
-    title: document.title || document.filename || 'Untitled Document',
+    title: document.title || document.filename || 'Untitled Document',  // ✅ Now receives title from backend
     type: document.content_type?.split('/')[1]?.toUpperCase() || 'PDF',
     department: document.category || 'General',
     uploadedBy: document.created_by || 'Unknown',
@@ -193,14 +245,16 @@ const DocumentViewerPage = () => {
     modifiedDate: document.updated_at ? new Date(document.updated_at).toLocaleDateString() : 'Unknown',
     size: document.file_size ? `${(document.file_size / 1024 / 1024).toFixed(1)} MB` : 'Unknown',
     status: document.status?.toLowerCase() || 'unknown',
-    description: document.summary || 'No description available',
-    priority: document.priority || 5,
-    classification: document.classification_result?.category || 'UNKNOWN',
-    confidence: document.classification_result?.confidence || 0,
-    tags: document.tags || document.metadata?.tags || [document.category || 'General'].filter(Boolean),
-    version: document.version || '1.0',
-    retentionPeriod: document.retention_period || '7 years',
-    nextReview: document.next_review || 'Not scheduled'
+    description: document.summary || document.summary_result?.executive_summary || 'No description available',  // ✅ Use real summary
+    priority: document.priority || 5,  // ✅ Now receives priority from backend
+    classification: document.classification_result?.category || document.category || 'UNKNOWN',
+    subcategory: document.subcategory || document.classification_result?.subcategory || '',  // ✅ FIX: Add subcategory
+    language: document.language || document.classification_result?.language || 'EN',  // ✅ FIX: Add language
+    confidence: document.confidence || document.classification_result?.confidence || 0,  // ✅ Now receives from backend
+    tags: [document.category, document.subcategory].filter(Boolean),  // ✅ FIX: Use real category + subcategory
+    version: '1.0',  // TODO: Will be populated when versions endpoint is added
+    retentionPeriod: '7 years',  // TODO: Add to schema if needed
+    nextReview: 'Not scheduled'  // TODO: Add to schema if needed
   };
 
   return (
@@ -366,26 +420,35 @@ const DocumentViewerPage = () => {
                   <CardDescription>Key entities and information extracted from the document</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid gap-3">
-                    {extractedEntities.map((entity, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
-                        <div>
-                          <p className="font-medium">{entity.value}</p>
-                          <p className="text-sm text-muted-foreground">{entity.type}</p>
+                  {loadingEntities ? (
+                    <div className="flex items-center justify-center p-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : extractedEntities.length > 0 ? (
+                    <div className="grid gap-3">
+                      {extractedEntities.map((entity, index) => (
+                        <div key={entity.id || index} className="flex items-center justify-between p-3 rounded-lg border">
+                          <div>
+                            <p className="font-medium">{entity.entity_value}</p>
+                            <p className="text-sm text-muted-foreground">{entity.entity_type}</p>
+                          </div>
+                          <Badge variant="outline">
+                            {Math.round((entity.confidence || 0) * 100)}% confidence
+                          </Badge>
                         </div>
-                        <Badge variant="outline">
-                          {Math.round(entity.confidence * 100)}% confidence
-                        </Badge>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center p-8 text-muted-foreground">
+                      <p>No entities extracted from this document</p>
+                      <p className="text-xs mt-2">Try reprocessing the document</p>
+                    </div>
+                  )}
                   <Separator />
                   <div>
                     <h4 className="font-medium mb-2">Summary</h4>
                     <p className="text-sm text-muted-foreground">
-                      This document appears to be a quarterly safety compliance report for Q2 2024,
-                      containing safety metrics, incident analysis, and regulatory compliance information
-                      for KMRL operations in Kochi.
+                      {document?.summary || document?.summary_result?.executive_summary || 'No summary available for this document.'}
                     </p>
                   </div>
                 </CardContent>
@@ -478,34 +541,8 @@ const DocumentViewerPage = () => {
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Comments */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5" />
-                Comments
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                {comments.map((comment) => (
-                  <div key={comment.id} className="p-3 rounded-lg border">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium">{comment.author}</span>
-                      <span className="text-xs text-muted-foreground">{comment.date}</span>
-                    </div>
-                    <p className="text-sm">{comment.text}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="space-y-2">
-                <Textarea placeholder="Add a comment..." />
-                <Button size="sm" className="w-full">
-                  Add Comment
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Comments section temporarily disabled - feature not yet implemented */}
+          {/* Will be added in future when backend comments API is ready */}
 
           {/* Related Documents */}
           <Card>

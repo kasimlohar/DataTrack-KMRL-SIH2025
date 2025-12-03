@@ -383,6 +383,45 @@ async def get_download_url(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/{document_id}/entities")
+async def get_document_entities(
+    request: Request,
+    document_id: str,
+    doc_service: DocumentService = Depends(get_document_service_dep),
+    current_user: Dict = Depends(require_role(["user", "admin"]))
+):
+    """
+    Get all entities extracted from a document.
+
+    Returns entities with type, value, confidence, and position information.
+    """
+    user_id = current_user["id"]
+    try:
+        # Verify user has access to document
+        document = await doc_service.get_document(document_id, user_id)
+        if not document:
+            return make_error(404, "Document not found")
+
+        # Fetch entities from entities table
+        entities = await doc_service.get_document_entities(document_id)
+
+        return JSONResponse(
+            status_code=200,
+            content={
+                "success": True,
+                "data": {
+                    "document_id": document_id,
+                    "entities": entities,
+                    "count": len(entities)
+                },
+                "message": f"Retrieved {len(entities)} entities"
+            }
+        )
+    except Exception as e:
+        logger.exception(f"Get entities failed for document {document_id}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.delete("/{document_id}")
 async def delete_document(
     request: Request,
