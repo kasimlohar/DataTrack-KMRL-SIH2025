@@ -11,10 +11,11 @@ from typing import Optional, List, Dict, Any, Tuple
 from uuid import uuid4
 
 import asyncpg
-from supabase import create_client, Client
+from supabase import Client
 
 from ..config.settings import get_settings
 from ..schemas.documents import DocumentStatus, DocumentCategory, DocumentMetadata, DocumentSearchRequest
+from ..clients.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 
@@ -97,17 +98,20 @@ class DocumentService:
 
     @property
     def supabase(self) -> Optional[Client]:
-        """Get Supabase client."""
+        """
+        Get Supabase admin client with SERVICE_ROLE key.
+
+        Uses centralized client from clients/supabase_client.py to ensure
+        server-side operations always use SERVICE_ROLE key, never ANON key.
+        This bypasses RLS and allows server writes.
+        """
         if not self._supabase:
             try:
-                # Try basic client creation first
-                self._supabase = create_client(
-                    self.settings.SUPABASE_URL,
-                    self.settings.SUPABASE_SERVICE_ROLE_KEY
-                )
-                logger.info("Supabase client created successfully")
+                # ✅ Use centralized admin client (SERVICE_ROLE key only)
+                self._supabase = get_supabase_admin()
+                logger.info("Supabase admin client initialized for DocumentService")
             except Exception as e:
-                logger.error(f"Failed to create Supabase client: {e}")
+                logger.error(f"Failed to get Supabase admin client: {e}")
                 # Return None to indicate client unavailable
                 return None
         return self._supabase

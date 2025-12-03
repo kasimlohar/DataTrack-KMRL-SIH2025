@@ -1,9 +1,45 @@
 """
 Supabase client for server-side operations.
 
-This module provides server-side Supabase client using the service role key.
-The service role key bypasses Row Level Security (RLS) and should only be used
-in backend server code for administrative operations.
+⚠️ CRITICAL SECURITY ARCHITECTURE:
+=================================
+
+This module is the ONLY place where Supabase clients should be instantiated
+in the backend. This ensures proper key management and RLS policy enforcement.
+
+CLIENT TYPES:
+-------------
+1. Admin Client (SERVICE_ROLE_KEY):
+   - Bypasses Row Level Security (RLS)
+   - Used for ALL server-side database writes
+   - MUST be used in backend services (DocumentService, etc.)
+   - NEVER expose to frontend/browser
+   
+2. Anonymous Client (ANON_KEY):
+   - Respects Row Level Security (RLS) policies
+   - Used for frontend client operations
+   - Safe to expose to browser
+   - NOT used in backend services
+
+USAGE RULES:
+------------
+✅ DO:
+   - Import get_supabase_admin() in backend services
+   - Use SERVICE_ROLE_KEY only in backend/.env (never frontend)
+   - Centralize all client creation through this module
+   
+❌ DON'T:
+   - Never call create_client() directly in services
+   - Never expose SERVICE_ROLE_KEY to frontend
+   - Never use ANON_KEY for server-side writes
+   - Never bypass this centralized client module
+
+SECURITY IMPLICATIONS:
+---------------------
+- SERVICE_ROLE_KEY has full database access (bypasses RLS)
+- If exposed to frontend, attackers can read/write/delete ALL data
+- Frontend MUST only use ANON_KEY (controlled by RLS policies)
+- All server writes MUST use get_supabase_admin() from this module
 
 For client-side operations (frontend), use the public anon key with RLS.
 """
