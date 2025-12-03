@@ -413,7 +413,7 @@ export const processingAPI = {
 // Analytics and stats
 export const analyticsAPI = {
   /**
-   * Get processing statistics
+   * Get processing statistics (legacy endpoint)
    */
   async getProcessingStats() {
     await requireAuth();
@@ -431,6 +431,61 @@ export const analyticsAPI = {
     }
 
     return await response.json();
+  },
+
+  /**
+   * Get dashboard stats (for Dashboard page)
+   */
+  async getDashboardStats() {
+    await requireAuth();
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const response = await fetch(`${API_BASE_URL}/api/analytics/dashboard?user_id=${userId}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to get dashboard stats' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    return result.data || result;
+  },
+
+  /**
+   * Get analytics stats (for Analytics page)
+   */
+  async getAnalyticsStats(days: number = 30) {
+    await requireAuth();
+    const userId = await getUserId();
+    const headers = await getHeaders();
+
+    const params = new URLSearchParams({
+      user_id: userId,
+      days: String(days)
+    });
+
+    const response = await fetch(`${API_BASE_URL}/api/analytics/stats?${params}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to get analytics stats' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    return result.data || result;
   }
 };
 

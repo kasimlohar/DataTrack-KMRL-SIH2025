@@ -34,88 +34,109 @@ import {
   CheckCircle,
   Activity
 } from "lucide-react";
-import { useState } from "react";
-
-const kpiData = [
-  {
-    title: "Avg Processing Time",
-    value: "38s",
-    change: "-12%",
-    icon: Clock,
-    trend: "down"
-  },
-  {
-    title: "Accuracy Rate",
-    value: "96.5%",
-    change: "+2.1%",
-    icon: Target,
-    trend: "up"
-  },
-  {
-    title: "Cost Savings",
-    value: "₹4.2L",
-    change: "+18%",
-    icon: TrendingUp,
-    trend: "up"
-  },
-  {
-    title: "Documents/Hour",
-    value: "847",
-    change: "+5.3%",
-    icon: Activity,
-    trend: "up"
-  }
-];
-
-const documentData = [
-  { month: "Jan", processed: 12400, accuracy: 94.2 },
-  { month: "Feb", processed: 13890, accuracy: 95.1 },
-  { month: "Mar", processed: 15200, accuracy: 96.8 },
-  { month: "Apr", processed: 14100, accuracy: 95.9 },
-  { month: "May", processed: 16800, accuracy: 96.5 },
-  { month: "Jun", processed: 18200, accuracy: 97.2 }
-];
-
-const departmentData = [
-  { name: "Operations", documents: 4500, accuracy: 97.2, efficiency: 89 },
-  { name: "Finance", documents: 3200, accuracy: 96.8, efficiency: 92 },
-  { name: "HR", documents: 2100, accuracy: 95.4, efficiency: 87 },
-  { name: "Legal", documents: 1800, accuracy: 98.1, efficiency: 94 },
-  { name: "Technical", documents: 2900, accuracy: 96.3, efficiency: 91 }
-];
-
-const categoryData = [
-  { name: "Contracts", value: 35, color: "hsl(var(--primary))" },
-  { name: "Invoices", value: 28, color: "hsl(var(--chart-2))" },
-  { name: "Reports", value: 22, color: "hsl(var(--chart-3))" },
-  { name: "Legal", value: 15, color: "hsl(var(--chart-4))" }
-];
-
-const heatmapData = [
-  { hour: "00", Mon: 12, Tue: 8, Wed: 15, Thu: 10, Fri: 20, Sat: 5, Sun: 3 },
-  { hour: "04", Mon: 5, Tue: 3, Wed: 8, Thu: 6, Fri: 12, Sat: 2, Sun: 1 },
-  { hour: "08", Mon: 89, Tue: 92, Wed: 88, Thu: 94, Fri: 87, Sat: 15, Sun: 8 },
-  { hour: "12", Mon: 156, Tue: 142, Wed: 159, Thu: 148, Fri: 145, Sat: 32, Sun: 18 },
-  { hour: "16", Mon: 134, Tue: 128, Wed: 139, Thu: 131, Fri: 142, Sat: 28, Sun: 22 },
-  { hour: "20", Mon: 45, Tue: 38, Wed: 42, Thu: 39, Fri: 48, Sat: 25, Sun: 15 }
-];
-
-const predictionData = [
-  { month: "Jul", predicted: 19500, maintenance: "Low", confidence: 92 },
-  { month: "Aug", predicted: 20800, maintenance: "Medium", confidence: 89 },
-  { month: "Sep", predicted: 18900, maintenance: "Low", confidence: 94 },
-  { month: "Oct", predicted: 22100, maintenance: "High", confidence: 87 },
-  { month: "Nov", predicted: 21500, maintenance: "Medium", confidence: 91 },
-  { month: "Dec", predicted: 23200, maintenance: "Low", confidence: 93 }
-];
+import { useState, useEffect } from "react";
+import { analyticsAPI } from "@/lib/api-service";
+import { toast } from "sonner";
 
 export default function AnalyticsPage() {
-  const [timeRange, setTimeRange] = useState("30-days");
+  const [timeRange, setTimeRange] = useState("30");
+  const [loading, setLoading] = useState(true);
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+
+  // Fetch analytics data when timeRange changes
+  useEffect(() => {
+    const fetchAnalytics = async () => {
+      try {
+        setLoading(true);
+        const data = await analyticsAPI.getAnalyticsStats(parseInt(timeRange));
+        setAnalyticsData(data);
+      } catch (error) {
+        console.error('Failed to fetch analytics:', error);
+        toast.error('Failed to load analytics', {
+          description: error instanceof Error ? error.message : 'Unknown error'
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAnalytics();
+  }, [timeRange]);
 
   const exportData = (format: string) => {
     // Export functionality would be implemented here
     console.log(`Exporting data in ${format} format`);
   };
+
+  // KPI data from API
+  const kpiData = analyticsData ? [
+    {
+      title: "Avg Processing Time",
+      value: `${analyticsData.avg_processing_time || 0}s`,
+      change: "N/A",
+      icon: Clock,
+      trend: "neutral"
+    },
+    {
+      title: "Success Rate",
+      value: `${analyticsData.success_rate || 0}%`,
+      change: "N/A",
+      icon: Target,
+      trend: analyticsData.success_rate >= 95 ? "up" : "down"
+    },
+    {
+      title: "Total Documents",
+      value: analyticsData.processing_volume?.reduce((sum: number, v: any) => sum + (v.count || 0), 0) || 0,
+      change: "N/A",
+      icon: TrendingUp,
+      trend: "neutral"
+    },
+    {
+      title: "Active Categories",
+      value: analyticsData.category_distribution?.length || 0,
+      change: "N/A",
+      icon: Activity,
+      trend: "neutral"
+    }
+  ] : [];
+
+  // Helper to get colors for charts
+  const getColorForCategory = (index: number) => {
+    const colors = [
+      "hsl(var(--primary))",
+      "hsl(var(--chart-2))",
+      "hsl(var(--chart-3))",
+      "hsl(var(--chart-4))",
+      "hsl(var(--chart-5))"
+    ];
+    return colors[index % colors.length];
+  };
+
+  // Transform API data for charts
+  const documentData = analyticsData?.processing_volume?.map((v: any) => ({
+    date: new Date(v.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+    count: v.count || 0
+  })) || [];
+
+  const categoryData = analyticsData?.category_distribution?.map((cat: any, idx: number) => ({
+    name: cat.category || 'Unknown',
+    value: cat.count || 0,
+    color: getColorForCategory(idx)
+  })) || [];
+
+  const priorityData = analyticsData?.priority_distribution?.map((pri: any, idx: number) => ({
+    name: `Priority ${pri.priority || 0}`,
+    value: pri.count || 0,
+    color: getColorForCategory(idx)
+  })) || [];
+
+  const languageData = analyticsData?.language_distribution?.map((lang: any, idx: number) => ({
+    name: lang.language || 'Unknown',
+    value: lang.count || 0,
+    color: getColorForCategory(idx)
+  })) || [];
+
+  const topEntities = analyticsData?.top_entities?.slice(0, 10) || [];
 
   return (
     <div className="space-y-6">
@@ -131,10 +152,10 @@ export default function AnalyticsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7-days">Last 7 days</SelectItem>
-              <SelectItem value="30-days">Last 30 days</SelectItem>
-              <SelectItem value="3-months">Last 3 months</SelectItem>
-              <SelectItem value="1-year">Last 1 year</SelectItem>
+              <SelectItem value="7">Last 7 days</SelectItem>
+              <SelectItem value="30">Last 30 days</SelectItem>
+              <SelectItem value="90">Last 3 months</SelectItem>
+              <SelectItem value="365">Last 1 year</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => exportData("pdf")}>
@@ -150,24 +171,39 @@ export default function AnalyticsPage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {kpiData.map((kpi, index) => (
-          <Card key={index} className="relative overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {kpi.title}
-              </CardTitle>
-              <kpi.icon className="h-5 w-5 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-foreground">{kpi.value}</div>
-              <p className={`text-xs flex items-center gap-1 ${
-                kpi.trend === "up" ? "text-green-600" : "text-red-600"
-              }`}>
-                {kpi.change} from last period
-              </p>
+        {loading ? (
+          <Card className="col-span-4">
+            <CardContent className="py-10 text-center text-muted-foreground">
+              Loading analytics...
             </CardContent>
           </Card>
-        ))}
+        ) : kpiData.length === 0 ? (
+          <Card className="col-span-4">
+            <CardContent className="py-10 text-center text-muted-foreground">
+              No analytics data available
+            </CardContent>
+          </Card>
+        ) : (
+          kpiData.map((kpi, index) => (
+            <Card key={index} className="relative overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  {kpi.title}
+                </CardTitle>
+                <kpi.icon className="h-5 w-5 text-primary" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-foreground">{kpi.value}</div>
+                <p className={`text-xs flex items-center gap-1 ${
+                  kpi.trend === "up" ? "text-green-600" :
+                  kpi.trend === "down" ? "text-red-600" : "text-muted-foreground"
+                }`}>
+                  {kpi.change}
+                </p>
+              </CardContent>
+            </Card>
+          ))
+        )}
       </div>
 
       {/* Tabs */}
@@ -185,24 +221,30 @@ export default function AnalyticsPage() {
             {/* Document Processing Trend */}
             <Card>
               <CardHeader>
-                <CardTitle>Document Processing Trend</CardTitle>
-                <CardDescription>Monthly document processing volume</CardDescription>
+                <CardTitle>Document Processing Volume</CardTitle>
+                <CardDescription>Daily document processing over time</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={documentData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Area 
-                      type="monotone" 
-                      dataKey="processed" 
-                      stroke="hsl(var(--primary))" 
-                      fill="hsl(var(--primary) / 0.2)" 
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {loading || documentData.length === 0 ? (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    {loading ? 'Loading...' : 'No processing data available'}
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart data={documentData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="date" />
+                      <YAxis />
+                      <Tooltip />
+                      <Area 
+                        type="monotone" 
+                        dataKey="count" 
+                        stroke="hsl(var(--primary))" 
+                        fill="hsl(var(--primary) / 0.2)" 
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
 
@@ -213,224 +255,249 @@ export default function AnalyticsPage() {
                 <CardDescription>Distribution by document type</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={120}
-                      paddingAngle={5}
-                      dataKey="value"
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
+                {loading || categoryData.length === 0 ? (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    {loading ? 'Loading...' : 'No category data available'}
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={categoryData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={120}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        {categoryData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
         <TabsContent value="performance" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Processing Accuracy Over Time</CardTitle>
-              <CardDescription>Monthly accuracy rate trends</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={400}>
-                <LineChart data={documentData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis domain={[90, 100]} />
-                  <Tooltip />
-                  <Legend />
-                  <Line 
-                    type="monotone" 
-                    dataKey="accuracy" 
-                    stroke="hsl(var(--primary))" 
-                    strokeWidth={3}
-                    dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="departments" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Department Performance Chart */}
+            {/* Priority Distribution */}
             <Card>
               <CardHeader>
-                <CardTitle>Department Performance</CardTitle>
-                <CardDescription>Processing volume by department</CardDescription>
+                <CardTitle>Priority Distribution</CardTitle>
+                <CardDescription>Documents by priority level</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={departmentData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="documents" fill="hsl(var(--primary))" />
-                  </BarChart>
-                </ResponsiveContainer>
+                {loading || priorityData.length === 0 ? (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    {loading ? 'Loading...' : 'No priority data available'}
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={priorityData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="value" fill="hsl(var(--primary))" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
 
-            {/* Department Details Table */}
+            {/* Language Distribution */}
             <Card>
               <CardHeader>
-                <CardTitle>Department Details</CardTitle>
-                <CardDescription>Detailed performance metrics</CardDescription>
+                <CardTitle>Language Distribution</CardTitle>
+                <CardDescription>Documents by detected language</CardDescription>
               </CardHeader>
               <CardContent>
+                {loading || languageData.length === 0 ? (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    {loading ? 'Loading...' : 'No language data available'}
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={languageData}
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={100}
+                        dataKey="value"
+                        label
+                      >
+                        {languageData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="departments" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Top Extracted Entities</CardTitle>
+              <CardDescription>Most frequently extracted entities from documents</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="py-10 text-center text-muted-foreground">Loading entities...</div>
+              ) : topEntities.length === 0 ? (
+                <div className="py-10 text-center text-muted-foreground">No entities data available</div>
+              ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Department</TableHead>
-                      <TableHead>Accuracy</TableHead>
-                      <TableHead>Efficiency</TableHead>
+                      <TableHead>Entity Type</TableHead>
+                      <TableHead>Entity Value</TableHead>
+                      <TableHead>Count</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {departmentData.map((dept) => (
-                      <TableRow key={dept.name}>
-                        <TableCell className="font-medium">{dept.name}</TableCell>
-                        <TableCell>
-                          <Badge variant={dept.accuracy > 96 ? "default" : "secondary"}>
-                            {dept.accuracy}%
-                          </Badge>
+                    {topEntities.map((entity: any, index: number) => (
+                      <TableRow key={index}>
+                        <TableCell className="font-medium">
+                          <Badge>{entity.entity_type || 'Unknown'}</Badge>
                         </TableCell>
+                        <TableCell>{entity.entity_value || 'N/A'}</TableCell>
                         <TableCell>
-                          <Badge variant={dept.efficiency > 90 ? "default" : "secondary"}>
-                            {dept.efficiency}%
-                          </Badge>
+                          <Badge variant="outline">{entity.count || 0}</Badge>
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              </CardContent>
-            </Card>
-          </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        <TabsContent value="users" className="space-y-6">
+        <TabsContent value="users">
           <Card>
             <CardHeader>
-              <CardTitle>User Activity Heatmap</CardTitle>
-              <CardDescription>Peak processing hours throughout the week</CardDescription>
+              <CardTitle>System Metrics</CardTitle>
+              <CardDescription>Overall system performance and statistics</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {heatmapData.map((row) => (
-                  <div key={row.hour} className="flex items-center gap-2">
-                    <span className="w-8 text-sm text-muted-foreground">{row.hour}:00</span>
-                    <div className="flex gap-1">
-                      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => {
-                        const value = row[day as keyof typeof row] as number;
-                        const intensity = Math.min(value / 100, 1);
-                        return (
-                          <div
-                            key={day}
-                            className="w-8 h-6 rounded text-xs flex items-center justify-center text-white"
-                            style={{
-                              backgroundColor: `hsl(var(--primary) / ${intensity * 0.8 + 0.2})`
-                            }}
-                            title={`${day}: ${value} documents`}
-                          >
-                            {value > 50 ? value : ''}
-                          </div>
-                        );
-                      })}
-                    </div>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 border rounded-lg">
+                  <div className="text-sm font-medium text-muted-foreground">Success Rate</div>
+                  <div className="text-2xl font-bold text-foreground mt-2">
+                    {loading ? '...' : `${analyticsData?.success_rate || 0}%`}
                   </div>
-                ))}
-                <div className="flex items-center gap-2 text-sm text-muted-foreground mt-4">
-                  <span>Low</span>
-                  <div className="flex gap-1">
-                    {[0.2, 0.4, 0.6, 0.8, 1.0].map((opacity) => (
-                      <div
-                        key={opacity}
-                        className="w-4 h-4 rounded"
-                        style={{ backgroundColor: `hsl(var(--primary) / ${opacity})` }}
-                      />
-                    ))}
-                  </div>
-                  <span>High</span>
+                  <Badge variant={analyticsData?.success_rate >= 95 ? 'default' : 'secondary'} className="mt-2">
+                    {analyticsData?.success_rate >= 95 ? 'Excellent' : 'Good'}
+                  </Badge>
                 </div>
+                <div className="p-4 border rounded-lg">
+                  <div className="text-sm font-medium text-muted-foreground">Avg Processing Time</div>
+                  <div className="text-2xl font-bold text-foreground mt-2">
+                    {loading ? '...' : `${analyticsData?.avg_processing_time || 0}s`}
+                  </div>
+                  <Badge variant="outline" className="mt-2">Per Document</Badge>
+                </div>
+                <div className="p-4 border rounded-lg">
+                  <div className="text-sm font-medium text-muted-foreground">Total Documents</div>
+                  <div className="text-2xl font-bold text-foreground mt-2">
+                    {loading ? '...' : (analyticsData?.processing_volume?.reduce((sum: number, v: any) => sum + (v.count || 0), 0) || 0)}
+                  </div>
+                  <Badge variant="outline" className="mt-2">Last {timeRange} days</Badge>
+                </div>
+              </div>
+
+              {/* Categories breakdown */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold">Category Breakdown</h3>
+                {loading ? (
+                  <div className="text-muted-foreground text-sm">Loading...</div>
+                ) : categoryData.length === 0 ? (
+                  <div className="text-muted-foreground text-sm">No category data</div>
+                ) : (
+                  categoryData.map((cat, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="w-3 h-3 rounded" style={{ backgroundColor: cat.color }} />
+                        <span className="font-medium">{cat.name}</span>
+                      </div>
+                      <Badge variant="outline">{cat.value} documents</Badge>
+                    </div>
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="predictions" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Prediction Chart */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Volume Predictions</CardTitle>
-                <CardDescription>Forecasted document processing volume</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={predictionData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Area 
-                      type="monotone" 
-                      dataKey="predicted" 
-                      stroke="hsl(var(--chart-2))" 
-                      fill="hsl(var(--chart-2) / 0.2)" 
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            {/* Maintenance Forecast */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Maintenance Forecast</CardTitle>
-                <CardDescription>Predicted system maintenance needs</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {predictionData.map((prediction) => (
-                    <div key={prediction.month} className="flex items-center justify-between p-3 border rounded-lg">
+        <TabsContent value="predictions">
+          <Card>
+            <CardHeader>
+              <CardTitle>Language & Priority Analytics</CardTitle>
+              <CardDescription>Detailed analysis of document languages and priorities</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Language breakdown */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold">Language Distribution</h3>
+                {loading ? (
+                  <div className="text-muted-foreground text-sm">Loading...</div>
+                ) : languageData.length === 0 ? (
+                  <div className="text-muted-foreground text-sm">No language data</div>
+                ) : (
+                  languageData.map((lang, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center gap-3">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">{prediction.month}</span>
+                        <div className="w-3 h-3 rounded" style={{ backgroundColor: lang.color }} />
+                        <span className="font-medium">{lang.name}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Badge 
-                          variant={
-                            prediction.maintenance === "Low" ? "default" :
-                            prediction.maintenance === "Medium" ? "secondary" : "destructive"
-                          }
-                        >
-                          {prediction.maintenance} Risk
-                        </Badge>
-                        <span className="text-sm text-muted-foreground">
-                          {prediction.confidence}% confidence
-                        </span>
-                      </div>
+                      <Badge variant="outline">{lang.value} documents</Badge>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                  ))
+                )}
+              </div>
+
+              {/* Priority breakdown */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold">Priority Distribution</h3>
+                {loading ? (
+                  <div className="text-muted-foreground text-sm">Loading...</div>
+                ) : priorityData.length === 0 ? (
+                  <div className="text-muted-foreground text-sm">No priority data</div>
+                ) : (
+                  priorityData.map((pri, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="w-3 h-3 rounded" style={{ backgroundColor: pri.color }} />
+                        <span className="font-medium">{pri.name}</span>
+                      </div>
+                      <Badge 
+                        variant={
+                          pri.name.includes('7') || pri.name.includes('8') || pri.name.includes('9') || pri.name.includes('10') 
+                            ? 'destructive' : 'outline'
+                        }
+                      >
+                        {pri.value} documents
+                      </Badge>
+                    </div>
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

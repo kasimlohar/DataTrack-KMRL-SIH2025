@@ -130,10 +130,14 @@ const DashboardPage = () => {
     totalDocuments: 0,
     pendingApprovals: 0,
     processing: 0,
-    completedToday: 0
+    completedToday: 0,
+    failed: 0
   });
+  const [categoryDistribution, setCategoryDistribution] = useState<any[]>([]);
+  const [recentDocuments, setRecentDocuments] = useState<any[]>([]);
+  const [priorityAlerts, setPriorityAlerts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [healthStatus, setHealthStatus] = useState<'healthy' | 'degraded' | 'down'>('down');
+  const [error, setError] = useState<string | null>(null);
 
   // Use SSE for real-time updates
   const { isConnected } = useDocumentUpdates();
@@ -150,59 +154,58 @@ const DashboardPage = () => {
     { name: "Jun", value: 250 },
   ];
 
-  const complianceData = [
-    { name: "Compliant", value: 75, color: "hsl(var(--success))" },
-    { name: "Pending", value: 20, color: "hsl(var(--warning))" },
-    { name: "Overdue", value: 5, color: "hsl(var(--destructive))" },
-  ];
+  // Map category distribution to chart format
+  const complianceData = categoryDistribution.map((cat: any) => ({
+    name: cat.category || 'Unknown',
+    value: cat.count || 0,
+    color: getColorForCategory(cat.category)
+  }));
+
+  // Helper to get consistent colors for categories
+  function getColorForCategory(category: string): string {
+    const colorMap: Record<string, string> = {
+      'Invoice': 'hsl(var(--primary))',
+      'Contract': 'hsl(var(--success))',
+      'Report': 'hsl(var(--warning))',
+      'Letter': 'hsl(var(--info))',
+      'Other': 'hsl(var(--muted))'
+    };
+    return colorMap[category] || 'hsl(var(--accent))';
+  }
 
   // Fetch real dashboard data
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
         setLoading(true);
+        setError(null);
 
-        // Try to call getDashboardStats if it exists; otherwise fallback to getProcessingStats
-        type StatsResponse = { success?: boolean; data?: { totalDocuments: number; pendingApprovals: number; processing: number; completedToday: number } };
-        let statsResponse: StatsResponse | null = null;
+        const dashboardData = await analyticsAPI.getDashboardStats();
 
-        if (typeof (analyticsAPI as any).getDashboardStats === 'function') {
-          // Preferred: call getDashboardStats when available
-          statsResponse = await (analyticsAPI as any).getDashboardStats();
-        } else if (typeof (analyticsAPI as any).getProcessingStats === 'function') {
-          // Fallback: use getProcessingStats and map to dashboard shape
-          const processing = await analyticsAPI.getProcessingStats();
-          statsResponse = {
-            success: true,
-            data: {
-              totalDocuments: processing?.totalDocuments ?? processing?.total ?? 0,
-              pendingApprovals: processing?.pendingApprovals ?? 0,
-              processing: processing?.inProgress ?? processing?.processing ?? 0,
-              completedToday: processing?.completedToday ?? 0,
-            },
-          };
-        } else {
-          throw new Error('No suitable analytics API method available on analyticsAPI');
-        }
-
-        if (statsResponse?.success) {
-          setStats(statsResponse.data!);
-        } else {
-          // If response indicates failure, throw to trigger fallback handling below
-          throw new Error('Failed to load dashboard stats');
-        }
-      } catch (error) {
-        console.error('Failed to fetch dashboard data:', error);
-        toast.error('Failed to load dashboard data', {
-          description: 'Some data may not be current'
+        // Update stats
+        setStats({
+          totalDocuments: dashboardData.total_documents || 0,
+          pendingApprovals: dashboardData.pending_approvals || 0,
+          processing: dashboardData.processing_count || 0,
+          completedToday: dashboardData.completed_today || 0,
+          failed: dashboardData.failed_count || 0
         });
 
-        // Fallback to mock data for demo resilience
-        setStats({
-          totalDocuments: 1247,
-          pendingApprovals: 23,
-          processing: 8,
-          completedToday: 15
+        // Update category distribution
+        setCategoryDistribution(dashboardData.category_distribution || []);
+
+        // Update recent documents
+        setRecentDocuments(dashboardData.recent_documents || []);
+
+        // Update priority alerts
+        setPriorityAlerts(dashboardData.priority_alerts || []);
+
+      } catch (err) {
+        console.error('Failed to fetch dashboard data:', err);
+        const errorMessage = err instanceof Error ? err.message : 'Failed to load dashboard data';
+        setError(errorMessage);
+        toast.error('Failed to load dashboard data', {
+          description: errorMessage
         });
       } finally {
         setLoading(false);
@@ -286,8 +289,7 @@ const DashboardPage = () => {
               {loading ? '...' : stats.processing}
             </div>
             <p className="text-xs text-muted-foreground">
-              {processingDocuments.length > 0 && `${processingDocuments.length} live processing`}
-              {processingDocuments.length === 0 && "Documents pending"}
+              {stats.failed > 0 ? `${stats.failed} failed` : 'Documents pending'}
             </p>
           </CardContent>
         </Card>
@@ -348,27 +350,37 @@ const DashboardPage = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>Compliance Status</CardTitle>
-                <CardDescription>Document compliance overview</CardDescription>
+                <CardTitle>Category Distribution</CardTitle>
+                <CardDescription>Documents by category</CardDescription>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={complianceData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={80}
-                      label
-                    >
-                      {complianceData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
+                {loading ? (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    Loading...
+                  </div>
+                ) : complianceData.length === 0 ? (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    No category data available
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={complianceData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={80}
+                        label
+                      >
+                        {complianceData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -378,25 +390,30 @@ const DashboardPage = () => {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Compliance Deadlines</CardTitle>
-                <CardDescription>Upcoming document review deadlines</CardDescription>
+                <CardTitle>Priority Alerts</CardTitle>
+                <CardDescription>High priority documents requiring attention</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                {[
-                  { title: "Safety Protocol Review", due: "2 days", status: "warning" },
-                  { title: "Environmental Report", due: "5 days", status: "success" },
-                  { title: "Financial Statement Q2", due: "1 week", status: "success" },
-                ].map((item, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
-                    <div className="flex items-center gap-3">
-                      <FolderOpen className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">{item.title}</span>
+                {loading ? (
+                  <div className="text-muted-foreground text-sm">Loading alerts...</div>
+                ) : priorityAlerts.length === 0 ? (
+                  <div className="text-muted-foreground text-sm">No priority alerts</div>
+                ) : (
+                  priorityAlerts.slice(0, 3).map((alert, index) => (
+                    <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
+                      <div className="flex items-center gap-3">
+                        <FolderOpen className="h-4 w-4 text-muted-foreground" />
+                        <div>
+                          <span className="font-medium block">{alert.title || alert.filename || 'Untitled'}</span>
+                          <span className="text-xs text-muted-foreground">Priority: {alert.priority_score}</span>
+                        </div>
+                      </div>
+                      <Badge variant="destructive">
+                        Urgent
+                      </Badge>
                     </div>
-                    <Badge variant={item.status === "warning" ? "destructive" : "secondary"}>
-                      {item.due}
-                    </Badge>
-                  </div>
-                ))}
+                  ))
+                )}
               </CardContent>
             </Card>
 
@@ -426,31 +443,37 @@ const DashboardPage = () => {
         <TabsContent value="activity">
           <Card>
             <CardHeader>
-              <CardTitle>Recent Activity</CardTitle>
-              <CardDescription>Latest system activity and user actions</CardDescription>
+              <CardTitle>Recent Documents</CardTitle>
+              <CardDescription>Latest documents processed by the system</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {[
-                { user: "John Doe", action: "uploaded", document: "Project Proposal V2.pdf", time: "2 minutes ago" },
-                { user: "Sarah Smith", action: "reviewed", document: "Budget Report 2024.xlsx", time: "15 minutes ago" },
-                { user: "Mike Johnson", action: "approved", document: "Safety Guidelines.docx", time: "1 hour ago" },
-                { user: "Lisa Wong", action: "shared", document: "Meeting Minutes.pdf", time: "3 hours ago" },
-              ].map((activity, index) => (
-                <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium">
-                      {activity.user.split(" ").map(n => n[0]).join("")}
+              {loading ? (
+                <div className="text-muted-foreground text-sm">Loading recent documents...</div>
+              ) : recentDocuments.length === 0 ? (
+                <div className="text-muted-foreground text-sm">No recent documents</div>
+              ) : (
+                recentDocuments.map((doc, index) => (
+                  <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted/70 transition-colors"
+                    onClick={() => router.push(`/documents/${doc.id}`)}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium">
+                        {doc.category?.[0] || 'D'}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">
+                          {doc.title || doc.filename || 'Untitled Document'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {doc.category || 'Unknown'} • {new Date(doc.created_at).toLocaleString()}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm">
-                        <span className="font-medium">{activity.user}</span> {activity.action}{" "}
-                        <span className="font-medium">{activity.document}</span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">{activity.time}</p>
-                    </div>
+                    <Badge variant={doc.status === 'COMPLETED' ? 'default' : 'secondary'}>
+                      {doc.status}
+                    </Badge>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
         </TabsContent>
