@@ -33,12 +33,38 @@ export interface UploadedFile {
     confidence: number;
     language: string;
     extractedText: string;
-    keyInfo: { [key: string]: string };
+    keyInfo: any;  // KeyInformation object from backend
     classification: string;
     department: string;
     priority: string;
+    priorityScore: number;
     qualityIssues: string[];
-    entities: string[];
+    entities: Array<{ type: string; value: string; confidence?: number; normalized_value?: string }>;
+
+    // Summary results
+    summary?: string;
+    keyPoints?: string[];
+    actionItems?: Array<{
+      action: string;
+      assignee?: string;
+      deadline?: string;
+      priority?: string;
+    }>;
+    importantDates?: Array<{
+      date: string;
+      description: string;
+    }>;
+
+    // Priority details
+    urgencyFactors?: Array<{
+      factor: string;
+      weight: number;
+      evidence?: string;
+    }>;
+    deadlineDetected?: string;
+    actionRequired?: boolean;
+    escalationNeeded?: boolean;
+    reasoning?: string;
   };
 }
 
@@ -314,16 +340,46 @@ export class DocumentUploadService {
     // Map processing results to OCR results format for backward compatibility
     let ocrResults;
     if (metadata.status === 'COMPLETED' && metadata.classification_result) {
+      // Map entity objects to entity array format
+      // Backend returns: [{type, value, confidence, ...}, ...]
+      // Frontend expects: entity objects (will be rendered as type: value)
+      const entities = metadata.extraction_result?.entities || [];
+
+      // Extract quality issues from classification if available
+      const qualityIssues: string[] = [];
+      if (metadata.classification_result.confidence && metadata.classification_result.confidence < 70) {
+        qualityIssues.push('Low classification confidence');
+      }
+
       ocrResults = {
-        confidence: metadata.classification_result.confidence || 85,
-        language: metadata.classification_result.language || 'English',
-        classification: metadata.classification_result.category || 'Unknown',
+        // OCR & Classification
+        confidence: Math.round((metadata.classification_result.confidence || 0.85) * 100),
+        language: metadata.classification_result.language_detected || 'en',
+        classification: metadata.classification_result.category || 'OPERATIONAL',
         department: this.mapCategoryToDepartment(metadata.classification_result.category),
-        priority: metadata.priority_result?.priority_level || 'Medium',
-        extractedText: metadata.extracted_text || 'Text extraction completed.',
-        keyInfo: metadata.extraction_result?.key_info || {},
-        entities: metadata.extraction_result?.entities || [],
-        qualityIssues: []
+        extractedText: metadata.extracted_text || '',
+
+        // Entities & Key Info
+        entities: entities,
+        keyInfo: metadata.extraction_result?.key_information || {},
+
+        // Priority
+        priority: metadata.priority_result?.priority_level || 'MEDIUM',
+        priorityScore: metadata.priority_result?.priority_score || 5,
+        urgencyFactors: metadata.priority_result?.urgency_factors || [],
+        deadlineDetected: metadata.priority_result?.deadline_detected || undefined,
+        actionRequired: metadata.priority_result?.action_required || false,
+        escalationNeeded: metadata.priority_result?.escalation_needed || false,
+        reasoning: metadata.priority_result?.reasoning || metadata.classification_result?.reasoning || undefined,
+
+        // Summary
+        summary: metadata.summary_result?.executive_summary || metadata.extraction_result?.summary || undefined,
+        keyPoints: metadata.summary_result?.key_points || [],
+        actionItems: metadata.summary_result?.action_items || [],
+        importantDates: metadata.summary_result?.important_dates || [],
+
+        // Quality
+        qualityIssues: qualityIssues
       };
     }
 

@@ -14,6 +14,7 @@ import {
   AlertCircle,
   AlertTriangle,
   Building2,
+  Calendar,
   CheckCircle,
   ChevronDown,
   ChevronUp,
@@ -48,12 +49,38 @@ interface UploadedFile {
     confidence: number;
     language: string;
     extractedText: string;
-    keyInfo: { [key: string]: string };
+    keyInfo: any;
     classification: string;
     department: string;
     priority: string;
+    priorityScore: number;
     qualityIssues: string[];
-    entities: string[];
+    entities: Array<{ type: string; value: string; confidence?: number; normalized_value?: string }>;
+
+    // Summary results
+    summary?: string;
+    keyPoints?: string[];
+    actionItems?: Array<{
+      action: string;
+      assignee?: string;
+      deadline?: string;
+      priority?: string;
+    }>;
+    importantDates?: Array<{
+      date: string;
+      description: string;
+    }>;
+
+    // Priority details
+    urgencyFactors?: Array<{
+      factor: string;
+      weight: number;
+      evidence?: string;
+    }>;
+    deadlineDetected?: string;
+    actionRequired?: boolean;
+    escalationNeeded?: boolean;
+    reasoning?: string;
   };
 }
 
@@ -156,20 +183,20 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                   return (
                     <div key={step.name} className="flex flex-col items-center relative z-10">
                       <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 bg-background ${isError ? "border-destructive/30" :
-                          isCompleted ? "border-success/30" :
-                            isActive ? "border-primary/30" :
-                              "bg-muted border-border"
+                        isCompleted ? "border-success/30" :
+                          isActive ? "border-primary/30" :
+                            "bg-muted border-border"
                         }`}>
                         <StepIcon className={`h-4 w-4 ${isError ? "text-destructive" :
-                            isCompleted ? "text-success" :
-                              isActive ? "text-primary animate-spin" :
-                                "text-muted-foreground"
+                          isCompleted ? "text-success" :
+                            isActive ? "text-primary animate-spin" :
+                              "text-muted-foreground"
                           }`} />
                       </div>
                       <span className={`text-xs mt-1 font-medium ${isError ? "text-destructive" :
-                          isCompleted ? "text-success" :
-                            isActive ? "text-primary" :
-                              "text-muted-foreground"
+                        isCompleted ? "text-success" :
+                          isActive ? "text-primary" :
+                            "text-muted-foreground"
                         }`}>
                         {step.name}
                       </span>
@@ -200,8 +227,15 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                 <Badge variant="outline" className="text-xs">
                   {file.ocrResults.language}
                 </Badge>
-                <Badge variant="outline" className="text-xs">
-                  {file.ocrResults.priority} Priority
+                <Badge
+                  variant={
+                    file.ocrResults.priority === "HIGH" ? "destructive" :
+                      file.ocrResults.priority === "MEDIUM" ? "secondary" :
+                        "outline"
+                  }
+                  className="text-xs"
+                >
+                  {file.ocrResults.priority} ({file.ocrResults.priorityScore || 0}/10)
                 </Badge>
                 {file.ocrResults.qualityIssues.length > 0 && (
                   <AlertTriangle className="h-4 w-4 text-warning" />
@@ -222,10 +256,11 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
               <Card className="border border-primary/20 bg-primary/5">
                 <CardContent className="p-4">
                   <Tabs defaultValue="summary" className="space-y-4">
-                    <TabsList className="grid w-full grid-cols-5">
+                    <TabsList className="grid w-full grid-cols-6">
                       <TabsTrigger value="summary">Summary</TabsTrigger>
                       <TabsTrigger value="text">Text</TabsTrigger>
                       <TabsTrigger value="entities">Entities</TabsTrigger>
+                      <TabsTrigger value="priority">Priority</TabsTrigger>
                       <TabsTrigger value="classification">Category</TabsTrigger>
                       <TabsTrigger value="quality">Quality</TabsTrigger>
                     </TabsList>
@@ -247,17 +282,66 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                           </div>
                         </div>
                       </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs font-medium text-muted-foreground">KEY INFORMATION</Label>
-                        <div className="grid gap-2">
-                          {Object.entries(file.ocrResults.keyInfo).slice(0, 3).map(([key, value]) => (
-                            <div key={key} className="flex justify-between text-sm py-1 px-2 bg-background rounded border">
-                              <span className="font-medium text-muted-foreground">{key}:</span>
-                              <span className="text-right">{value}</span>
-                            </div>
-                          ))}
+
+                      {/* AI-Generated Summary */}
+                      {file.ocrResults.summary && (
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">EXECUTIVE SUMMARY</Label>
+                          <div className="p-3 bg-background rounded border text-sm">
+                            {file.ocrResults.summary}
+                          </div>
                         </div>
-                      </div>
+                      )}
+
+                      {/* Key Points */}
+                      {file.ocrResults.keyPoints && file.ocrResults.keyPoints.length > 0 && (
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">KEY POINTS</Label>
+                          <ul className="space-y-1">
+                            {file.ocrResults.keyPoints.map((point, idx) => (
+                              <li key={idx} className="text-sm flex items-start gap-2">
+                                <span className="text-primary mt-1">•</span>
+                                <span>{point}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Action Items */}
+                      {file.ocrResults.actionItems && file.ocrResults.actionItems.length > 0 && (
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">ACTION ITEMS</Label>
+                          <div className="space-y-2">
+                            {file.ocrResults.actionItems.map((item, idx) => (
+                              <div key={idx} className="p-2 bg-background rounded border text-sm">
+                                <div className="font-medium">{item.action}</div>
+                                {(item.assignee || item.deadline) && (
+                                  <div className="text-xs text-muted-foreground mt-1 flex gap-3">
+                                    {item.assignee && <span>👤 {item.assignee}</span>}
+                                    {item.deadline && <span>📅 {item.deadline}</span>}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Key Information (fallback if no summary) */}
+                      {file.ocrResults.keyInfo && Object.keys(file.ocrResults.keyInfo).length > 0 && (
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">KEY INFORMATION</Label>
+                          <div className="grid gap-2">
+                            {Object.entries(file.ocrResults.keyInfo).map(([key, value]: [string, any]) => (
+                              <div key={key} className="flex justify-between text-sm py-1 px-2 bg-background rounded border">
+                                <span className="font-medium text-muted-foreground">{key}:</span>
+                                <span className="text-right">{typeof value === 'string' ? value : JSON.stringify(value)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </TabsContent>
 
                     <TabsContent value="text" className="space-y-3">
@@ -313,14 +397,88 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                         <div>
                           <Label className="text-xs font-medium text-muted-foreground mb-2 block">KEY-VALUE PAIRS</Label>
                           <div className="space-y-1">
-                            {Object.entries(file.ocrResults.keyInfo).map(([key, value]) => (
+                            {file.ocrResults.keyInfo && Object.entries(file.ocrResults.keyInfo).map(([key, value]: [string, any]) => (
                               <div key={key} className="flex justify-between text-sm py-1 px-2 bg-background rounded border">
                                 <span className="font-medium text-muted-foreground">{key}:</span>
-                                <span className="text-right font-medium">{value}</span>
+                                <span className="text-right font-medium">{typeof value === 'string' ? value : JSON.stringify(value)}</span>
                               </div>
                             ))}
                           </div>
                         </div>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent value="priority" className="space-y-3">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-3 bg-card rounded border">
+                          <div className="text-xs text-muted-foreground mb-1">Priority Level</div>
+                          <Badge variant={
+                            file.ocrResults.priority === "HIGH" ? "destructive" :
+                              file.ocrResults.priority === "MEDIUM" ? "secondary" :
+                                "outline"
+                          } className="text-sm">
+                            {file.ocrResults.priority}
+                          </Badge>
+                        </div>
+                        <div className="p-3 bg-card rounded border">
+                          <div className="text-xs text-muted-foreground mb-1">Priority Score</div>
+                          <div className="text-2xl font-bold">{file.ocrResults.priorityScore || 0}/10</div>
+                        </div>
+                      </div>
+
+                      {file.ocrResults.reasoning && (
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">REASONING</Label>
+                          <div className="p-3 bg-background rounded border text-sm">
+                            {file.ocrResults.reasoning}
+                          </div>
+                        </div>
+                      )}
+
+                      {file.ocrResults.urgencyFactors && file.ocrResults.urgencyFactors.length > 0 && (
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">URGENCY FACTORS</Label>
+                          <div className="space-y-2">
+                            {file.ocrResults.urgencyFactors.map((factor, idx) => (
+                              <div key={idx} className="p-2 bg-background rounded border">
+                                <div className="flex justify-between items-start">
+                                  <span className="text-sm font-medium">{factor.factor}</span>
+                                  <Badge variant="outline" className="text-xs">
+                                    {Math.round(factor.weight * 100)}%
+                                  </Badge>
+                                </div>
+                                {factor.evidence && (
+                                  <p className="text-xs text-muted-foreground mt-1">{factor.evidence}</p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {file.ocrResults.deadlineDetected && (
+                        <div className="space-y-2">
+                          <Label className="text-xs font-medium text-muted-foreground">DETECTED DEADLINE</Label>
+                          <div className="p-3 bg-background rounded border text-sm flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-destructive" />
+                            <span>{file.ocrResults.deadlineDetected}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {file.ocrResults.actionRequired && (
+                          <div className="p-2 bg-primary/10 rounded border border-primary/20 text-xs flex items-center gap-2">
+                            <AlertCircle className="h-3 w-3 text-primary" />
+                            <span>Action Required</span>
+                          </div>
+                        )}
+                        {file.ocrResults.escalationNeeded && (
+                          <div className="p-2 bg-destructive/10 rounded border border-destructive/20 text-xs flex items-center gap-2">
+                            <AlertTriangle className="h-3 w-3 text-destructive" />
+                            <span>Escalation Needed</span>
+                          </div>
+                        )}
                       </div>
                     </TabsContent>
 
@@ -358,7 +516,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                           <Label className="text-xs font-medium text-muted-foreground mb-2 block">OCR QUALITY ASSESSMENT</Label>
                           <div className="flex items-center gap-2 p-2 bg-card rounded border">
                             <div className={`w-2 h-2 rounded-full ${file.ocrResults.confidence >= 90 ? "bg-success" :
-                                file.ocrResults.confidence >= 70 ? "bg-warning" : "bg-destructive"
+                              file.ocrResults.confidence >= 70 ? "bg-warning" : "bg-destructive"
                               }`} />
                             <span className="text-sm">
                               {file.ocrResults.confidence >= 90 ? "High Quality" :
@@ -512,6 +670,7 @@ const DocumentUploadPage = () => {
         language: "English",
         department: "Safety & Compliance",
         priority: "High",
+        priorityScore: 9,
         classification: "Safety Incident Report",
         extractedText: "KOCHI METRO RAIL LIMITED\nSAFETY INCIDENT REPORT - SIR/2024/067\n\nDate: June 15, 2024\nLocation: Aluva Station, Platform 2\nTime: 14:30 IST\n\nINCIDENT SUMMARY:\nA passenger slipped on Platform 2 during monsoon conditions. Minor injury reported.\nImmediate first aid provided by station staff.\n\nDETAILS:\n- Passenger: Mr. Ravi Kumar (Age: 45)\n- Weather: Heavy rainfall\n- Platform condition: Wet surface\n- Injury: Minor bruise on left knee\n- Medical attention: On-site first aid, passenger declined hospital visit\n\nIMMEDIATE ACTIONS TAKEN:\n1. Cordoned off wet area\n2. Deployed additional warning signs\n3. Increased cleaning frequency\n4. Staff briefing on monsoon safety protocols\n\nROOT CAUSE ANALYSIS:\n- Inadequate non-slip surface treatment\n- Delayed response to weather conditions\n- Insufficient drainage on Platform 2\n\nRECOMMENDATIONS:\n1. Install anti-slip mats during monsoon season\n2. Implement real-time weather monitoring system\n3. Review drainage design for Platform 2\n4. Enhance staff training for weather-related safety\n\nPrepared by: John Kumar, Safety Officer\nReviewed by: Dr. Sarah Wilson, Chief Safety Officer\nStatus: Under Investigation",
         keyInfo: {
@@ -522,7 +681,14 @@ const DocumentUploadPage = () => {
           "Status": "Under Investigation",
           "Reporter": "John Kumar"
         },
-        entities: ["John Kumar", "Dr. Sarah Wilson", "Aluva Station", "June 15, 2024", "Platform 2", "Mr. Ravi Kumar"],
+        entities: [
+          { type: "PERSON", value: "John Kumar", confidence: 0.95 },
+          { type: "PERSON", value: "Dr. Sarah Wilson", confidence: 0.92 },
+          { type: "LOCATION", value: "Aluva Station", confidence: 0.89 },
+          { type: "DATE", value: "June 15, 2024", confidence: 0.98 },
+          { type: "LOCATION", value: "Platform 2", confidence: 0.91 },
+          { type: "PERSON", value: "Mr. Ravi Kumar", confidence: 0.88 }
+        ],
         qualityIssues: []
       },
       "Invoice": {
@@ -530,6 +696,7 @@ const DocumentUploadPage = () => {
         language: "Mixed (English/Malayalam)",
         department: "Finance",
         priority: "Medium",
+        priorityScore: 6,
         classification: "Bilingual Invoice",
         extractedText: "INVOICE / ഇൻവോയ്സ്\n\nകേരള മെട്രോ റെയിൽ ലിമിറ്റഡ്\nKerala Metro Rail Limited\n\nInvoice No: INV-2024-0892\nDate / തീയതി: 18/06/2024\n\nBill To / ബിൽ ചെയ്യേണ്ടത്:\nവെണ്ടർ നാമം: സപ്ലൈ കോർപ്പറേഷൻ\nSupplier: Supply Corporation\n\nItems / ഇനങ്ങൾ:\n1. സ്റ്റേഷൻ ക്ലീനിംഗ് സപ്ലൈസ് - ₹15,000\n2. Platform maintenance tools - ₹8,500\n3. സേഫ്റ്റി ഇക്വിപ്മെന്റ് - ₹6,200\n\nSubtotal / ഉപആകെ: ₹29,700\nTax / നികുതി (18%): ₹5,346\nGrand Total / ആകെ തുക: ₹35,046\n\nPayment Terms / പേയ്മെന്റ് നിബന്ധനകൾ: 30 days\nDue Date / അവസാന തീയതി: 18/07/2024",
         keyInfo: {
@@ -540,7 +707,14 @@ const DocumentUploadPage = () => {
           "Total with Tax": "₹35,046",
           "Due Date": "18/07/2024"
         },
-        entities: ["INV-2024-0892", "Supply Corporation", "₹35,046", "18/06/2024", "18/07/2024", "സപ്ലൈ കോർപ്പറേഷൻ"],
+        entities: [
+          { type: "DOCUMENT_ID", value: "INV-2024-0892", confidence: 0.97 },
+          { type: "ORGANIZATION", value: "Supply Corporation", confidence: 0.91 },
+          { type: "AMOUNT", value: "₹35,046", confidence: 0.94 },
+          { type: "DATE", value: "18/06/2024", confidence: 0.96 },
+          { type: "DATE", value: "18/07/2024", confidence: 0.95 },
+          { type: "ORGANIZATION", value: "സപ്ലൈ കോർപ്പറേഷൻ", confidence: 0.87 }
+        ],
         qualityIssues: ["Mixed language content", "Some Malayalam characters unclear in scan"]
       },
       "Employee Notice": {
@@ -548,6 +722,7 @@ const DocumentUploadPage = () => {
         language: "Malayalam",
         department: "Human Resources",
         priority: "Low",
+        priorityScore: 3,
         classification: "HR Notice",
         extractedText: "കൊച്ചി മെട്രോ റെയിൽ ലിമിറ്റഡ്\nജീവനക്കാർക്കുള്ള അറിയിപ്പ്\n\nതീയതി: ജൂൺ 20, 2024\nവിഷയം: വാർഷിക അവധി നയം - 2024\n\nപ്രിയ ജീവനക്കാരേ,\n\n2024-ലെ വാർഷിക അവധി നയത്തിൽ ഇനിപ്പറയുന്ന മാറ്റങ്ങൾ വരുത്തിയിട്ടുണ്ട്:\n\n1. വാർഷിക അവധി: 21 ദിവസം (പഴയത്: 18 ദിവസം)\n2. ഉത്സവ അവധി: 12 ദിവസം\n3. അസുഖ അവധി: 12 ദിവസം\n4. മാതൃത്വ അവധി: 180 ദിവസം\n5. പിതൃത്വ അവധി: 15 ദിവസം\n\nഅവധി അപേക്ഷകൾ:\n- 7 ദിവസം മുമ്പ് അപേക്ഷ നൽകണം\n- അടിയന്തര സാഹചര്യങ്ങളിൽ 24 മണിക്കൂർ മുമ്പ്\n- വാർഷിക അവധി ഡിസംബർ 31-നകം എടുക്കണം\n\nകൂടുതൽ വിവരങ്ങൾക്ക് HR വിഭാഗത്തെ സമീപിക്കുക.\n\nനന്ദി,\nലിസ വോങ്\nഹ്യൂമൻ റിസോഴ്സ് മാനേജർ",
         keyInfo: {
@@ -558,7 +733,14 @@ const DocumentUploadPage = () => {
           "പിതൃത്വ അവധി": "15 ദിവസം",
           "HR മാനേജർ": "ലിസ വോങ്"
         },
-        entities: ["ലിസ വോങ്", "ജൂൺ 20, 2024", "21 ദിവസം", "12 ദിവസം", "180 ദിവസം", "15 ദിവസം"],
+        entities: [
+          { type: "PERSON", value: "ലിസ വോങ്", confidence: 0.93 },
+          { type: "DATE", value: "ജൂൺ 20, 2024", confidence: 0.89 },
+          { type: "DATE", value: "21 ദിവസം", confidence: 0.85, normalized_value: "21 days" },
+          { type: "DATE", value: "12 ദിവസം", confidence: 0.85, normalized_value: "12 days" },
+          { type: "DATE", value: "180 ദിവസം", confidence: 0.88, normalized_value: "180 days" },
+          { type: "DATE", value: "15 ദിവസം", confidence: 0.87, normalized_value: "15 days" }
+        ],
         qualityIssues: []
       }
     };
@@ -582,6 +764,7 @@ const DocumentUploadPage = () => {
       language: "English",
       department: "General",
       priority: "Medium",
+      priorityScore: 5,
       classification: "General Document",
       extractedText: "Document processed successfully. Content extracted and analyzed using OCR technology. This appears to be a general document containing standard business information.",
       keyInfo: {
@@ -589,7 +772,11 @@ const DocumentUploadPage = () => {
         "Status": "Processed",
         "Processing Date": new Date().toLocaleDateString()
       },
-      entities: ["Document", "Processing", new Date().toLocaleDateString()],
+      entities: [
+        { type: "GENERAL", value: "Document", confidence: 0.80 },
+        { type: "GENERAL", value: "Processing", confidence: 0.75 },
+        { type: "DATE", value: new Date().toLocaleDateString(), confidence: 0.90 }
+      ],
       qualityIssues: []
     };
   };
@@ -760,8 +947,8 @@ const DocumentUploadPage = () => {
             <CardContent className="p-6">
               <div
                 className={`border-2 border-dashed rounded-lg p-8 text-center transition-all duration-200 ${dragActive
-                    ? "border-primary bg-primary/5 scale-105"
-                    : "border-border hover:border-primary/50 hover:bg-primary/5"
+                  ? "border-primary bg-primary/5 scale-105"
+                  : "border-border hover:border-primary/50 hover:bg-primary/5"
                   }`}
                 onDragEnter={handleDrag}
                 onDragLeave={handleDrag}

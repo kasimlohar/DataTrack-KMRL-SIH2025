@@ -222,7 +222,7 @@ async def perform_ocr(
 
             # Generate presigned URL for OCR service to access the file
             file_url = generate_presign_get(
-                bucket=settings.S3_BUCKET_NAME,
+                bucket=settings.S3_BUCKET,
                 key=s3_key,
                 expires_in=3600
             )
@@ -239,65 +239,33 @@ async def perform_ocr(
         else:
             raise ValueError("Either file_content or s3_key must be provided for OCR")
 
-        # Extract text from result
-        extracted_text = result.text if hasattr(result, 'text') else result.get('text', '')
+        # Extract text from result - handle both Pydantic model and dict
+        if hasattr(result, 'text'):
+            extracted_text = result.text
+        elif hasattr(result, 'extracted_text'):
+            extracted_text = result.extracted_text
+        elif isinstance(result, dict):
+            extracted_text = result.get('text', '') or result.get('extracted_text', '')
+        else:
+            # Convert Pydantic model to dict
+            result_dict = result.model_dump() if hasattr(result, 'model_dump') else {}
+            extracted_text = result_dict.get('text', '') or result_dict.get('extracted_text', '')
 
         if not extracted_text:
-            logger.warning(f"No text extracted from {filename}")
-            extracted_text = f"[OCR extraction incomplete]\nDocument: {filename}\nProcessed: {datetime.utcnow().isoformat()}"
+            error_msg = f"No text extracted from {filename}"
+            logger.error(error_msg)
+            raise ValueError(error_msg)
 
         logger.info(f"✅ OCR extracted {len(extracted_text)} characters from {filename}")
         return extracted_text
 
     except Exception as e:
         logger.error(f"OCR failed for {filename}: {e}")
-        # Return placeholder on failure
-        return f"[OCR failed: {str(e)}]\nDocument: {filename}\nProcessed: {datetime.utcnow().isoformat()}"
-    """Extract text from document using OCR."""
-    logger.info(f"🔍 Performing OCR on {filename}")
+        logger.error(f"Exception type: {type(e)}, Result type: {type(result) if 'result' in locals() else 'N/A'}")
+        import traceback
+        logger.error(traceback.format_exc())
+        raise  # Re-raise exception instead of returning mock data
 
-    try:
-        # Initialize OCR service
-        ocr_service = VisionOCRService()
-
-        # Get settings and generate presigned URL
-        from ..config.settings import get_settings
-        from ..clients.s3client import generate_presign_get
-        settings = get_settings()
-
-        # Generate presigned URL for OCR service to access the file
-        file_url = generate_presign_get(
-            bucket=settings.S3_BUCKET_NAME,
-            key=s3_key,
-            expires_in=3600
-        )
-
-        # Determine file type from filename
-        file_type = filename.split('.')[-1].lower() if '.' in filename else 'pdf'
-
-        # Perform OCR using the process method
-        result = await ocr_service.process(
-            image_url=file_url,
-            file_type=file_type,
-            enhance_text=True,
-            language_hints=['en', 'ml'],
-            fast_mode=False
-        )
-
-        # Extract text from result
-        extracted_text = result.text if hasattr(result, 'text') else result.get('text', '')
-
-        if not extracted_text:
-            logger.warning(f"No text extracted from {filename}, using placeholder")
-            extracted_text = f"Document: {filename}\nProcessed: {datetime.utcnow().isoformat()}\n[OCR extraction incomplete]"
-
-        logger.info(f"✅ OCR extracted {len(extracted_text)} characters from {filename}")
-        return extracted_text
-
-    except Exception as e:
-        logger.error(f"OCR failed for {filename}: {e}")
-        # Fallback to placeholder
-        return f"Document: {filename}\nProcessed: {datetime.utcnow().isoformat()}\n[OCR failed: {str(e)}]"
 async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
     """Classify document type and category."""
     logger.info("🏷️ Classifying document")
@@ -322,17 +290,7 @@ async def perform_classification(text: str, filename: str) -> Dict[str, Any]:
 
     except Exception as e:
         logger.error(f"Classification failed: {e}")
-        # Fallback to simple keyword-based classification
-        text_lower = text.lower() + " " + filename.lower()
-
-        if any(word in text_lower for word in ['safety', 'incident', 'emergency', 'hazard']):
-            return {"category": "SAFETY", "subcategory": "incident_report", "confidence": 0.75, "keywords": ["safety"]}
-        elif any(word in text_lower for word in ['finance', 'invoice', 'budget', 'payment']):
-            return {"category": "FINANCIAL", "subcategory": "invoice_document", "confidence": 0.75, "keywords": ["finance"]}
-        elif any(word in text_lower for word in ['engineering', 'technical', 'maintenance']):
-            return {"category": "ENGINEERING", "subcategory": "technical_report", "confidence": 0.75, "keywords": ["engineering"]}
-        else:
-            return {"category": "OPERATIONAL", "subcategory": "general_document", "confidence": 0.70, "keywords": ["general"]}
+        raise  # Re-raise exception instead of returning mock data
 async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -> Dict[str, Any]:
     """Extract key entities and information from document."""
     logger.info("🎯 Extracting entities")
@@ -357,18 +315,7 @@ async def perform_entity_extraction(text: str, classification: Dict[str, Any]) -
 
     except Exception as e:
         logger.error(f"Entity extraction failed: {e}")
-        # Fallback to basic extraction
-        return {
-            "entities": [
-                {"type": "ORGANIZATION", "value": "Kochi Metro Rail Limited", "confidence": 0.85},
-                {"type": "DATE", "value": datetime.utcnow().strftime('%Y-%m-%d'), "confidence": 0.90}
-            ],
-            "key_info": {
-                "document_type": classification.get('category', 'GENERAL'),
-                "processing_date": datetime.utcnow().isoformat()
-            },
-            "entity_count": 2
-        }
+        raise  # Re-raise exception instead of returning mock data
 async def calculate_priority(classification: Dict[str, Any], extraction: Dict[str, Any], filename: str, text: str = "") -> Dict[str, Any]:
     """Calculate document priority based on category and content."""
     logger.info("⚡ Calculating priority")
@@ -399,16 +346,7 @@ async def calculate_priority(classification: Dict[str, Any], extraction: Dict[st
 
     except Exception as e:
         logger.error(f"Priority calculation failed: {e}")
-        # Fallback to basic priority
-        category = classification.get('category', 'OPERATIONAL')
-        base_priority = {'SAFETY': 9, 'ENGINEERING': 7, 'FINANCIAL': 6, 'HR': 5, 'OPERATIONAL': 4}.get(category, 4)
-        priority_level = "HIGH" if base_priority >= 8 else "MEDIUM" if base_priority >= 6 else "LOW"
-
-        return {
-            "priority_score": base_priority,
-            "priority_level": priority_level,
-            "factors": {"category": category}
-        }
+        raise  # Re-raise exception instead of returning mock data
 async def generate_summary(text: str, classification: Dict[str, Any], extraction: Dict[str, Any], priority_result: Dict[str, Any] = None) -> Dict[str, Any]:
     """Generate document summary."""
     logger.info("📝 Generating summary")
@@ -434,13 +372,4 @@ async def generate_summary(text: str, classification: Dict[str, Any], extraction
 
     except Exception as e:
         logger.error(f"Summary generation failed: {e}")
-        # Fallback to basic summary
-        category = classification.get('category', 'OPERATIONAL')
-        word_count = len(text.split())
-
-        return {
-            "summary": f"{category} document processed successfully. Contains {word_count} words requiring departmental review.",
-            "action_items": ["Route to appropriate department", "Review document content"],
-            "word_count": word_count,
-            "confidence": 0.75
-        }
+        raise  # Re-raise exception instead of returning mock data
