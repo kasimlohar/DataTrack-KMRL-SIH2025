@@ -69,7 +69,7 @@ def _normalize_document_data(doc_data: Dict[str, Any]) -> Dict[str, Any]:
     # Normalize status (handles legacy values)
     if "status" in doc_data and doc_data["status"]:
         doc_data["status"] = _normalize_status(doc_data["status"])
-    
+
     # Normalize category - ensure it's a valid enum value or None
     if "category" in doc_data:
         category_value = doc_data["category"]
@@ -83,7 +83,7 @@ def _normalize_document_data(doc_data: Dict[str, Any]) -> Dict[str, Any]:
                 logger.warning(f"Invalid category value '{category_value}', setting to None")
                 doc_data["category"] = None
         # else already None, keep as-is
-    
+
     return doc_data
 
 
