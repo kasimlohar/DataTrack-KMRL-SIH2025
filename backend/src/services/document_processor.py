@@ -318,7 +318,11 @@ async def perform_ocr(
 
     except Exception as e:
         logger.error(f"OCR failed for {filename}: {e}")
-        logger.error(f"Exception type: {type(e)}, Result type: {type(result) if 'result' in locals() else 'N/A'}")
+        # ✅ FIX: Only log result type if variable exists to prevent NameError
+        if 'result' in locals():
+            logger.error(f"Exception type: {type(e)}, Result type: {type(result)}")
+        else:
+            logger.error(f"Exception type: {type(e)}, Result not present (error occurred before OCR call)")
         import traceback
         logger.error(traceback.format_exc())
         raise  # Re-raise exception instead of returning mock data
