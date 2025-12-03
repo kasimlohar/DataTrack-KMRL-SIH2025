@@ -25,14 +25,6 @@ if DOTENV_PATH.exists():
 else:
     print(f"⚠️ .env file not found at: {DOTENV_PATH}")
 
-# Debug: Print environment variable status
-_gemini_key = os.environ.get("GEMINI_API_KEY", "")
-if _gemini_key:
-    _masked = f"{_gemini_key[:10]}...{_gemini_key[-4:]}" if len(_gemini_key) > 14 else "***"
-    print(f"✅ GEMINI_API_KEY found in environment: {_masked}")
-else:
-    print("⚠️ GEMINI_API_KEY not found in environment variables")
-
 
 class Settings(BaseSettings):
     """Application settings with environment variable support."""
@@ -188,24 +180,26 @@ class Settings(BaseSettings):
     @field_validator("GEMINI_API_KEY", mode="before")
     @classmethod
     def validate_gemini_api_key(cls, v: str) -> str:
-        """Validate Gemini API key is present."""
-        if not v or v.strip() == "":
-            print("⚠️ WARNING: GEMINI_API_KEY is not set. AI features will not work.")
-        return v if v else """""Validate Gemini API key is provided."""
-        # Also try to get from environment directly as fallback
+        """Validate Gemini API key - warn if missing but don't raise to allow running with AI disabled."""
+        # Try to get from environment directly as fallback
         if not v or v == "":
             v = os.environ.get("GEMINI_API_KEY", "")
 
+        # ✅ FIX: Warn instead of raise to allow running without AI features
         if not v or v.strip() == "":
-            raise ValueError(
+            print(
                 "\n" + "="*60 + "\n"
-                "ERROR: GEMINI_API_KEY is not configured!\n"
+                "⚠️ WARNING: GEMINI_API_KEY is not configured!\n"
                 "="*60 + "\n"
-                "1. Create a .env file in ai-service/ directory\n"
-                "2. Add: GEMINI_API_KEY=your_api_key_here\n"
-                "3. Get key from: https://aistudio.google.com/app/apikey\n"
-                "="*60
+                "AI features (classification, extraction, summarization) will be disabled.\n"
+                "To enable AI features:\n"
+                "  1. Create/update .env file in backend/ directory\n"
+                "  2. Add: GEMINI_API_KEY=your_api_key_here\n"
+                "  3. Get key from: https://aistudio.google.com/app/apikey\n"
+                "="*60 + "\n"
             )
+            return ""  # Return empty string instead of raising
+        
         return v.strip()
 
     # ✅ Add AWS credential helper methods
@@ -265,10 +259,11 @@ def get_settings() -> Settings:
     global _settings_instance
     if _settings_instance is None:
         _settings_instance = Settings()
-        # Log loaded API key (masked)
-        api_key = _settings_instance.GEMINI_API_KEY
-        masked_key = f"{api_key[:10]}...{api_key[-4:]}" if len(api_key) > 14 else "***"
-        print(f"✅ Settings loaded. GEMINI_API_KEY: {masked_key}")
+        # ✅ FIX: Don't log API keys in production
+        if _settings_instance.GEMINI_API_KEY:
+            print(f"✅ Settings loaded with AI features enabled")
+        else:
+            print(f"⚠️ Settings loaded with AI features DISABLED (no API key)")
         print(f"   Model: {_settings_instance.GEMINI_MODEL}")
     return _settings_instance
 
