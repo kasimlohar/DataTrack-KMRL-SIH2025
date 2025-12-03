@@ -199,7 +199,7 @@ class Settings(BaseSettings):
                 "="*60 + "\n"
             )
             return ""  # Return empty string instead of raising
-        
+
         return v.strip()
 
     # ✅ Add AWS credential helper methods
