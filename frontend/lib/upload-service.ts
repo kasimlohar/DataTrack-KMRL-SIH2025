@@ -33,6 +33,9 @@ export interface UploadedFile {
     confidence: number;
     language: string;
     extractedText: string;
+    translatedText?: string;  // NEW: Translated text if translation occurred
+    wasTranslated?: boolean;  // NEW: Flag indicating if translation happened
+    detectedLanguage?: string; // NEW: Language detected by translation service
     keyInfo: any;  // KeyInformation object from backend
     classification: string;
     department: string;
@@ -357,7 +360,14 @@ export class DocumentUploadService {
         language: metadata.classification_result.language_detected || 'en',
         classification: metadata.classification_result.category || 'OPERATIONAL',
         department: this.mapCategoryToDepartment(metadata.classification_result.category),
-        extractedText: metadata.extracted_text || '',
+
+        // Original OCR text (before translation)
+        extractedText: metadata.ocr_result?.original_text || metadata.extracted_text || '',
+
+        // Translation (NEW)
+        translatedText: metadata.ocr_result?.translated_text || undefined,
+        wasTranslated: metadata.ocr_result?.translation_meta?.should_translate || false,
+        detectedLanguage: metadata.ocr_result?.translation_meta?.detected_lang || undefined,
 
         // Entities & Key Info
         entities: entities,

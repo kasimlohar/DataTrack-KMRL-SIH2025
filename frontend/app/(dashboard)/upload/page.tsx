@@ -26,6 +26,7 @@ import {
   FileText,
   Image,
   IndianRupee,
+  Languages,
   Loader2,
   Plus,
   Shield,
@@ -49,6 +50,9 @@ interface UploadedFile {
     confidence: number;
     language: string;
     extractedText: string;
+    translatedText?: string;  // NEW: Translated text if translation occurred
+    wasTranslated?: boolean;  // NEW: Flag indicating if translation happened
+    detectedLanguage?: string; // NEW: Language detected by translation service
     keyInfo: any;
     classification: string;
     department: string;
@@ -345,40 +349,97 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                     </TabsContent>
 
                     <TabsContent value="text" className="space-y-3">
-                      <div className="flex gap-2 mb-2">
-                        <Button size="sm" variant="outline" onClick={() => copyToClipboard(file.ocrResults!.extractedText)}>
-                          <Copy className="h-3 w-3 mr-1" />
-                          Copy Text
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setIsEditing(!isEditing)}
-                        >
-                          <Edit className="h-3 w-3 mr-1" />
-                          {isEditing ? "Cancel" : "Edit Results"}
-                        </Button>
-                        {isEditing && (
-                          <Button size="sm" onClick={saveEditedText}>
-                            Save Changes
+                      {/* Show translation status if applicable */}
+                      {file.ocrResults.wasTranslated && (
+                        <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mb-3">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Languages className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            <span className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                              Translation Applied
+                            </span>
+                          </div>
+                          <p className="text-xs text-blue-700 dark:text-blue-300">
+                            Original language detected: <strong>{file.ocrResults.detectedLanguage?.toUpperCase() || 'Unknown'}</strong>
+                            {' '}&rarr; Translated to <strong>English</strong>
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Original OCR Text */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <Label className="text-xs font-medium text-muted-foreground">
+                            {file.ocrResults.wasTranslated ? 'ORIGINAL OCR TEXT' : 'EXTRACTED TEXT'}
+                          </Label>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => copyToClipboard(file.ocrResults!.extractedText)}
+                          >
+                            <Copy className="h-3 w-3 mr-1" />
+                            Copy
                           </Button>
-                        )}
+                        </div>
+                        <div className="bg-background p-3 rounded text-xs font-mono max-h-40 overflow-y-auto border">
+                          {file.ocrResults.extractedText || "No text extracted"}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {file.ocrResults.extractedText.length} characters • {file.ocrResults.extractedText.split(' ').length} words
+                        </div>
                       </div>
-                      {isEditing ? (
+
+                      {/* Translated Text (only show if translation occurred) */}
+                      {file.ocrResults.wasTranslated && file.ocrResults.translatedText && (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                              <Languages className="h-3 w-3" />
+                              TRANSLATED TEXT (English)
+                            </Label>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => copyToClipboard(file.ocrResults!.translatedText!)}
+                            >
+                              <Copy className="h-3 w-3 mr-1" />
+                              Copy
+                            </Button>
+                          </div>
+                          <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 p-3 rounded text-xs font-mono max-h-40 overflow-y-auto">
+                            {file.ocrResults.translatedText}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {file.ocrResults.translatedText.length} characters • {file.ocrResults.translatedText.split(' ').length} words
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Edit functionality */}
+                      {!file.ocrResults.wasTranslated && (
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setIsEditing(!isEditing)}
+                          >
+                            <Edit className="h-3 w-3 mr-1" />
+                            {isEditing ? "Cancel" : "Edit Results"}
+                          </Button>
+                          {isEditing && (
+                            <Button size="sm" onClick={saveEditedText}>
+                              Save Changes
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                      {isEditing && !file.ocrResults.wasTranslated && (
                         <Textarea
                           value={editedText}
                           onChange={(e) => setEditedText(e.target.value)}
                           className="min-h-32 font-mono text-xs"
                           placeholder="Enter extracted text here..."
                         />
-                      ) : (
-                        <div className="bg-background p-3 rounded text-xs font-mono max-h-40 overflow-y-auto border">
-                          {editedText || file.ocrResults.extractedText || "No text extracted"}
-                        </div>
                       )}
-                      <div className="text-xs text-muted-foreground">
-                        {file.ocrResults.extractedText.length} characters • {file.ocrResults.extractedText.split(' ').length} words
-                      </div>
                     </TabsContent>
 
                     <TabsContent value="entities" className="space-y-3">

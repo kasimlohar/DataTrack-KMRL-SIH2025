@@ -17,6 +17,9 @@ from ..services.summarizer import SummarizerService
 from ..models.vision_ocr import VisionOCRService
 from ..clients.s3client import make_s3_client
 
+# Translation service for Malayalam -> English
+from ..services.translation_service import translate_ocr_blocks
+
 logger = logging.getLogger(__name__)
 
 
@@ -30,10 +33,11 @@ async def process_document_pipeline(
     """
     Direct document processing pipeline:
     1. OCR - Extract text from document (optimized to use file_content directly)
-    2. Classification - Classify document type/category
-    3. Entity Extraction - Extract key entities and information
-    4. Priority Assessment - Calculate document priority
-    5. Summarization - Generate document summary
+    2. Translation - Translate Malayalam/other languages to English (if needed)
+    3. Classification - Classify document type/category
+    4. Entity Extraction - Extract key entities and information
+    5. Priority Assessment - Calculate document priority
+    6. Summarization - Generate document summary
 
     Args:
         document_id: Document ID
@@ -64,37 +68,86 @@ async def process_document_pipeline(
         )
         await asyncio.sleep(1)  # Simulate processing time
 
-        # Step 2: Classification
+        # Step 2: Translation (Malayalam -> English if needed)
+        await emit_processing_progress_update(user_id, processing_id, document_id, 30, "translation", "Detecting language and translating if needed")
+
+        original_text = extracted_text  # Keep original OCR text
+        translate_meta = None
+        translated_text = None
+
+        try:
+            # translate_ocr_blocks expects a list of blocks like [{"text": "..."}]
+            blocks = [{"text": extracted_text}]
+            # translate_ocr_blocks is synchronous - call it in a thread to avoid blocking
+            translated_text, translate_meta = await asyncio.to_thread(translate_ocr_blocks, blocks)
+            logger.info("🌐 Translation meta: %s", translate_meta)
+
+            # If translation actually happened, use translated_text for downstream processing
+            if translate_meta.get("should_translate", False):
+                text_for_downstream = translated_text
+                # Emit progress update that translation happened
+                await emit_processing_progress_update(
+                    user_id, processing_id, document_id, 35, "translation_done",
+                    f"Translated {translate_meta.get('detected_lang', 'unknown')} → English "
+                    f"(engine={translate_meta.get('engine_preference')}, {translate_meta.get('total_time_ms')}ms)"
+                )
+            else:
+                text_for_downstream = extracted_text
+                # Emit notification that translation was skipped
+                detected_lang = translate_meta.get('detected_lang', 'unknown')
+                await emit_processing_progress_update(
+                    user_id, processing_id, document_id, 35, "translation_skipped",
+                    f"Translation skipped - detected language: {detected_lang}"
+                )
+        except Exception as e:
+            logger.exception("Translation step failed, proceeding with OCR text: %s", e)
+            text_for_downstream = extracted_text
+            translate_meta = {"error": str(e), "should_translate": False, "detected_lang": "unknown"}
+            # Emit error notification to user
+            await emit_processing_progress_update(
+                user_id, processing_id, document_id, 35, "translation_error",
+                f"Translation failed: {str(e)[:100]}. Using original text."
+            )
+
+        # Step 3: Classification
         await emit_processing_progress_update(user_id, processing_id, document_id, 40, "classification", "Classifying document type")
 
-        classification_result = await perform_classification(extracted_text, document.filename)
+        classification_result = await perform_classification(text_for_downstream, document.filename)
         await asyncio.sleep(1)
 
-        # Step 3: Entity Extraction
+        # Step 4: Entity Extraction
         await emit_processing_progress_update(user_id, processing_id, document_id, 60, "extraction", "Extracting key entities")
 
-        extraction_result = await perform_entity_extraction(extracted_text, classification_result)
+        extraction_result = await perform_entity_extraction(text_for_downstream, classification_result)
         await asyncio.sleep(1)
 
-        # Step 4: Priority Assessment
+        # Step 5: Priority Assessment
         await emit_processing_progress_update(user_id, processing_id, document_id, 80, "priority", "Calculating document priority")
 
-        priority_result = await calculate_priority(classification_result, extraction_result, document.filename, extracted_text)
+        priority_result = await calculate_priority(classification_result, extraction_result, document.filename, text_for_downstream)
         await asyncio.sleep(0.5)
 
-        # Step 5: Summarization
+        # Step 6: Summarization
         await emit_processing_progress_update(user_id, processing_id, document_id, 90, "summarization", "Generating document summary")
 
-        summary_result = await generate_summary(extracted_text, classification_result, extraction_result, priority_result)
+        summary_result = await generate_summary(text_for_downstream, classification_result, extraction_result, priority_result)
         await asyncio.sleep(0.5)
 
-        # Step 6: Update document with all results
+        # Step 7: Update document with all results
         await emit_processing_progress_update(user_id, processing_id, document_id, 95, "finalizing", "Saving processing results")
+
+        # Prepare OCR result with translation metadata
+        ocr_result_data = {
+            "original_text": original_text,
+            "translated_text": translated_text if translated_text else None,
+            "translation_meta": translate_meta
+        }
 
         await doc_service.update_processing_results(
             document_id=document_id,
             status=DocumentStatus.COMPLETED,
-            extracted_text=extracted_text,
+            extracted_text=text_for_downstream,  # Store translated text (or original if no translation)
+            ocr_result=ocr_result_data,  # Store both original and translated with metadata
             classification_result=classification_result,
             extraction_result=extraction_result,
             priority_result=priority_result,
