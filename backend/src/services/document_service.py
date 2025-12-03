@@ -159,6 +159,7 @@ class DocumentService:
             insert_data = {
                 "id": document_id,
                 "filename": filename,
+                "title": filename,  # ✅ FIX: Populate title from filename
                 "content_type": content_type,
                 "file_size": file_size,
                 "status": DocumentStatus.UPLOADING.value,
@@ -369,20 +370,57 @@ class DocumentService:
                 "updated_at": datetime.utcnow().isoformat()
             }
 
+            # ✅ FIX: Extract language from OCR result
             if ocr_result:
                 update_data["ocr_result"] = _to_plain(ocr_result)
+                ocr_plain = _to_plain(ocr_result)
+                if isinstance(ocr_plain, dict):
+                    # Extract language from translation_meta.detected_lang
+                    translation_meta = ocr_plain.get("translation_meta", {})
+                    if isinstance(translation_meta, dict):
+                        detected_lang = translation_meta.get("detected_lang")
+                        if detected_lang:
+                            update_data["language"] = detected_lang
+                            logger.info(f"Extracted language: {detected_lang}")
+
+            # ✅ FIX: Extract category, subcategory, and confidence from classification
             if classification_result:
                 update_data["classification_result"] = _to_plain(classification_result)
-                # Update category if classified
                 classification_plain = _to_plain(classification_result)
-                if isinstance(classification_plain, dict) and "category" in classification_plain:
-                    update_data["category"] = classification_plain["category"]
+                if isinstance(classification_plain, dict):
+                    if "category" in classification_plain:
+                        update_data["category"] = classification_plain["category"]
+                    if "subcategory" in classification_plain:
+                        update_data["subcategory"] = classification_plain["subcategory"]
+                        logger.info(f"Extracted subcategory: {classification_plain['subcategory']}")
+                    if "confidence" in classification_plain:
+                        update_data["confidence"] = classification_plain["confidence"]
+                        logger.info(f"Extracted confidence: {classification_plain['confidence']}")
+
+            # ✅ FIX: Store extraction result (entities will be saved separately below)
             if extraction_result:
                 update_data["extraction_result"] = _to_plain(extraction_result)
+
+            # ✅ FIX: Extract priority from priority_result
             if priority_result:
                 update_data["priority_result"] = _to_plain(priority_result)
+                priority_plain = _to_plain(priority_result)
+                if isinstance(priority_plain, dict):
+                    priority_score = priority_plain.get("priority_score")
+                    if priority_score is not None:
+                        update_data["priority"] = priority_score
+                        logger.info(f"Extracted priority: {priority_score}")
+
+            # ✅ FIX: Extract summary from summary_result
             if summary_result:
                 update_data["summary_result"] = _to_plain(summary_result)
+                summary_plain = _to_plain(summary_result)
+                if isinstance(summary_plain, dict):
+                    executive_summary = summary_plain.get("executive_summary")
+                    if executive_summary:
+                        update_data["summary"] = executive_summary
+                        logger.info(f"Extracted summary: {executive_summary[:100]}...")
+
             if extracted_text:
                 update_data["extracted_text"] = extracted_text[:10000]  # Limit text length
             if status:
@@ -401,6 +439,17 @@ class DocumentService:
             if not result.data:
                 logger.error(f"Document {document_id} not found for results update")
                 return False
+
+            # ✅ FIX: Save entities to separate entities table
+            if extraction_result and isinstance(extraction_result, dict):
+                extraction_plain = _to_plain(extraction_result)
+                if isinstance(extraction_plain, dict):
+                    entities = extraction_plain.get("entities", [])
+                    if entities and isinstance(entities, list):
+                        logger.info(f"Saving {len(entities)} entities for document {document_id}")
+                        await self.save_entities(document_id, entities)
+                    else:
+                        logger.info(f"No entities to save for document {document_id}")
 
             # If processing completed successfully, create document version
             if status == DocumentStatus.COMPLETED and extracted_text:
