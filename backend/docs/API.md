@@ -69,15 +69,15 @@ graph TB
 
 ### Component Overview
 
-| Component | Purpose | Technology |
-|-----------|---------|------------|
-| **FastAPI** | REST API framework | Python 3.11+ |
-| **Supabase** | Authentication, Database, Storage | PostgreSQL + Auth |
-| **Google Gemini** | AI processing (classification, extraction, summarization) | Gemini 1.5 Pro |
-| **Vision OCR** | Document text extraction | Google Cloud Vision API |
-| **S3/Storage** | Document file storage | AWS S3 / Supabase Storage |
-| **SSE** | Real-time event streaming | Server-Sent Events |
-| **Resend** | Email notifications | Resend API |
+| Component         | Purpose                                                   | Technology                |
+| ----------------- | --------------------------------------------------------- | ------------------------- |
+| **FastAPI**       | REST API framework                                        | Python 3.11+              |
+| **Supabase**      | Authentication, Database, Storage                         | PostgreSQL + Auth         |
+| **Google Gemini** | AI processing (classification, extraction, summarization) | Gemini 1.5 Pro            |
+| **Vision OCR**    | Document text extraction                                  | Google Cloud Vision API   |
+| **S3/Storage**    | Document file storage                                     | AWS S3 / Supabase Storage |
+| **SSE**           | Real-time event streaming                                 | Server-Sent Events        |
+| **Resend**        | Email notifications                                       | Resend API                |
 
 ---
 
@@ -92,16 +92,19 @@ DataTrack supports two authentication mechanisms:
 Standard JWT-based authentication using Supabase Auth.
 
 **Headers:**
+
 ```http
 Authorization: Bearer <supabase_jwt_token>
 ```
 
 **Token Validation:**
+
 - Validates JWT signature using Supabase JWKS
 - Checks token expiration
 - Extracts user metadata (id, email, role)
 
 **Example:**
+
 ```bash
 curl -X GET http://localhost:8001/auth/me \
   -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -112,11 +115,13 @@ curl -X GET http://localhost:8001/auth/me \
 Simplified token format for quick testing and demos.
 
 **Format:**
+
 ```
 Bearer demo:{user_id}:{role}
 ```
 
 **Examples:**
+
 ```bash
 # User role
 Authorization: Bearer demo:alice:user
@@ -126,6 +131,7 @@ Authorization: Bearer demo:bob:admin
 ```
 
 **Usage:**
+
 ```bash
 curl -X GET http://localhost:8001/auth/me \
   -H "Authorization: Bearer demo:alice:user"
@@ -133,21 +139,21 @@ curl -X GET http://localhost:8001/auth/me \
 
 ### Role-Based Access Control (RBAC)
 
-| Role | Permissions |
-|------|-------------|
-| **user** | Upload documents, view own documents, process documents, receive notifications |
+| Role      | Permissions                                                                         |
+| --------- | ----------------------------------------------------------------------------------- |
+| **user**  | Upload documents, view own documents, process documents, receive notifications      |
 | **admin** | All user permissions + delete documents, view stats, access internal test endpoints |
 
 ### Protected Endpoints
 
-| Endpoint | Required Role |
-|----------|---------------|
-| `POST /api/documents/upload` | `user`, `admin` |
-| `GET /api/documents` | `user`, `admin` |
-| `DELETE /api/documents/{id}` | `admin` only |
-| `GET /api/documents/stats/processing` | `admin` only |
-| `POST /api/notifications/internal/test` | `admin` only |
-| `POST /api/realtime/internal/test-event` | `admin` only |
+| Endpoint                                 | Required Role   |
+| ---------------------------------------- | --------------- |
+| `POST /api/documents/upload`             | `user`, `admin` |
+| `GET /api/documents`                     | `user`, `admin` |
+| `DELETE /api/documents/{id}`             | `admin` only    |
+| `GET /api/documents/stats/processing`    | `admin` only    |
+| `POST /api/notifications/internal/test`  | `admin` only    |
+| `POST /api/realtime/internal/test-event` | `admin` only    |
 
 ---
 
@@ -184,16 +190,16 @@ All API responses follow a consistent structure:
 
 ### HTTP Status Codes
 
-| Code | Meaning | Usage |
-|------|---------|-------|
-| 200 | OK | Successful request |
-| 201 | Created | Resource created successfully |
-| 400 | Bad Request | Invalid request parameters |
-| 401 | Unauthorized | Missing or invalid authentication |
-| 403 | Forbidden | Insufficient permissions |
-| 404 | Not Found | Resource not found |
-| 422 | Unprocessable Entity | Validation error |
-| 500 | Internal Server Error | Server-side error |
+| Code | Meaning               | Usage                             |
+| ---- | --------------------- | --------------------------------- |
+| 200  | OK                    | Successful request                |
+| 201  | Created               | Resource created successfully     |
+| 400  | Bad Request           | Invalid request parameters        |
+| 401  | Unauthorized          | Missing or invalid authentication |
+| 403  | Forbidden             | Insufficient permissions          |
+| 404  | Not Found             | Resource not found                |
+| 422  | Unprocessable Entity  | Validation error                  |
+| 500  | Internal Server Error | Server-side error                 |
 
 ---
 
@@ -201,18 +207,19 @@ All API responses follow a consistent structure:
 
 ### Common Error Codes
 
-| Error Code | Description | Resolution |
-|------------|-------------|------------|
-| `http_error` | HTTP exception | Check request parameters |
-| `server_error` | Internal server error | Contact support, check logs |
-| `auth_error` | Authentication failed | Verify token validity |
-| `validation_error` | Request validation failed | Check request schema |
-| `not_found` | Resource not found | Verify resource ID |
-| `forbidden` | Insufficient permissions | Check user role |
+| Error Code         | Description               | Resolution                  |
+| ------------------ | ------------------------- | --------------------------- |
+| `http_error`       | HTTP exception            | Check request parameters    |
+| `server_error`     | Internal server error     | Contact support, check logs |
+| `auth_error`       | Authentication failed     | Verify token validity       |
+| `validation_error` | Request validation failed | Check request schema        |
+| `not_found`        | Resource not found        | Verify resource ID          |
+| `forbidden`        | Insufficient permissions  | Check user role             |
 
 ### Error Response Examples
 
 **Authentication Error:**
+
 ```json
 {
   "success": false,
@@ -225,6 +232,7 @@ All API responses follow a consistent structure:
 ```
 
 **Validation Error:**
+
 ```json
 {
   "success": false,
@@ -249,6 +257,7 @@ Lightweight health check for load balancers and monitoring.
 **Authentication:** None required
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -266,6 +275,7 @@ Lightweight health check for load balancers and monitoring.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/health
 ```
@@ -281,11 +291,13 @@ Get current authenticated user information.
 **Authentication:** Required (User/Admin)
 
 **Headers:**
+
 ```http
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -300,6 +312,7 @@ Authorization: Bearer <token>
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/auth/me \
   -H "Authorization: Bearer demo:alice:user"
@@ -314,6 +327,7 @@ Validate authentication token.
 **Authentication:** Required
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -327,6 +341,7 @@ Validate authentication token.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/auth/validate \
   -H "Authorization: Bearer demo:alice:user"
@@ -341,6 +356,7 @@ Authentication service health check.
 **Authentication:** None required
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -363,6 +379,7 @@ Classify document text into categories.
 **Authentication:** None required (public endpoint)
 
 **Request Body:**
+
 ```json
 {
   "text": "Document content to classify...",
@@ -373,13 +390,14 @@ Classify document text into categories.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `text` | string | Yes | Document text content |
-| `language_hint` | string | No | Language code (en/ml) |
-| `include_reasoning` | boolean | No | Include classification reasoning |
+| Field               | Type    | Required | Description                      |
+| ------------------- | ------- | -------- | -------------------------------- |
+| `text`              | string  | Yes      | Document text content            |
+| `language_hint`     | string  | No       | Language code (en/ml)            |
+| `include_reasoning` | boolean | No       | Include classification reasoning |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -398,6 +416,7 @@ Classify document text into categories.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/classify \
   -H "Content-Type: application/json" \
@@ -408,6 +427,7 @@ curl -X POST http://localhost:8001/api/classify \
 ```
 
 **Error Codes:**
+
 - `400`: Missing or invalid text content
 - `500`: Classification service error
 
@@ -420,6 +440,7 @@ Extract entities and key information from text.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "text": "Document text...",
@@ -431,14 +452,15 @@ Extract entities and key information from text.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `text` | string | Yes | Document text |
-| `category` | string | No | Document category (helps extraction) |
-| `entity_types` | array | No | Specific entity types to extract |
-| `include_summary` | boolean | No | Include text summary |
+| Field             | Type    | Required | Description                          |
+| ----------------- | ------- | -------- | ------------------------------------ |
+| `text`            | string  | Yes      | Document text                        |
+| `category`        | string  | No       | Document category (helps extraction) |
+| `entity_types`    | array   | No       | Specific entity types to extract     |
+| `include_summary` | boolean | No       | Include text summary                 |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -472,6 +494,7 @@ Extract entities and key information from text.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/extract \
   -H "Content-Type: application/json" \
@@ -491,6 +514,7 @@ Score document priority (1-10 scale).
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "text": "Document text...",
@@ -503,6 +527,7 @@ Score document priority (1-10 scale).
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -533,15 +558,16 @@ Score document priority (1-10 scale).
 
 **Priority Levels:**
 
-| Score | Level | Description |
-|-------|-------|-------------|
-| 9-10 | Critical | Immediate action required |
-| 7-8 | High | Urgent, process within 24h |
-| 5-6 | Medium | Normal priority |
-| 3-4 | Low | Can be deferred |
-| 1-2 | Minimal | Informational only |
+| Score | Level    | Description                |
+| ----- | -------- | -------------------------- |
+| 9-10  | Critical | Immediate action required  |
+| 7-8   | High     | Urgent, process within 24h |
+| 5-6   | Medium   | Normal priority            |
+| 3-4   | Low      | Can be deferred            |
+| 1-2   | Minimal  | Informational only         |
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/priority \
   -H "Content-Type: application/json" \
@@ -560,6 +586,7 @@ Extract text from images using OCR.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "image_base64": "base64_encoded_image...",
@@ -572,17 +599,18 @@ Extract text from images using OCR.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `image_base64` | string | No* | Base64 encoded image |
-| `image_url` | string | No* | URL to image |
-| `file_type` | string | No | Image format (png/jpg/pdf) |
-| `enhance_text` | boolean | No | Apply text enhancement |
-| `language_hints` | array | No | Expected languages |
+| Field            | Type    | Required | Description                |
+| ---------------- | ------- | -------- | -------------------------- |
+| `image_base64`   | string  | No\*     | Base64 encoded image       |
+| `image_url`      | string  | No\*     | URL to image               |
+| `file_type`      | string  | No       | Image format (png/jpg/pdf) |
+| `enhance_text`   | boolean | No       | Apply text enhancement     |
+| `language_hints` | array   | No       | Expected languages         |
 
-*Either `image_base64` or `image_url` must be provided
+\*Either `image_base64` or `image_url` must be provided
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -606,6 +634,7 @@ Extract text from images using OCR.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/ocr \
   -H "Content-Type: application/json" \
@@ -625,6 +654,7 @@ Generate document summary with action items.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "text": "Long document text...",
@@ -636,6 +666,7 @@ Generate document summary with action items.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -673,6 +704,7 @@ Generate document summary with action items.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/summarize \
   -H "Content-Type: application/json" \
@@ -692,6 +724,7 @@ Full document processing pipeline (OCR → Classify → Extract → Priority →
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "document_id": "doc-uuid-123",
@@ -704,6 +737,7 @@ Full document processing pipeline (OCR → Classify → Extract → Priority →
 **Note:** Provide either `text` or `image_base64`/`file_url` for OCR.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -747,14 +781,15 @@ Full document processing pipeline (OCR → Classify → Extract → Priority →
 
 **Processing Status Values:**
 
-| Status | Description |
-|--------|-------------|
-| `success` | All steps completed successfully |
-| `partial` | Some steps failed but classification succeeded |
-| `failed` | Critical failure, no classification |
-| `processing` | Currently processing |
+| Status       | Description                                    |
+| ------------ | ---------------------------------------------- |
+| `success`    | All steps completed successfully               |
+| `partial`    | Some steps failed but classification succeeded |
+| `failed`     | Critical failure, no classification            |
+| `processing` | Currently processing                           |
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/process \
   -H "Content-Type: application/json" \
@@ -773,6 +808,7 @@ Batch process multiple documents.
 **Authentication:** Required (Admin recommended for large batches)
 
 **Request Body:**
+
 ```json
 [
   {
@@ -791,6 +827,7 @@ Batch process multiple documents.
 **Note:** This is a synchronous operation and may be slow for large batches. Consider using async job queue for production.
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/process/batch \
   -H "Authorization: Bearer demo:admin:admin" \
@@ -810,12 +847,10 @@ Generate vector embeddings for semantic search.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
-  "texts": [
-    "First document text...",
-    "Second document text..."
-  ],
+  "texts": ["First document text...", "Second document text..."],
   "model": "text-embedding-004",
   "task_type": "RETRIEVAL_DOCUMENT"
 }
@@ -823,13 +858,14 @@ Generate vector embeddings for semantic search.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `texts` | array | Yes | List of texts to embed |
-| `model` | string | No | Embedding model name |
-| `task_type` | string | No | Task type (RETRIEVAL_DOCUMENT, RETRIEVAL_QUERY, etc.) |
+| Field       | Type   | Required | Description                                           |
+| ----------- | ------ | -------- | ----------------------------------------------------- |
+| `texts`     | array  | Yes      | List of texts to embed                                |
+| `model`     | string | No       | Embedding model name                                  |
+| `task_type` | string | No       | Task type (RETRIEVAL_DOCUMENT, RETRIEVAL_QUERY, etc.) |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -847,6 +883,7 @@ Generate vector embeddings for semantic search.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/embed \
   -H "Content-Type: application/json" \
@@ -865,6 +902,7 @@ Semantic search across documents using vector similarity.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "query": "construction tender documents",
@@ -878,13 +916,14 @@ Semantic search across documents using vector similarity.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `query` | string | Yes | Search query text |
-| `top_k` | integer | No | Number of results (default: 10) |
-| `filters` | object | No | Filter criteria |
+| Field     | Type    | Required | Description                     |
+| --------- | ------- | -------- | ------------------------------- |
+| `query`   | string  | Yes      | Search query text               |
+| `top_k`   | integer | No       | Number of results (default: 10) |
+| `filters` | object  | No       | Filter criteria                 |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -910,6 +949,7 @@ Semantic search across documents using vector similarity.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/search \
   -H "Content-Type: application/json" \
@@ -933,12 +973,13 @@ Upload and process a document (synchronous processing).
 
 **Form Fields:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `file` | file | Yes | Document file (PDF, PNG, JPG, TXT, DOCX) |
-| `metadata` | string | No | JSON metadata (optional `callback_url`) |
+| Field      | Type   | Required | Description                              |
+| ---------- | ------ | -------- | ---------------------------------------- |
+| `file`     | file   | Yes      | Document file (PDF, PNG, JPG, TXT, DOCX) |
+| `metadata` | string | No       | JSON metadata (optional `callback_url`)  |
 
 **Allowed File Types:**
+
 - PDF: `application/pdf`
 - Images: `image/png`, `image/jpeg`, `image/jpg`
 - Text: `text/plain`
@@ -947,6 +988,7 @@ Upload and process a document (synchronous processing).
 **Max File Size:** 25 MB
 
 **Metadata JSON Example:**
+
 ```json
 {
   "category": "TENDER",
@@ -955,6 +997,7 @@ Upload and process a document (synchronous processing).
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -977,6 +1020,7 @@ Upload and process a document (synchronous processing).
 ```
 
 **Processing Flow:**
+
 1. Validate file type and size
 2. Upload to S3
 3. Create database record
@@ -986,6 +1030,7 @@ Upload and process a document (synchronous processing).
 7. Emit SSE notification
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/documents/upload \
   -H "Authorization: Bearer demo:alice:user" \
@@ -994,11 +1039,13 @@ curl -X POST http://localhost:8001/api/documents/upload \
 ```
 
 **Error Codes:**
+
 - `400`: Invalid file type, file too large, or missing filename
 - `401`: Missing authentication
 - `500`: S3 upload failed or processing error
 
 **Special Notes:**
+
 - Processing is **synchronous** - response includes processing results
 - Large files may timeout; consider increasing client timeout
 - Callback webhook is optional and called after successful processing
@@ -1014,15 +1061,16 @@ List documents with pagination and filtering.
 
 **Query Parameters:**
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `category` | string | No | Filter by category |
-| `status` | string | No | Filter by status |
-| `query` | string | No | Search query |
-| `page` | integer | No | Page number (default: 1) |
-| `page_size` | integer | No | Results per page (default: 20, max: 100) |
+| Parameter   | Type    | Required | Description                              |
+| ----------- | ------- | -------- | ---------------------------------------- |
+| `category`  | string  | No       | Filter by category                       |
+| `status`    | string  | No       | Filter by status                         |
+| `query`     | string  | No       | Search query                             |
+| `page`      | integer | No       | Page number (default: 1)                 |
+| `page_size` | integer | No       | Results per page (default: 20, max: 100) |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1050,12 +1098,12 @@ List documents with pagination and filtering.
 
 **Document Status Values:**
 
-| Status | Description |
-|--------|-------------|
-| `pending` | Uploaded, awaiting processing |
-| `processing` | Currently being processed |
-| `processed` | Successfully processed |
-| `failed` | Processing failed |
+| Status       | Description                   |
+| ------------ | ----------------------------- |
+| `pending`    | Uploaded, awaiting processing |
+| `processing` | Currently being processed     |
+| `processed`  | Successfully processed        |
+| `failed`     | Processing failed             |
 
 **cURL Examples:**
 
@@ -1083,11 +1131,12 @@ Get document metadata by ID.
 
 **Path Parameters:**
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
+| Parameter     | Type   | Description   |
+| ------------- | ------ | ------------- |
 | `document_id` | string | Document UUID |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1111,12 +1160,14 @@ Get document metadata by ID.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/documents/doc-uuid-123 \
   -H "Authorization: Bearer demo:alice:user"
 ```
 
 **Error Codes:**
+
 - `404`: Document not found or access denied
 - `401`: Missing authentication
 
@@ -1129,6 +1180,7 @@ Get presigned download URL for document.
 **Authentication:** Required (User/Admin)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1146,12 +1198,14 @@ Get presigned download URL for document.
 **URL Expiration:** 1 hour (3600 seconds)
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/documents/doc-uuid-123/download \
   -H "Authorization: Bearer demo:alice:user"
 ```
 
 **Usage:**
+
 ```bash
 # Get download URL
 DOWNLOAD_URL=$(curl -s -X GET http://localhost:8001/api/documents/doc-123/download \
@@ -1171,6 +1225,7 @@ Delete document (Admin only).
 **Authentication:** Required (Admin)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1179,12 +1234,14 @@ Delete document (Admin only).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X DELETE http://localhost:8001/api/documents/doc-uuid-123 \
   -H "Authorization: Bearer demo:admin:admin"
 ```
 
 **Error Codes:**
+
 - `403`: Forbidden (non-admin users)
 - `404`: Document not found
 
@@ -1197,6 +1254,7 @@ Get document processing statistics (Admin only).
 **Authentication:** Required (Admin)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1219,6 +1277,7 @@ Get document processing statistics (Admin only).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/documents/stats/processing \
   -H "Authorization: Bearer demo:admin:admin"
@@ -1233,12 +1292,14 @@ Subscribe to document events via Server-Sent Events (SSE).
 **Authentication:** Required (User/Admin)
 
 **Headers:**
+
 ```http
 Authorization: Bearer <token>
 Accept: text/event-stream
 ```
 
 **Event Stream Format:**
+
 ```
 data: {"type":"document_processed","document_id":"doc-123","status":"processed"}
 
@@ -1247,33 +1308,34 @@ data: {"type":"notification","message":"New tender document uploaded"}
 
 **Event Types:**
 
-| Type | Description | Payload |
-|------|-------------|---------|
-| `document_processed` | Document processing complete | `{document_id, status}` |
-| `notification` | General notification | `{message, priority, ...}` |
+| Type                 | Description                  | Payload                    |
+| -------------------- | ---------------------------- | -------------------------- |
+| `document_processed` | Document processing complete | `{document_id, status}`    |
+| `notification`       | General notification         | `{message, priority, ...}` |
 
 **JavaScript Example:**
+
 ```javascript
 const eventSource = new EventSource(
-  'http://localhost:8001/api/documents/subscribe',
+  "http://localhost:8001/api/documents/subscribe",
   {
     headers: {
-      'Authorization': 'Bearer demo:alice:user'
-    }
+      Authorization: "Bearer demo:alice:user",
+    },
   }
 );
 
 eventSource.onmessage = (event) => {
   const data = JSON.parse(event.data);
-  console.log('Event received:', data);
+  console.log("Event received:", data);
 
-  if (data.type === 'document_processed') {
-    console.log('Document processed:', data.document_id);
+  if (data.type === "document_processed") {
+    console.log("Document processed:", data.document_id);
   }
 };
 
 eventSource.onerror = (error) => {
-  console.error('SSE error:', error);
+  console.error("SSE error:", error);
 };
 
 // Close connection when done
@@ -1281,6 +1343,7 @@ eventSource.close();
 ```
 
 **cURL Example:**
+
 ```bash
 curl -N -X GET http://localhost:8001/api/documents/subscribe \
   -H "Authorization: Bearer demo:alice:user" \
@@ -1300,6 +1363,7 @@ Get notification configuration and routing rules.
 **Authentication:** Optional (public endpoint)
 
 **Response:**
+
 ```json
 {
   "email_enabled": true,
@@ -1325,13 +1389,14 @@ Get notification configuration and routing rules.
 
 **Notification Channels by Priority:**
 
-| Priority Level | Channels |
-|----------------|----------|
+| Priority Level  | Channels       |
+| --------------- | -------------- |
 | Critical (8-10) | Email + In-App |
-| High (6-7) | Email + In-App |
-| Normal (1-5) | In-App only |
+| High (6-7)      | Email + In-App |
+| Normal (1-5)    | In-App only    |
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/notifications/config
 ```
@@ -1345,6 +1410,7 @@ Test notification system (Admin only, internal use).
 **Authentication:** Required (Admin)
 
 **Request Body:**
+
 ```json
 {
   "test_type": "critical",
@@ -1358,14 +1424,15 @@ Test notification system (Admin only, internal use).
 
 **Test Types:**
 
-| Type | Description |
-|------|-------------|
-| `critical` | Simulate critical notification |
-| `routine` | Simulate routine notification |
-| `upload` | Simulate document upload notification |
-| `email` | Test email delivery only |
+| Type       | Description                           |
+| ---------- | ------------------------------------- |
+| `critical` | Simulate critical notification        |
+| `routine`  | Simulate routine notification         |
+| `upload`   | Simulate document upload notification |
+| `email`    | Test email delivery only              |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1374,6 +1441,7 @@ Test notification system (Admin only, internal use).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/notifications/internal/test \
   -H "Authorization: Bearer demo:admin:admin" \
@@ -1387,6 +1455,7 @@ curl -X POST http://localhost:8001/api/notifications/internal/test \
 ```
 
 **Error Codes:**
+
 - `401`: Missing authentication
 - `403`: Non-admin user
 - `400`: Unknown test_type
@@ -1403,17 +1472,19 @@ Subscribe to real-time updates via SSE (alternative to /api/documents/subscribe)
 
 **Query Parameters:**
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `client_id` | string | No | Client identifier for anonymous users |
+| Parameter   | Type   | Required | Description                           |
+| ----------- | ------ | -------- | ------------------------------------- |
+| `client_id` | string | No       | Client identifier for anonymous users |
 
 **Headers:**
+
 ```http
 Authorization: Bearer <token>  (optional)
 Accept: text/event-stream
 ```
 
 **Event Format:**
+
 ```
 data: {"type":"document_processed","document_id":"doc-123","status":"processed"}
 
@@ -1421,20 +1492,21 @@ data: {"type":"notification","priority":"high","message":"..."}
 ```
 
 **JavaScript Example:**
+
 ```javascript
 // Authenticated user
 const eventSource = new EventSource(
-  'http://localhost:8001/api/realtime/updates',
+  "http://localhost:8001/api/realtime/updates",
   {
     headers: {
-      'Authorization': 'Bearer demo:alice:user'
-    }
+      Authorization: "Bearer demo:alice:user",
+    },
   }
 );
 
 // Anonymous with client_id
 const anonSource = new EventSource(
-  'http://localhost:8001/api/realtime/updates?client_id=client-123'
+  "http://localhost:8001/api/realtime/updates?client_id=client-123"
 );
 
 eventSource.onmessage = (event) => {
@@ -1444,6 +1516,7 @@ eventSource.onmessage = (event) => {
 ```
 
 **cURL Example:**
+
 ```bash
 # Authenticated
 curl -N -X GET http://localhost:8001/api/realtime/updates \
@@ -1464,6 +1537,7 @@ Get real-time connection statistics.
 **Authentication:** Optional
 
 **Response:**
+
 ```json
 {
   "total_connections": 15,
@@ -1473,6 +1547,7 @@ Get real-time connection statistics.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/realtime/status \
   -H "Authorization: Bearer demo:alice:user"
@@ -1487,6 +1562,7 @@ Emit test SSE events (Admin only, internal).
 **Authentication:** Required (Admin)
 
 **Request Body:**
+
 ```json
 {
   "event_type": "document_processed",
@@ -1501,12 +1577,13 @@ Emit test SSE events (Admin only, internal).
 
 **Event Types:**
 
-| Type | Description |
-|------|-------------|
+| Type                 | Description                  |
+| -------------------- | ---------------------------- |
 | `document_processed` | Document processing complete |
-| `notification` | General notification |
+| `notification`       | General notification         |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -1516,6 +1593,7 @@ Emit test SSE events (Admin only, internal).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/realtime/internal/test-event \
   -H "Authorization: Bearer demo:admin:admin" \
@@ -1531,6 +1609,7 @@ curl -X POST http://localhost:8001/api/realtime/internal/test-event \
 ```
 
 **Error Codes:**
+
 - `401`: Missing authentication
 - `403`: Non-admin user
 - `400`: Missing required fields or unknown event_type
@@ -1542,26 +1621,29 @@ curl -X POST http://localhost:8001/api/realtime/internal/test-event \
 ### Overview
 
 DataTrack uses Server-Sent Events (SSE) for real-time, unidirectional communication from server to client. SSE is ideal for:
+
 - Document processing notifications
 - Status updates
 - Real-time alerts
 
 ### SSE Endpoints
 
-| Endpoint | Purpose |
-|----------|---------|
+| Endpoint                   | Purpose                                         |
+| -------------------------- | ----------------------------------------------- |
 | `/api/documents/subscribe` | Document-specific events for authenticated user |
-| `/api/realtime/updates` | General real-time updates (supports anonymous) |
+| `/api/realtime/updates`    | General real-time updates (supports anonymous)  |
 
 ### Event Format
 
 All SSE events follow this structure:
+
 ```
 data: <JSON_PAYLOAD>
 
 ```
 
 **JSON Payload Structure:**
+
 ```json
 {
   "type": "event_type",
@@ -1627,12 +1709,12 @@ class DataTrackSSEClient {
         const data = JSON.parse(event.data);
         this.handleEvent(data);
       } catch (error) {
-        console.error('Failed to parse SSE event:', error);
+        console.error("Failed to parse SSE event:", error);
       }
     };
 
     this.eventSource.onerror = (error) => {
-      console.error('SSE connection error:', error);
+      console.error("SSE connection error:", error);
       this.reconnect();
     };
 
@@ -1649,16 +1731,16 @@ class DataTrackSSEClient {
 
   handleEvent(data) {
     const handlers = this.handlers[data.type] || [];
-    handlers.forEach(handler => handler(data));
+    handlers.forEach((handler) => handler(data));
 
     // Call wildcard handlers
-    const wildcardHandlers = this.handlers['*'] || [];
-    wildcardHandlers.forEach(handler => handler(data));
+    const wildcardHandlers = this.handlers["*"] || [];
+    wildcardHandlers.forEach((handler) => handler(data));
   }
 
   reconnect() {
     setTimeout(() => {
-      console.log('Reconnecting SSE...');
+      console.log("Reconnecting SSE...");
       this.disconnect();
       this.connect();
     }, 5000);
@@ -1674,25 +1756,25 @@ class DataTrackSSEClient {
 
 // Usage
 const client = new DataTrackSSEClient(
-  'http://localhost:8001/api/realtime/updates',
-  'demo:alice:user'
+  "http://localhost:8001/api/realtime/updates",
+  "demo:alice:user"
 );
 
 client
-  .on('document_processed', (data) => {
-    console.log('Document processed:', data.document_id);
+  .on("document_processed", (data) => {
+    console.log("Document processed:", data.document_id);
     updateUI(data);
   })
-  .on('notification', (data) => {
+  .on("notification", (data) => {
     showNotification(data.message, data.priority);
   })
-  .on('*', (data) => {
-    console.log('Any event:', data);
+  .on("*", (data) => {
+    console.log("Any event:", data);
   })
   .connect();
 
 // Cleanup on page unload
-window.addEventListener('beforeunload', () => {
+window.addEventListener("beforeunload", () => {
   client.disconnect();
 });
 ```
@@ -1700,7 +1782,7 @@ window.addEventListener('beforeunload', () => {
 #### React Hook
 
 ```typescript
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from "react";
 
 interface SSEEvent {
   type: string;
@@ -1726,16 +1808,16 @@ export function useSSE(endpoint: string, token: string) {
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        setEvents(prev => [...prev, data]);
+        setEvents((prev) => [...prev, data]);
       } catch (err) {
-        console.error('Failed to parse SSE event:', err);
+        console.error("Failed to parse SSE event:", err);
       }
     };
 
     eventSource.onerror = (err) => {
       setConnected(false);
-      setError(new Error('SSE connection error'));
-      console.error('SSE error:', err);
+      setError(new Error("SSE connection error"));
+      console.error("SSE error:", err);
     };
 
     return () => {
@@ -1754,13 +1836,13 @@ export function useSSE(endpoint: string, token: string) {
 // Usage in component
 function DocumentDashboard() {
   const { events, connected } = useSSE(
-    'http://localhost:8001/api/documents/subscribe',
+    "http://localhost:8001/api/documents/subscribe",
     userToken
   );
 
   useEffect(() => {
-    events.forEach(event => {
-      if (event.type === 'document_processed') {
+    events.forEach((event) => {
+      if (event.type === "document_processed") {
         handleDocumentProcessed(event);
       }
     });
@@ -1824,6 +1906,7 @@ if __name__ == '__main__':
 4. **Resource Cleanup**: Always close connections when component unmounts
 
 **Connection Limits:**
+
 - In-memory connections (demo implementation)
 - Production should use Redis/persistent connection store
 - Consider rate limiting concurrent connections per user
@@ -1859,12 +1942,14 @@ curl -X POST http://localhost:8001/api/documents/upload \
 **Method:** POST
 
 **Headers:**
+
 ```http
 Content-Type: application/json
 User-Agent: DataTrack-Webhook/1.0
 ```
 
 **Payload:**
+
 ```json
 {
   "document_id": "doc-uuid-123",
@@ -1890,18 +1975,18 @@ User-Agent: DataTrack-Webhook/1.0
 #### Node.js/Express
 
 ```javascript
-const express = require('express');
+const express = require("express");
 const app = express();
 
 app.use(express.json());
 
-app.post('/webhook/document', (req, res) => {
+app.post("/webhook/document", (req, res) => {
   const { document_id, status, result } = req.body;
 
   console.log(`Document ${document_id} ${status}`);
 
   // Process webhook
-  if (status === 'processed') {
+  if (status === "processed") {
     handleProcessedDocument(document_id, result);
   }
 
@@ -1948,6 +2033,7 @@ if __name__ == '__main__':
 ### Error Handling
 
 If webhook fails:
+
 - Logged as warning (non-critical)
 - No retry mechanism in demo
 - Document processing completes regardless
@@ -1967,6 +2053,7 @@ If webhook fails:
 5. **Store tokens securely (httpOnly cookies preferred)**
 
 **Demo Token Limitations:**
+
 - No expiration
 - No signature verification
 - Simple format easily guessable
@@ -1975,18 +2062,20 @@ If webhook fails:
 ### API Security
 
 **Rate Limiting:**
+
 ```
 Recommendation: 100 requests/minute per user
 Not implemented in demo - add middleware for production
 ```
 
 **CORS Policy:**
+
 ```javascript
 // Current (development)
-allow_origins = ["http://localhost:3000", "http://localhost:8001"]
+allow_origins = ["http://localhost:3000", "http://localhost:8001"];
 
 // Production: Restrict to frontend domain
-allow_origins = ["https://datatrack.kmrl.gov.in"]
+allow_origins = ["https://datatrack.kmrl.gov.in"];
 ```
 
 **File Upload Security:**
@@ -1998,6 +2087,7 @@ allow_origins = ["https://datatrack.kmrl.gov.in"]
 5. **Sanitize filenames** - prevent path traversal
 
 **Current Limits:**
+
 - Max file size: 25 MB
 - Allowed extensions: pdf, png, jpg, jpeg, txt, docx
 - MIME type validation: enforced
@@ -2005,12 +2095,14 @@ allow_origins = ["https://datatrack.kmrl.gov.in"]
 ### Data Security
 
 **Sensitive Data:**
+
 - Never log tokens, passwords, or PII
 - Redact sensitive fields in logs
 - Encrypt data at rest (S3 encryption)
 - Use HTTPS for all connections
 
 **Access Control:**
+
 - Users can only access their own documents
 - Admin role for privileged operations
 - Database RLS (Row Level Security) recommended
@@ -2018,6 +2110,7 @@ allow_origins = ["https://datatrack.kmrl.gov.in"]
 ### Internal Endpoints
 
 **Admin-Only Endpoints:**
+
 ```
 POST /api/notifications/internal/test
 POST /api/realtime/internal/test-event
@@ -2026,6 +2119,7 @@ GET /api/documents/stats/processing
 ```
 
 **Protection:**
+
 - Require `admin` role
 - Log all access attempts
 - Consider IP whitelisting for production
@@ -2034,6 +2128,7 @@ GET /api/documents/stats/processing
 ### API Key Management
 
 **Environment Variables:**
+
 ```bash
 # Never commit these to version control
 SUPABASE_URL=https://xxx.supabase.co
@@ -2045,6 +2140,7 @@ AWS_SECRET_ACCESS_KEY=xxx...
 ```
 
 **Best Practices:**
+
 1. Use `.env` files (gitignored)
 2. Rotate keys regularly
 3. Use different keys per environment
@@ -2153,7 +2249,7 @@ CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8001"]
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
+version: "3.8"
 
 services:
   backend:
@@ -2175,6 +2271,7 @@ docker-compose up -d
 ### CORS Configuration
 
 **Development:**
+
 ```python
 allow_origins = [
     "http://localhost:3000",
@@ -2184,6 +2281,7 @@ allow_origins = [
 ```
 
 **Production:**
+
 ```python
 allow_origins = [
     "https://datatrack.kmrl.gov.in",
@@ -2194,6 +2292,7 @@ allow_origins = [
 ### Health Checks
 
 **Kubernetes/Docker:**
+
 ```yaml
 livenessProbe:
   httpGet:
@@ -2221,6 +2320,7 @@ readinessProbe:
 **Error:** `401 Unauthorized`
 
 **Solutions:**
+
 ```bash
 # Verify token format
 curl -X GET http://localhost:8001/auth/validate \
@@ -2239,6 +2339,7 @@ echo $SUPABASE_SERVICE_ROLE_KEY
 **Error:** `400 Bad Request - File extension not allowed`
 
 **Solutions:**
+
 - Check file extension is in: pdf, png, jpg, jpeg, txt, docx
 - Verify file size < 25 MB
 - Check content-type header matches file type
@@ -2246,6 +2347,7 @@ echo $SUPABASE_SERVICE_ROLE_KEY
 **Error:** `500 Internal Server Error - S3 upload failed`
 
 **Solutions:**
+
 ```bash
 # Verify S3 credentials
 aws s3 ls s3://your-bucket --profile datatrack
@@ -2265,6 +2367,7 @@ curl -X POST http://localhost:8001/api/documents/upload \
 **Error:** `500 Internal Server Error - Processing failed`
 
 **Solutions:**
+
 ```bash
 # Check Google API key
 curl "https://language.googleapis.com/v1/documents:analyzeEntities?key=$GOOGLE_API_KEY"
@@ -2281,6 +2384,7 @@ tail -f logs/app.log
 **Error:** SSE connection drops immediately
 
 **Solutions:**
+
 ```bash
 # Test SSE endpoint
 curl -N -X GET http://localhost:8001/api/realtime/updates \
@@ -2297,10 +2401,11 @@ curl -X GET http://localhost:8001/auth/me \
 ```
 
 **Frontend Issues:**
+
 ```javascript
 // Ensure proper EventSource usage
 const eventSource = new EventSource(
-  'http://localhost:8001/api/realtime/updates?token=demo:alice:user'
+  "http://localhost:8001/api/realtime/updates?token=demo:alice:user"
 );
 
 // Check browser console for CORS errors
@@ -2312,6 +2417,7 @@ const eventSource = new EventSource(
 **Error:** Email notifications not sent
 
 **Solutions:**
+
 ```bash
 # Verify Resend API key
 echo $RESEND_API_KEY
@@ -2339,6 +2445,7 @@ logging.basicConfig(
 ```
 
 **Check processing time:**
+
 ```bash
 # Response includes X-Process-Time-Ms header
 curl -i -X POST http://localhost:8001/api/classify \
@@ -2349,12 +2456,14 @@ curl -i -X POST http://localhost:8001/api/classify \
 ### Performance Issues
 
 **Slow processing:**
+
 1. Check Gemini API latency
 2. Enable caching (`CACHE_ENABLED=true`)
 3. Monitor metrics endpoint: `GET /metrics`
 4. Consider batch processing for multiple documents
 
 **High memory usage:**
+
 1. Limit concurrent uploads
 2. Implement request queuing
 3. Add rate limiting
@@ -2363,6 +2472,7 @@ curl -i -X POST http://localhost:8001/api/classify \
 ### Database Issues
 
 **Connection errors:**
+
 ```bash
 # Test Supabase connection
 psql $SUPABASE_DATABASE_URL
@@ -2372,6 +2482,7 @@ echo $SUPABASE_URL
 ```
 
 **Query timeout:**
+
 - Add indexes on frequently queried columns
 - Implement pagination for large result sets
 - Use database connection pooling
@@ -2379,6 +2490,7 @@ echo $SUPABASE_URL
 ---
 
 ## Frequently Asked Questions// filepath: API_DOCS.md
+
 # DataTrack AI Service - API Documentation
 
 **Version:** 1.0.0
@@ -2450,15 +2562,15 @@ graph TB
 
 ### Component Overview
 
-| Component | Purpose | Technology |
-|-----------|---------|------------|
-| **FastAPI** | REST API framework | Python 3.11+ |
-| **Supabase** | Authentication, Database, Storage | PostgreSQL + Auth |
-| **Google Gemini** | AI processing (classification, extraction, summarization) | Gemini 1.5 Pro |
-| **Vision OCR** | Document text extraction | Google Cloud Vision API |
-| **S3/Storage** | Document file storage | AWS S3 / Supabase Storage |
-| **SSE** | Real-time event streaming | Server-Sent Events |
-| **Resend** | Email notifications | Resend API |
+| Component         | Purpose                                                   | Technology                |
+| ----------------- | --------------------------------------------------------- | ------------------------- |
+| **FastAPI**       | REST API framework                                        | Python 3.11+              |
+| **Supabase**      | Authentication, Database, Storage                         | PostgreSQL + Auth         |
+| **Google Gemini** | AI processing (classification, extraction, summarization) | Gemini 1.5 Pro            |
+| **Vision OCR**    | Document text extraction                                  | Google Cloud Vision API   |
+| **S3/Storage**    | Document file storage                                     | AWS S3 / Supabase Storage |
+| **SSE**           | Real-time event streaming                                 | Server-Sent Events        |
+| **Resend**        | Email notifications                                       | Resend API                |
 
 ---
 
@@ -2473,16 +2585,19 @@ DataTrack supports two authentication mechanisms:
 Standard JWT-based authentication using Supabase Auth.
 
 **Headers:**
+
 ```http
 Authorization: Bearer <supabase_jwt_token>
 ```
 
 **Token Validation:**
+
 - Validates JWT signature using Supabase JWKS
 - Checks token expiration
 - Extracts user metadata (id, email, role)
 
 **Example:**
+
 ```bash
 curl -X GET http://localhost:8001/auth/me \
   -H "Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -2493,11 +2608,13 @@ curl -X GET http://localhost:8001/auth/me \
 Simplified token format for quick testing and demos.
 
 **Format:**
+
 ```
 Bearer demo:{user_id}:{role}
 ```
 
 **Examples:**
+
 ```bash
 # User role
 Authorization: Bearer demo:alice:user
@@ -2507,6 +2624,7 @@ Authorization: Bearer demo:bob:admin
 ```
 
 **Usage:**
+
 ```bash
 curl -X GET http://localhost:8001/auth/me \
   -H "Authorization: Bearer demo:alice:user"
@@ -2514,21 +2632,21 @@ curl -X GET http://localhost:8001/auth/me \
 
 ### Role-Based Access Control (RBAC)
 
-| Role | Permissions |
-|------|-------------|
-| **user** | Upload documents, view own documents, process documents, receive notifications |
+| Role      | Permissions                                                                         |
+| --------- | ----------------------------------------------------------------------------------- |
+| **user**  | Upload documents, view own documents, process documents, receive notifications      |
 | **admin** | All user permissions + delete documents, view stats, access internal test endpoints |
 
 ### Protected Endpoints
 
-| Endpoint | Required Role |
-|----------|---------------|
-| `POST /api/documents/upload` | `user`, `admin` |
-| `GET /api/documents` | `user`, `admin` |
-| `DELETE /api/documents/{id}` | `admin` only |
-| `GET /api/documents/stats/processing` | `admin` only |
-| `POST /api/notifications/internal/test` | `admin` only |
-| `POST /api/realtime/internal/test-event` | `admin` only |
+| Endpoint                                 | Required Role   |
+| ---------------------------------------- | --------------- |
+| `POST /api/documents/upload`             | `user`, `admin` |
+| `GET /api/documents`                     | `user`, `admin` |
+| `DELETE /api/documents/{id}`             | `admin` only    |
+| `GET /api/documents/stats/processing`    | `admin` only    |
+| `POST /api/notifications/internal/test`  | `admin` only    |
+| `POST /api/realtime/internal/test-event` | `admin` only    |
 
 ---
 
@@ -2565,16 +2683,16 @@ All API responses follow a consistent structure:
 
 ### HTTP Status Codes
 
-| Code | Meaning | Usage |
-|------|---------|-------|
-| 200 | OK | Successful request |
-| 201 | Created | Resource created successfully |
-| 400 | Bad Request | Invalid request parameters |
-| 401 | Unauthorized | Missing or invalid authentication |
-| 403 | Forbidden | Insufficient permissions |
-| 404 | Not Found | Resource not found |
-| 422 | Unprocessable Entity | Validation error |
-| 500 | Internal Server Error | Server-side error |
+| Code | Meaning               | Usage                             |
+| ---- | --------------------- | --------------------------------- |
+| 200  | OK                    | Successful request                |
+| 201  | Created               | Resource created successfully     |
+| 400  | Bad Request           | Invalid request parameters        |
+| 401  | Unauthorized          | Missing or invalid authentication |
+| 403  | Forbidden             | Insufficient permissions          |
+| 404  | Not Found             | Resource not found                |
+| 422  | Unprocessable Entity  | Validation error                  |
+| 500  | Internal Server Error | Server-side error                 |
 
 ---
 
@@ -2582,18 +2700,19 @@ All API responses follow a consistent structure:
 
 ### Common Error Codes
 
-| Error Code | Description | Resolution |
-|------------|-------------|------------|
-| `http_error` | HTTP exception | Check request parameters |
-| `server_error` | Internal server error | Contact support, check logs |
-| `auth_error` | Authentication failed | Verify token validity |
-| `validation_error` | Request validation failed | Check request schema |
-| `not_found` | Resource not found | Verify resource ID |
-| `forbidden` | Insufficient permissions | Check user role |
+| Error Code         | Description               | Resolution                  |
+| ------------------ | ------------------------- | --------------------------- |
+| `http_error`       | HTTP exception            | Check request parameters    |
+| `server_error`     | Internal server error     | Contact support, check logs |
+| `auth_error`       | Authentication failed     | Verify token validity       |
+| `validation_error` | Request validation failed | Check request schema        |
+| `not_found`        | Resource not found        | Verify resource ID          |
+| `forbidden`        | Insufficient permissions  | Check user role             |
 
 ### Error Response Examples
 
 **Authentication Error:**
+
 ```json
 {
   "success": false,
@@ -2606,6 +2725,7 @@ All API responses follow a consistent structure:
 ```
 
 **Validation Error:**
+
 ```json
 {
   "success": false,
@@ -2630,6 +2750,7 @@ Lightweight health check for load balancers and monitoring.
 **Authentication:** None required
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2647,6 +2768,7 @@ Lightweight health check for load balancers and monitoring.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/health
 ```
@@ -2662,11 +2784,13 @@ Get current authenticated user information.
 **Authentication:** Required (User/Admin)
 
 **Headers:**
+
 ```http
 Authorization: Bearer <token>
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2681,6 +2805,7 @@ Authorization: Bearer <token>
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/auth/me \
   -H "Authorization: Bearer demo:alice:user"
@@ -2695,6 +2820,7 @@ Validate authentication token.
 **Authentication:** Required
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2708,6 +2834,7 @@ Validate authentication token.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/auth/validate \
   -H "Authorization: Bearer demo:alice:user"
@@ -2722,6 +2849,7 @@ Authentication service health check.
 **Authentication:** None required
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2744,6 +2872,7 @@ Classify document text into categories.
 **Authentication:** None required (public endpoint)
 
 **Request Body:**
+
 ```json
 {
   "text": "Document content to classify...",
@@ -2754,13 +2883,14 @@ Classify document text into categories.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `text` | string | Yes | Document text content |
-| `language_hint` | string | No | Language code (en/ml) |
-| `include_reasoning` | boolean | No | Include classification reasoning |
+| Field               | Type    | Required | Description                      |
+| ------------------- | ------- | -------- | -------------------------------- |
+| `text`              | string  | Yes      | Document text content            |
+| `language_hint`     | string  | No       | Language code (en/ml)            |
+| `include_reasoning` | boolean | No       | Include classification reasoning |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2779,6 +2909,7 @@ Classify document text into categories.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/classify \
   -H "Content-Type: application/json" \
@@ -2789,6 +2920,7 @@ curl -X POST http://localhost:8001/api/classify \
 ```
 
 **Error Codes:**
+
 - `400`: Missing or invalid text content
 - `500`: Classification service error
 
@@ -2801,6 +2933,7 @@ Extract entities and key information from text.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "text": "Document text...",
@@ -2812,14 +2945,15 @@ Extract entities and key information from text.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `text` | string | Yes | Document text |
-| `category` | string | No | Document category (helps extraction) |
-| `entity_types` | array | No | Specific entity types to extract |
-| `include_summary` | boolean | No | Include text summary |
+| Field             | Type    | Required | Description                          |
+| ----------------- | ------- | -------- | ------------------------------------ |
+| `text`            | string  | Yes      | Document text                        |
+| `category`        | string  | No       | Document category (helps extraction) |
+| `entity_types`    | array   | No       | Specific entity types to extract     |
+| `include_summary` | boolean | No       | Include text summary                 |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2853,6 +2987,7 @@ Extract entities and key information from text.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/extract \
   -H "Content-Type: application/json" \
@@ -2872,6 +3007,7 @@ Score document priority (1-10 scale).
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "text": "Document text...",
@@ -2884,6 +3020,7 @@ Score document priority (1-10 scale).
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2914,15 +3051,16 @@ Score document priority (1-10 scale).
 
 **Priority Levels:**
 
-| Score | Level | Description |
-|-------|-------|-------------|
-| 9-10 | Critical | Immediate action required |
-| 7-8 | High | Urgent, process within 24h |
-| 5-6 | Medium | Normal priority |
-| 3-4 | Low | Can be deferred |
-| 1-2 | Minimal | Informational only |
+| Score | Level    | Description                |
+| ----- | -------- | -------------------------- |
+| 9-10  | Critical | Immediate action required  |
+| 7-8   | High     | Urgent, process within 24h |
+| 5-6   | Medium   | Normal priority            |
+| 3-4   | Low      | Can be deferred            |
+| 1-2   | Minimal  | Informational only         |
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/priority \
   -H "Content-Type: application/json" \
@@ -2941,6 +3079,7 @@ Extract text from images using OCR.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "image_base64": "base64_encoded_image...",
@@ -2953,17 +3092,18 @@ Extract text from images using OCR.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `image_base64` | string | No* | Base64 encoded image |
-| `image_url` | string | No* | URL to image |
-| `file_type` | string | No | Image format (png/jpg/pdf) |
-| `enhance_text` | boolean | No | Apply text enhancement |
-| `language_hints` | array | No | Expected languages |
+| Field            | Type    | Required | Description                |
+| ---------------- | ------- | -------- | -------------------------- |
+| `image_base64`   | string  | No\*     | Base64 encoded image       |
+| `image_url`      | string  | No\*     | URL to image               |
+| `file_type`      | string  | No       | Image format (png/jpg/pdf) |
+| `enhance_text`   | boolean | No       | Apply text enhancement     |
+| `language_hints` | array   | No       | Expected languages         |
 
-*Either `image_base64` or `image_url` must be provided
+\*Either `image_base64` or `image_url` must be provided
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -2987,6 +3127,7 @@ Extract text from images using OCR.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/ocr \
   -H "Content-Type: application/json" \
@@ -3006,6 +3147,7 @@ Generate document summary with action items.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "text": "Long document text...",
@@ -3017,6 +3159,7 @@ Generate document summary with action items.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3054,6 +3197,7 @@ Generate document summary with action items.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/summarize \
   -H "Content-Type: application/json" \
@@ -3073,6 +3217,7 @@ Full document processing pipeline (OCR → Classify → Extract → Priority →
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "document_id": "doc-uuid-123",
@@ -3085,6 +3230,7 @@ Full document processing pipeline (OCR → Classify → Extract → Priority →
 **Note:** Provide either `text` or `image_base64`/`file_url` for OCR.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3128,14 +3274,15 @@ Full document processing pipeline (OCR → Classify → Extract → Priority →
 
 **Processing Status Values:**
 
-| Status | Description |
-|--------|-------------|
-| `success` | All steps completed successfully |
-| `partial` | Some steps failed but classification succeeded |
-| `failed` | Critical failure, no classification |
-| `processing` | Currently processing |
+| Status       | Description                                    |
+| ------------ | ---------------------------------------------- |
+| `success`    | All steps completed successfully               |
+| `partial`    | Some steps failed but classification succeeded |
+| `failed`     | Critical failure, no classification            |
+| `processing` | Currently processing                           |
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/process \
   -H "Content-Type: application/json" \
@@ -3154,6 +3301,7 @@ Batch process multiple documents.
 **Authentication:** Required (Admin recommended for large batches)
 
 **Request Body:**
+
 ```json
 [
   {
@@ -3172,6 +3320,7 @@ Batch process multiple documents.
 **Note:** This is a synchronous operation and may be slow for large batches. Consider using async job queue for production.
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/process/batch \
   -H "Authorization: Bearer demo:admin:admin" \
@@ -3191,12 +3340,10 @@ Generate vector embeddings for semantic search.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
-  "texts": [
-    "First document text...",
-    "Second document text..."
-  ],
+  "texts": ["First document text...", "Second document text..."],
   "model": "text-embedding-004",
   "task_type": "RETRIEVAL_DOCUMENT"
 }
@@ -3204,13 +3351,14 @@ Generate vector embeddings for semantic search.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `texts` | array | Yes | List of texts to embed |
-| `model` | string | No | Embedding model name |
-| `task_type` | string | No | Task type (RETRIEVAL_DOCUMENT, RETRIEVAL_QUERY, etc.) |
+| Field       | Type   | Required | Description                                           |
+| ----------- | ------ | -------- | ----------------------------------------------------- |
+| `texts`     | array  | Yes      | List of texts to embed                                |
+| `model`     | string | No       | Embedding model name                                  |
+| `task_type` | string | No       | Task type (RETRIEVAL_DOCUMENT, RETRIEVAL_QUERY, etc.) |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3228,6 +3376,7 @@ Generate vector embeddings for semantic search.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/embed \
   -H "Content-Type: application/json" \
@@ -3246,6 +3395,7 @@ Semantic search across documents using vector similarity.
 **Authentication:** None required
 
 **Request Body:**
+
 ```json
 {
   "query": "construction tender documents",
@@ -3259,13 +3409,14 @@ Semantic search across documents using vector similarity.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `query` | string | Yes | Search query text |
-| `top_k` | integer | No | Number of results (default: 10) |
-| `filters` | object | No | Filter criteria |
+| Field     | Type    | Required | Description                     |
+| --------- | ------- | -------- | ------------------------------- |
+| `query`   | string  | Yes      | Search query text               |
+| `top_k`   | integer | No       | Number of results (default: 10) |
+| `filters` | object  | No       | Filter criteria                 |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3291,6 +3442,7 @@ Semantic search across documents using vector similarity.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/search \
   -H "Content-Type: application/json" \
@@ -3314,12 +3466,13 @@ Upload and process a document (synchronous processing).
 
 **Form Fields:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `file` | file | Yes | Document file (PDF, PNG, JPG, TXT, DOCX) |
-| `metadata` | string | No | JSON metadata (optional `callback_url`) |
+| Field      | Type   | Required | Description                              |
+| ---------- | ------ | -------- | ---------------------------------------- |
+| `file`     | file   | Yes      | Document file (PDF, PNG, JPG, TXT, DOCX) |
+| `metadata` | string | No       | JSON metadata (optional `callback_url`)  |
 
 **Allowed File Types:**
+
 - PDF: `application/pdf`
 - Images: `image/png`, `image/jpeg`, `image/jpg`
 - Text: `text/plain`
@@ -3328,6 +3481,7 @@ Upload and process a document (synchronous processing).
 **Max File Size:** 25 MB
 
 **Metadata JSON Example:**
+
 ```json
 {
   "category": "TENDER",
@@ -3336,6 +3490,7 @@ Upload and process a document (synchronous processing).
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3358,6 +3513,7 @@ Upload and process a document (synchronous processing).
 ```
 
 **Processing Flow:**
+
 1. Validate file type and size
 2. Upload to S3
 3. Create database record
@@ -3367,6 +3523,7 @@ Upload and process a document (synchronous processing).
 7. Emit SSE notification
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/documents/upload \
   -H "Authorization: Bearer demo:alice:user" \
@@ -3375,11 +3532,13 @@ curl -X POST http://localhost:8001/api/documents/upload \
 ```
 
 **Error Codes:**
+
 - `400`: Invalid file type, file too large, or missing filename
 - `401`: Missing authentication
 - `500`: S3 upload failed or processing error
 
 **Special Notes:**
+
 - Processing is **synchronous** - response includes processing results
 - Large files may timeout; consider increasing client timeout
 - Callback webhook is optional and called after successful processing
@@ -3395,15 +3554,16 @@ List documents with pagination and filtering.
 
 **Query Parameters:**
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `category` | string | No | Filter by category |
-| `status` | string | No | Filter by status |
-| `query` | string | No | Search query |
-| `page` | integer | No | Page number (default: 1) |
-| `page_size` | integer | No | Results per page (default: 20, max: 100) |
+| Parameter   | Type    | Required | Description                              |
+| ----------- | ------- | -------- | ---------------------------------------- |
+| `category`  | string  | No       | Filter by category                       |
+| `status`    | string  | No       | Filter by status                         |
+| `query`     | string  | No       | Search query                             |
+| `page`      | integer | No       | Page number (default: 1)                 |
+| `page_size` | integer | No       | Results per page (default: 20, max: 100) |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3431,12 +3591,12 @@ List documents with pagination and filtering.
 
 **Document Status Values:**
 
-| Status | Description |
-|--------|-------------|
-| `pending` | Uploaded, awaiting processing |
-| `processing` | Currently being processed |
-| `processed` | Successfully processed |
-| `failed` | Processing failed |
+| Status       | Description                   |
+| ------------ | ----------------------------- |
+| `pending`    | Uploaded, awaiting processing |
+| `processing` | Currently being processed     |
+| `processed`  | Successfully processed        |
+| `failed`     | Processing failed             |
 
 **cURL Examples:**
 
@@ -3464,11 +3624,12 @@ Get document metadata by ID.
 
 **Path Parameters:**
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
+| Parameter     | Type   | Description   |
+| ------------- | ------ | ------------- |
 | `document_id` | string | Document UUID |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3492,12 +3653,14 @@ Get document metadata by ID.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/documents/doc-uuid-123 \
   -H "Authorization: Bearer demo:alice:user"
 ```
 
 **Error Codes:**
+
 - `404`: Document not found or access denied
 - `401`: Missing authentication
 
@@ -3510,6 +3673,7 @@ Get presigned download URL for document.
 **Authentication:** Required (User/Admin)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3527,12 +3691,14 @@ Get presigned download URL for document.
 **URL Expiration:** 1 hour (3600 seconds)
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/documents/doc-uuid-123/download \
   -H "Authorization: Bearer demo:alice:user"
 ```
 
 **Usage:**
+
 ```bash
 # Get download URL
 DOWNLOAD_URL=$(curl -s -X GET http://localhost:8001/api/documents/doc-123/download \
@@ -3552,6 +3718,7 @@ Delete document (Admin only).
 **Authentication:** Required (Admin)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3560,12 +3727,14 @@ Delete document (Admin only).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X DELETE http://localhost:8001/api/documents/doc-uuid-123 \
   -H "Authorization: Bearer demo:admin:admin"
 ```
 
 **Error Codes:**
+
 - `403`: Forbidden (non-admin users)
 - `404`: Document not found
 
@@ -3578,6 +3747,7 @@ Get document processing statistics (Admin only).
 **Authentication:** Required (Admin)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3600,6 +3770,7 @@ Get document processing statistics (Admin only).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/documents/stats/processing \
   -H "Authorization: Bearer demo:admin:admin"
@@ -3614,12 +3785,14 @@ Subscribe to document events via Server-Sent Events (SSE).
 **Authentication:** Required (User/Admin)
 
 **Headers:**
+
 ```http
 Authorization: Bearer <token>
 Accept: text/event-stream
 ```
 
 **Event Stream Format:**
+
 ```
 data: {"type":"document_processed","document_id":"doc-123","status":"processed"}
 
@@ -3628,33 +3801,34 @@ data: {"type":"notification","message":"New tender document uploaded"}
 
 **Event Types:**
 
-| Type | Description | Payload |
-|------|-------------|---------|
-| `document_processed` | Document processing complete | `{document_id, status}` |
-| `notification` | General notification | `{message, priority, ...}` |
+| Type                 | Description                  | Payload                    |
+| -------------------- | ---------------------------- | -------------------------- |
+| `document_processed` | Document processing complete | `{document_id, status}`    |
+| `notification`       | General notification         | `{message, priority, ...}` |
 
 **JavaScript Example:**
+
 ```javascript
 const eventSource = new EventSource(
-  'http://localhost:8001/api/documents/subscribe',
+  "http://localhost:8001/api/documents/subscribe",
   {
     headers: {
-      'Authorization': 'Bearer demo:alice:user'
-    }
+      Authorization: "Bearer demo:alice:user",
+    },
   }
 );
 
 eventSource.onmessage = (event) => {
   const data = JSON.parse(event.data);
-  console.log('Event received:', data);
+  console.log("Event received:", data);
 
-  if (data.type === 'document_processed') {
-    console.log('Document processed:', data.document_id);
+  if (data.type === "document_processed") {
+    console.log("Document processed:", data.document_id);
   }
 };
 
 eventSource.onerror = (error) => {
-  console.error('SSE error:', error);
+  console.error("SSE error:", error);
 };
 
 // Close connection when done
@@ -3662,6 +3836,7 @@ eventSource.close();
 ```
 
 **cURL Example:**
+
 ```bash
 curl -N -X GET http://localhost:8001/api/documents/subscribe \
   -H "Authorization: Bearer demo:alice:user" \
@@ -3681,6 +3856,7 @@ Get notification configuration and routing rules.
 **Authentication:** Optional (public endpoint)
 
 **Response:**
+
 ```json
 {
   "email_enabled": true,
@@ -3706,13 +3882,14 @@ Get notification configuration and routing rules.
 
 **Notification Channels by Priority:**
 
-| Priority Level | Channels |
-|----------------|----------|
+| Priority Level  | Channels       |
+| --------------- | -------------- |
 | Critical (8-10) | Email + In-App |
-| High (6-7) | Email + In-App |
-| Normal (1-5) | In-App only |
+| High (6-7)      | Email + In-App |
+| Normal (1-5)    | In-App only    |
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/notifications/config
 ```
@@ -3726,6 +3903,7 @@ Test notification system (Admin only, internal use).
 **Authentication:** Required (Admin)
 
 **Request Body:**
+
 ```json
 {
   "test_type": "critical",
@@ -3739,14 +3917,15 @@ Test notification system (Admin only, internal use).
 
 **Test Types:**
 
-| Type | Description |
-|------|-------------|
-| `critical` | Simulate critical notification |
-| `routine` | Simulate routine notification |
-| `upload` | Simulate document upload notification |
-| `email` | Test email delivery only |
+| Type       | Description                           |
+| ---------- | ------------------------------------- |
+| `critical` | Simulate critical notification        |
+| `routine`  | Simulate routine notification         |
+| `upload`   | Simulate document upload notification |
+| `email`    | Test email delivery only              |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3755,6 +3934,7 @@ Test notification system (Admin only, internal use).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/notifications/internal/test \
   -H "Authorization: Bearer demo:admin:admin" \
@@ -3768,6 +3948,7 @@ curl -X POST http://localhost:8001/api/notifications/internal/test \
 ```
 
 **Error Codes:**
+
 - `401`: Missing authentication
 - `403`: Non-admin user
 - `400`: Unknown test_type
@@ -3784,17 +3965,19 @@ Subscribe to real-time updates via SSE (alternative to /api/documents/subscribe)
 
 **Query Parameters:**
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `client_id` | string | No | Client identifier for anonymous users |
+| Parameter   | Type   | Required | Description                           |
+| ----------- | ------ | -------- | ------------------------------------- |
+| `client_id` | string | No       | Client identifier for anonymous users |
 
 **Headers:**
+
 ```http
 Authorization: Bearer <token>  (optional)
 Accept: text/event-stream
 ```
 
 **Event Format:**
+
 ```
 data: {"type":"document_processed","document_id":"doc-123","status":"processed"}
 
@@ -3802,20 +3985,21 @@ data: {"type":"notification","priority":"high","message":"..."}
 ```
 
 **JavaScript Example:**
+
 ```javascript
 // Authenticated user
 const eventSource = new EventSource(
-  'http://localhost:8001/api/realtime/updates',
+  "http://localhost:8001/api/realtime/updates",
   {
     headers: {
-      'Authorization': 'Bearer demo:alice:user'
-    }
+      Authorization: "Bearer demo:alice:user",
+    },
   }
 );
 
 // Anonymous with client_id
 const anonSource = new EventSource(
-  'http://localhost:8001/api/realtime/updates?client_id=client-123'
+  "http://localhost:8001/api/realtime/updates?client_id=client-123"
 );
 
 eventSource.onmessage = (event) => {
@@ -3825,6 +4009,7 @@ eventSource.onmessage = (event) => {
 ```
 
 **cURL Example:**
+
 ```bash
 # Authenticated
 curl -N -X GET http://localhost:8001/api/realtime/updates \
@@ -3845,6 +4030,7 @@ Get real-time connection statistics.
 **Authentication:** Optional
 
 **Response:**
+
 ```json
 {
   "total_connections": 15,
@@ -3854,6 +4040,7 @@ Get real-time connection statistics.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/realtime/status \
   -H "Authorization: Bearer demo:alice:user"
@@ -3868,6 +4055,7 @@ Emit test SSE events (Admin only, internal).
 **Authentication:** Required (Admin)
 
 **Request Body:**
+
 ```json
 {
   "event_type": "document_processed",
@@ -3882,12 +4070,13 @@ Emit test SSE events (Admin only, internal).
 
 **Event Types:**
 
-| Type | Description |
-|------|-------------|
+| Type                 | Description                  |
+| -------------------- | ---------------------------- |
 | `document_processed` | Document processing complete |
-| `notification` | General notification |
+| `notification`       | General notification         |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -3897,6 +4086,7 @@ Emit test SSE events (Admin only, internal).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/realtime/internal/test-event \
   -H "Authorization: Bearer demo:admin:admin" \
@@ -3912,6 +4102,7 @@ curl -X POST http://localhost:8001/api/realtime/internal/test-event \
 ```
 
 **Error Codes:**
+
 - `401`: Missing authentication
 - `403`: Non-admin user
 - `400`: Missing required fields or unknown event_type
@@ -3923,26 +4114,29 @@ curl -X POST http://localhost:8001/api/realtime/internal/test-event \
 ### Overview
 
 DataTrack uses Server-Sent Events (SSE) for real-time, unidirectional communication from server to client. SSE is ideal for:
+
 - Document processing notifications
 - Status updates
 - Real-time alerts
 
 ### SSE Endpoints
 
-| Endpoint | Purpose |
-|----------|---------|
+| Endpoint                   | Purpose                                         |
+| -------------------------- | ----------------------------------------------- |
 | `/api/documents/subscribe` | Document-specific events for authenticated user |
-| `/api/realtime/updates` | General real-time updates (supports anonymous) |
+| `/api/realtime/updates`    | General real-time updates (supports anonymous)  |
 
 ### Event Format
 
 All SSE events follow this structure:
+
 ```
 data: <JSON_PAYLOAD>
 
 ```
 
 **JSON Payload Structure:**
+
 ```json
 {
   "type": "event_type",
@@ -4008,12 +4202,12 @@ class DataTrackSSEClient {
         const data = JSON.parse(event.data);
         this.handleEvent(data);
       } catch (error) {
-        console.error('Failed to parse SSE event:', error);
+        console.error("Failed to parse SSE event:", error);
       }
     };
 
     this.eventSource.onerror = (error) => {
-      console.error('SSE connection error:', error);
+      console.error("SSE connection error:", error);
       this.reconnect();
     };
 
@@ -4030,16 +4224,16 @@ class DataTrackSSEClient {
 
   handleEvent(data) {
     const handlers = this.handlers[data.type] || [];
-    handlers.forEach(handler => handler(data));
+    handlers.forEach((handler) => handler(data));
 
     // Call wildcard handlers
-    const wildcardHandlers = this.handlers['*'] || [];
-    wildcardHandlers.forEach(handler => handler(data));
+    const wildcardHandlers = this.handlers["*"] || [];
+    wildcardHandlers.forEach((handler) => handler(data));
   }
 
   reconnect() {
     setTimeout(() => {
-      console.log('Reconnecting SSE...');
+      console.log("Reconnecting SSE...");
       this.disconnect();
       this.connect();
     }, 5000);
@@ -4055,25 +4249,25 @@ class DataTrackSSEClient {
 
 // Usage
 const client = new DataTrackSSEClient(
-  'http://localhost:8001/api/realtime/updates',
-  'demo:alice:user'
+  "http://localhost:8001/api/realtime/updates",
+  "demo:alice:user"
 );
 
 client
-  .on('document_processed', (data) => {
-    console.log('Document processed:', data.document_id);
+  .on("document_processed", (data) => {
+    console.log("Document processed:", data.document_id);
     updateUI(data);
   })
-  .on('notification', (data) => {
+  .on("notification", (data) => {
     showNotification(data.message, data.priority);
   })
-  .on('*', (data) => {
-    console.log('Any event:', data);
+  .on("*", (data) => {
+    console.log("Any event:", data);
   })
   .connect();
 
 // Cleanup on page unload
-window.addEventListener('beforeunload', () => {
+window.addEventListener("beforeunload", () => {
   client.disconnect();
 });
 ```
@@ -4081,7 +4275,7 @@ window.addEventListener('beforeunload', () => {
 #### React Hook
 
 ```typescript
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from "react";
 
 interface SSEEvent {
   type: string;
@@ -4107,16 +4301,16 @@ export function useSSE(endpoint: string, token: string) {
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        setEvents(prev => [...prev, data]);
+        setEvents((prev) => [...prev, data]);
       } catch (err) {
-        console.error('Failed to parse SSE event:', err);
+        console.error("Failed to parse SSE event:", err);
       }
     };
 
     eventSource.onerror = (err) => {
       setConnected(false);
-      setError(new Error('SSE connection error'));
-      console.error('SSE error:', err);
+      setError(new Error("SSE connection error"));
+      console.error("SSE error:", err);
     };
 
     return () => {
@@ -4135,13 +4329,13 @@ export function useSSE(endpoint: string, token: string) {
 // Usage in component
 function DocumentDashboard() {
   const { events, connected } = useSSE(
-    'http://localhost:8001/api/documents/subscribe',
+    "http://localhost:8001/api/documents/subscribe",
     userToken
   );
 
   useEffect(() => {
-    events.forEach(event => {
-      if (event.type === 'document_processed') {
+    events.forEach((event) => {
+      if (event.type === "document_processed") {
         handleDocumentProcessed(event);
       }
     });
@@ -4205,6 +4399,7 @@ if __name__ == '__main__':
 4. **Resource Cleanup**: Always close connections when component unmounts
 
 **Connection Limits:**
+
 - In-memory connections (demo implementation)
 - Production should use Redis/persistent connection store
 - Consider rate limiting concurrent connections per user
@@ -4240,12 +4435,14 @@ curl -X POST http://localhost:8001/api/documents/upload \
 **Method:** POST
 
 **Headers:**
+
 ```http
 Content-Type: application/json
 User-Agent: DataTrack-Webhook/1.0
 ```
 
 **Payload:**
+
 ```json
 {
   "document_id": "doc-uuid-123",
@@ -4271,18 +4468,18 @@ User-Agent: DataTrack-Webhook/1.0
 #### Node.js/Express
 
 ```javascript
-const express = require('express');
+const express = require("express");
 const app = express();
 
 app.use(express.json());
 
-app.post('/webhook/document', (req, res) => {
+app.post("/webhook/document", (req, res) => {
   const { document_id, status, result } = req.body;
 
   console.log(`Document ${document_id} ${status}`);
 
   // Process webhook
-  if (status === 'processed') {
+  if (status === "processed") {
     handleProcessedDocument(document_id, result);
   }
 
@@ -4329,6 +4526,7 @@ if __name__ == '__main__':
 ### Error Handling
 
 If webhook fails:
+
 - Logged as warning (non-critical)
 - No retry mechanism in demo
 - Document processing completes regardless
@@ -4348,6 +4546,7 @@ If webhook fails:
 5. **Store tokens securely (httpOnly cookies preferred)**
 
 **Demo Token Limitations:**
+
 - No expiration
 - No signature verification
 - Simple format easily guessable
@@ -4356,18 +4555,20 @@ If webhook fails:
 ### API Security
 
 **Rate Limiting:**
+
 ```
 Recommendation: 100 requests/minute per user
 Not implemented in demo - add middleware for production
 ```
 
 **CORS Policy:**
+
 ```javascript
 // Current (development)
-allow_origins = ["http://localhost:3000", "http://localhost:8001"]
+allow_origins = ["http://localhost:3000", "http://localhost:8001"];
 
 // Production: Restrict to frontend domain
-allow_origins = ["https://datatrack.kmrl.gov.in"]
+allow_origins = ["https://datatrack.kmrl.gov.in"];
 ```
 
 **File Upload Security:**
@@ -4379,6 +4580,7 @@ allow_origins = ["https://datatrack.kmrl.gov.in"]
 5. **Sanitize filenames** - prevent path traversal
 
 **Current Limits:**
+
 - Max file size: 25 MB
 - Allowed extensions: pdf, png, jpg, jpeg, txt, docx
 - MIME type validation: enforced
@@ -4386,12 +4588,14 @@ allow_origins = ["https://datatrack.kmrl.gov.in"]
 ### Data Security
 
 **Sensitive Data:**
+
 - Never log tokens, passwords, or PII
 - Redact sensitive fields in logs
 - Encrypt data at rest (S3 encryption)
 - Use HTTPS for all connections
 
 **Access Control:**
+
 - Users can only access their own documents
 - Admin role for privileged operations
 - Database RLS (Row Level Security) recommended
@@ -4399,6 +4603,7 @@ allow_origins = ["https://datatrack.kmrl.gov.in"]
 ### Internal Endpoints
 
 **Admin-Only Endpoints:**
+
 ```
 POST /api/notifications/internal/test
 POST /api/realtime/internal/test-event
@@ -4407,6 +4612,7 @@ GET /api/documents/stats/processing
 ```
 
 **Protection:**
+
 - Require `admin` role
 - Log all access attempts
 - Consider IP whitelisting for production
@@ -4415,6 +4621,7 @@ GET /api/documents/stats/processing
 ### API Key Management
 
 **Environment Variables:**
+
 ```bash
 # Never commit these to version control
 SUPABASE_URL=https://xxx.supabase.co
@@ -4426,6 +4633,7 @@ AWS_SECRET_ACCESS_KEY=xxx...
 ```
 
 **Best Practices:**
+
 1. Use `.env` files (gitignored)
 2. Rotate keys regularly
 3. Use different keys per environment
@@ -4534,7 +4742,7 @@ CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8001"]
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
+version: "3.8"
 
 services:
   backend:
@@ -4556,6 +4764,7 @@ docker-compose up -d
 ### CORS Configuration
 
 **Development:**
+
 ```python
 allow_origins = [
     "http://localhost:3000",
@@ -4565,6 +4774,7 @@ allow_origins = [
 ```
 
 **Production:**
+
 ```python
 allow_origins = [
     "https://datatrack.kmrl.gov.in",
@@ -4575,6 +4785,7 @@ allow_origins = [
 ### Health Checks
 
 **Kubernetes/Docker:**
+
 ```yaml
 livenessProbe:
   httpGet:
@@ -4602,6 +4813,7 @@ readinessProbe:
 **Error:** `401 Unauthorized`
 
 **Solutions:**
+
 ```bash
 # Verify token format
 curl -X GET http://localhost:8001/auth/validate \
@@ -4614,7 +4826,6 @@ curl -X GET http://localhost:8001/auth/health
 echo $SUPABASE_URL
 echo $SUPABASE_SERVICE_ROLE_KEY
 ```
-
 
 This completes the comprehensive API_DOCS.md. The documentation includes:
 
@@ -4647,6 +4858,7 @@ User Query → Embedding → Vector Search → Context Retrieval → LLM Generat
 ```
 
 **Components:**
+
 - **Embeddings Service**: Google text-embedding-004 (768 dimensions)
 - **Vector Store**: PostgreSQL with pgvector extension, HNSW indexing
 - **LLM**: Google Gemini 2.5 Flash for answer generation
@@ -4661,6 +4873,7 @@ Ask questions about documents using Retrieval-Augmented Generation.
 **Authentication:** Required (User/Admin)
 
 **Request Body:**
+
 ```json
 {
   "query": "What are the safety protocols mentioned?",
@@ -4671,13 +4884,14 @@ Ask questions about documents using Retrieval-Augmented Generation.
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `query` | string | Yes | Natural language question (1-1000 chars) |
-| `document_ids` | array | No | Specific document IDs to search within |
-| `max_results` | integer | No | Max context chunks (1-10, default: 5) |
+| Field          | Type    | Required | Description                              |
+| -------------- | ------- | -------- | ---------------------------------------- |
+| `query`        | string  | Yes      | Natural language question (1-1000 chars) |
+| `document_ids` | array   | No       | Specific document IDs to search within   |
+| `max_results`  | integer | No       | Max context chunks (1-10, default: 5)    |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -4704,6 +4918,7 @@ Ask questions about documents using Retrieval-Augmented Generation.
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/rag/query \
   -H "Authorization: Bearer demo:alice:user" \
@@ -4715,6 +4930,7 @@ curl -X POST http://localhost:8001/api/rag/query \
 ```
 
 **Error Codes:**
+
 - `400`: Invalid query (empty, too long, or invalid parameters)
 - `401`: Missing authentication
 - `500`: RAG service error (embeddings, vector search, or LLM generation failed)
@@ -4728,13 +4944,14 @@ Check RAG service health and component status.
 **Authentication:** None required
 
 **Response:**
+
 ```json
 {
   "success": true,
   "healthy": true,
   "status": {
     "rag_service": "healthy",
-    "database": "healthy", 
+    "database": "healthy",
     "embeddings_service": "healthy",
     "gemini_client": "healthy"
   },
@@ -4744,13 +4961,14 @@ Check RAG service health and component status.
 
 **Component Status Values:**
 
-| Status | Description |
-|--------|-------------|
-| `healthy` | Component working normally |
+| Status     | Description                         |
+| ---------- | ----------------------------------- |
+| `healthy`  | Component working normally          |
 | `degraded` | Component has issues but functional |
-| `error` | Component failure |
+| `error`    | Component failure                   |
 
 **cURL Example:**
+
 ```bash
 curl -X GET http://localhost:8001/api/rag/health
 ```
@@ -4764,6 +4982,7 @@ Process document for RAG (create embeddings and store chunks).
 **Authentication:** Required (User/Admin)
 
 **Request Body:**
+
 ```json
 {
   "document_id": "doc-uuid-123",
@@ -4773,12 +4992,13 @@ Process document for RAG (create embeddings and store chunks).
 
 **Parameters:**
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `document_id` | string | Yes | Document UUID to process |
-| `force_reprocess` | boolean | No | Force reprocessing if already exists |
+| Field             | Type    | Required | Description                          |
+| ----------------- | ------- | -------- | ------------------------------------ |
+| `document_id`     | string  | Yes      | Document UUID to process             |
+| `force_reprocess` | boolean | No       | Force reprocessing if already exists |
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -4795,6 +5015,7 @@ Process document for RAG (create embeddings and store chunks).
 ```
 
 **cURL Example:**
+
 ```bash
 curl -X POST http://localhost:8001/api/rag/process \
   -H "Authorization: Bearer demo:alice:user" \
@@ -4805,6 +5026,7 @@ curl -X POST http://localhost:8001/api/rag/process \
 ```
 
 **Processing Steps:**
+
 1. Retrieve document text from database
 2. Split text into overlapping chunks (1000 chars, 200 overlap)
 3. Generate embeddings for each chunk (768 dimensions)
@@ -4812,6 +5034,7 @@ curl -X POST http://localhost:8001/api/rag/process \
 5. Index for fast similarity search using HNSW algorithm
 
 **Error Codes:**
+
 - `400`: Invalid document_id
 - `404`: Document not found or not accessible
 - `401`: Missing authentication
@@ -4824,6 +5047,7 @@ curl -X POST http://localhost:8001/api/rag/process \
 ### Database Schema
 
 **Table: `document_embeddings`**
+
 ```sql
 CREATE TABLE document_embeddings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -4838,22 +5062,23 @@ CREATE TABLE document_embeddings (
 );
 
 -- HNSW index for fast vector similarity search
-CREATE INDEX idx_document_embeddings_vector 
-ON document_embeddings 
+CREATE INDEX idx_document_embeddings_vector
+ON document_embeddings
 USING hnsw (embedding vector_cosine_ops);
 ```
 
 ### Vector Search Query
+
 ```sql
-SELECT 
+SELECT
   document_id,
   chunk_id,
   chunk_text,
   metadata,
   1 - (embedding <=> $1::vector) AS similarity
-FROM document_embeddings 
+FROM document_embeddings
 WHERE 1 - (embedding <=> $1::vector) > $2
-ORDER BY embedding <=> $1::vector 
+ORDER BY embedding <=> $1::vector
 LIMIT $3;
 ```
 
