@@ -239,8 +239,8 @@ async def upload_document(
         if not document:
             return make_error(404, "Document not found after creation")
 
-        # Convert Pydantic model to dict with datetime serialization for JSON
-        return JSONResponse(status_code=200, content={"success": True, "data": document.model_dump(mode='json'), "message": "Uploaded and processed"})
+        # Convert Pydantic model to dict for JSON response
+        return JSONResponse(status_code=200, content={"success": True, "data": document.model_dump(), "message": "Uploaded and processed"})
 
     except HTTPException:
         raise
@@ -319,7 +319,7 @@ async def get_document_metadata(
             return make_error(404, "Document not found")
 
         # Convert to dict for JSON response
-        response_data = document.model_dump(mode='json') if hasattr(document, 'model_dump') else document
+        response_data = document.model_dump() if hasattr(document, 'model_dump') else document
 
         # Generate presigned download URL if requested and S3 key exists
         if include_url and hasattr(document, 's3_key') and document.s3_key:
