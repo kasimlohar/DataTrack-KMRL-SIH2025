@@ -125,6 +125,11 @@ class DocumentSearchRequest(BaseModel):
     created_by: Optional[str] = Field(None, description="Filter by creator")
     date_from: Optional[datetime] = Field(None, description="Filter from date")
     date_to: Optional[datetime] = Field(None, description="Filter to date")
+    language: Optional[str] = Field(None, description="Filter by language (e.g., 'en', 'ml')")
+    min_priority: Optional[int] = Field(None, ge=0, le=10, description="Minimum priority score")
+    max_priority: Optional[int] = Field(None, ge=0, le=10, description="Maximum priority score")
+    sort_by: Optional[str] = Field("created_at", description="Sort field: created_at, priority, filename, updated_at")
+    sort_order: Optional[str] = Field("desc", pattern="^(asc|desc)$", description="Sort order: asc or desc")
     page: int = Field(1, ge=1, description="Page number")
     page_size: int = Field(20, ge=1, le=100, description="Results per page")
 

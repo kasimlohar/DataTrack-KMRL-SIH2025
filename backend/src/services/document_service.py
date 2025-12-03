@@ -95,6 +95,30 @@ class DocumentService:
         self._supabase: Optional[Client] = None
         self._mock_documents: Dict[str, Any] = {}  # For demo fallback
 
+    def _extract_title_from_filename(self, filename: str) -> str:
+        """
+        Extract a clean title from filename.
+        Examples:
+          'report-Q4-2025.pdf' -> 'Report Q4 2025'
+          'SAFETY_AUDIT_NOV.pdf' -> 'Safety Audit Nov'
+          'engineering_spec.pdf' -> 'Engineering Spec'
+        """
+        import re
+
+        # Remove file extension
+        title = filename.rsplit('.', 1)[0] if '.' in filename else filename
+
+        # Replace underscores and hyphens with spaces
+        title = title.replace('_', ' ').replace('-', ' ')
+
+        # Capitalize each word
+        title = title.title()
+
+        # Remove extra spaces
+        title = re.sub(r'\s+', ' ', title).strip()
+
+        return title if title else filename
+
     @property
     def supabase(self) -> Optional[Client]:
         """
@@ -138,10 +162,13 @@ class DocumentService:
         # Check if Supabase client is available
         if not self.supabase:
             logger.warning("Supabase unavailable - using mock document creation")
+            # ✅ FIX: Extract title for mock documents too
+            title = self._extract_title_from_filename(filename)
             # Store in memory for demo
             self._mock_documents[document_id] = {
                 "id": document_id,
                 "filename": filename,
+                "title": title,  # ✅ Use extracted title
                 "content_type": content_type,
                 "file_size": file_size,
                 "status": DocumentStatus.UPLOADING.value,
@@ -155,11 +182,14 @@ class DocumentService:
             return document_id
 
         try:
+            # ✅ FIX: Extract clean title from filename
+            title = self._extract_title_from_filename(filename)
+
             # Insert document record
             insert_data = {
                 "id": document_id,
                 "filename": filename,
-                "title": filename,  # ✅ FIX: Populate title from filename
+                "title": title,  # ✅ FIX: Use extracted title instead of raw filename
                 "content_type": content_type,
                 "file_size": file_size,
                 "status": DocumentStatus.UPLOADING.value,
@@ -573,7 +603,7 @@ class DocumentService:
         search_params: Optional[DocumentSearchRequest] = None
     ) -> Tuple[List[DocumentMetadata], int]:
         """
-        List documents with filtering and pagination.
+        List documents with filtering, full-text search, and sorting.
 
         Args:
             user_id: User ID for filtering (optional for admin)
@@ -602,22 +632,61 @@ class DocumentService:
                     query = query.gte("created_at", search_params.date_from.isoformat())
                 if search_params.date_to:
                     query = query.lte("created_at", search_params.date_to.isoformat())
+
+                # ✅ NEW: Language filter
+                if search_params.language:
+                    query = query.eq("language", search_params.language)
+
+                # ✅ NEW: Priority range filters
+                if search_params.min_priority is not None:
+                    query = query.gte("priority", search_params.min_priority)
+                if search_params.max_priority is not None:
+                    query = query.lte("priority", search_params.max_priority)
+
+                # ✅ ENHANCED: Full-text search with fallback to ILIKE
                 if search_params.query:
-                    # Simple text search on filename and extracted_text
-                    query = query.or_(
-                        f"filename.ilike.%{search_params.query}%,"
-                        f"extracted_text.ilike.%{search_params.query}%"
-                    )
+                    # Use PostgreSQL full-text search if query is complex enough
+                    search_query = search_params.query.strip()
+                    if len(search_query) >= 3:
+                        # Full-text search on extracted_text (uses GIN index)
+                        # Note: Supabase PostgREST supports textSearch filter
+                        try:
+                            # Try full-text search first (uses idx_documents_extracted_text)
+                            query = query.text_search("extracted_text", f"'{search_query}'", config="simple")
+                        except:
+                            # Fallback to ILIKE if full-text search fails
+                            query = query.or_(
+                                f"filename.ilike.%{search_query}%,"
+                                f"extracted_text.ilike.%{search_query}%,"
+                                f"title.ilike.%{search_query}%"
+                            )
+                    else:
+                        # For short queries, use ILIKE
+                        query = query.or_(
+                            f"filename.ilike.%{search_query}%,"
+                            f"title.ilike.%{search_query}%"
+                        )
+
+                # ✅ NEW: Dynamic sorting
+                sort_by = search_params.sort_by or "created_at"
+                sort_order = search_params.sort_order or "desc"
+
+                # Validate sort_by to prevent SQL injection
+                allowed_sort_fields = ["created_at", "updated_at", "priority", "filename", "title", "category", "status"]
+                if sort_by not in allowed_sort_fields:
+                    logger.warning(f"Invalid sort_by field '{sort_by}', defaulting to 'created_at'")
+                    sort_by = "created_at"
+
+                # Apply sorting
+                query = query.order(sort_by, desc=(sort_order == "desc"))
 
                 # Pagination
                 offset = (search_params.page - 1) * search_params.page_size
                 query = query.range(offset, offset + search_params.page_size - 1)
             else:
-                # Default pagination
+                # Default pagination and sorting
+                query = query.order("created_at", desc=True)
                 query = query.range(0, 19)  # First 20 records
-
-            # Order by creation date (newest first)
-            query = query.order("created_at", desc=True)
 
             # ✅ FIX: Run blocking Supabase call in thread
             def _execute_query():

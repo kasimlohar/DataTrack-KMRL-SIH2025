@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { documentAPI } from "@/lib/api-service";
+import { documentAPI, searchAPI } from "@/lib/api-service";
 import {
   Calendar,
   Download,
@@ -29,6 +29,7 @@ import { toast } from "sonner";
 interface Document {
   id: string;
   title: string;
+  filename?: string;
   description?: string;
   category?: string;
   status: "UPLOADING" | "PROCESSING" | "COMPLETED" | "FAILED";
@@ -38,8 +39,9 @@ interface Document {
   priority?: number;
   summary?: string;
   mime_type?: string;
-  size_bytes?: number;
+  file_size?: number;  // ✅ FIX: Use file_size to match backend schema
   language?: string;
+  score?: number;  // For semantic search results
 }
 
 const DocumentSearchPage = () => {
@@ -47,8 +49,16 @@ const DocumentSearchPage = () => {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
-  const [selectedFilters, setSelectedFilters] = useState<string[]>([]);
+
+  // ✅ NEW: Proper filter state management
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
+  const [selectedFileTypes, setSelectedFileTypes] = useState<string[]>([]);
+  const [selectedDateRange, setSelectedDateRange] = useState<string>("");
+  const [sortBy, setSortBy] = useState<string>("date");
+
   const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(20);
   const router = useRouter();
 
   // Load documents from API with semantic search support
@@ -58,36 +68,58 @@ const DocumentSearchPage = () => {
       let result;
 
       if (query && query.trim().length > 0) {
-        // Use backend search endpoint
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'}/api/documents/search`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: query.trim(), top_k: 10 })
+        // ✅ FIX: Use correct semantic search endpoint with auth
+        result = await searchAPI.semanticSearch(query.trim(), {
+          top_k: 20,
+          filters: {
+            ...(selectedCategories.length > 0 && { category: selectedCategories }),
+            ...(selectedStatuses.length > 0 && { status: selectedStatuses }),
+          },
+          include_metadata: true
         });
 
-        if (!response.ok) {
-          throw new Error(`Search failed: ${response.statusText}`);
-        }
-
-        result = { success: true, data: await response.json() };
-
-        if (result.success) {
+        if (result.success && result.data) {
           // Transform semantic search results to match document interface
-          const documents = result.data.results || result.data;
-          setDocuments(documents);
-          setTotalCount(documents.length);
+          const searchResults = result.data.results || [];
+
+          // Map search results to documents (results contain document_id and metadata)
+          const docs = searchResults.map((r: any) => ({
+            id: r.document_id || r.id,
+            title: r.metadata?.title || r.metadata?.filename || 'Untitled',
+            filename: r.metadata?.filename || '',
+            category: r.metadata?.category,
+            status: r.metadata?.status || 'COMPLETED',
+            created_at: r.metadata?.created_at || new Date().toISOString(),
+            created_by: r.metadata?.created_by,
+            priority: r.metadata?.priority,
+            summary: r.metadata?.text_preview || r.snippet,
+            mime_type: r.metadata?.content_type,
+            file_size: r.metadata?.file_size,  // ✅ FIX: Use file_size
+            language: r.metadata?.language,
+            score: r.score // Semantic similarity score
+          }));
+
+          setDocuments(docs);
+          setTotalCount(docs.length);
           setCurrentPage(page);
 
           toast.success(`Semantic search completed`, {
-            description: `Found ${documents.length} relevant documents`
+            description: `Found ${docs.length} relevant documents`
           });
         }
       } else {
-        // Regular document listing for browsing
+        // ✅ ENHANCED: Regular document listing with all filters
+        const dateFilter = getDateRangeFilter(selectedDateRange);
+
         result = await documentAPI.listDocuments({
           page,
-          page_size: 20,
-          status: selectedFilters.includes('completed') ? 'COMPLETED' : undefined,
+          page_size: pageSize,
+          category: selectedCategories.length === 1 ? selectedCategories[0] : undefined,
+          status: selectedStatuses.length === 1 ? selectedStatuses[0] : undefined,
+          query: undefined, // No text query for browsing
+          sort_by: sortBy === 'date' ? 'created_at' : sortBy === 'priority' ? 'priority' : 'title',
+          sort_order: 'desc',
+          ...dateFilter
         });
 
         if (result.success && result.data) {
@@ -115,6 +147,36 @@ const DocumentSearchPage = () => {
     }
   };
 
+  // ✅ NEW: Helper to convert date range selection to API params
+  const getDateRangeFilter = (range: string) => {
+    const now = new Date();
+    const filters: any = {};
+
+    switch (range) {
+      case 'today':
+        filters.date_from = new Date(now.setHours(0, 0, 0, 0)).toISOString();
+        break;
+      case 'week':
+        const weekAgo = new Date(now.setDate(now.getDate() - 7));
+        filters.date_from = weekAgo.toISOString();
+        break;
+      case 'month':
+        const monthAgo = new Date(now.setMonth(now.getMonth() - 1));
+        filters.date_from = monthAgo.toISOString();
+        break;
+      case 'quarter':
+        const quarterAgo = new Date(now.setMonth(now.getMonth() - 3));
+        filters.date_from = quarterAgo.toISOString();
+        break;
+      case 'year':
+        const yearAgo = new Date(now.setFullYear(now.getFullYear() - 1));
+        filters.date_from = yearAgo.toISOString();
+        break;
+    }
+
+    return filters;
+  };
+
 
 
   const handleSearchChange = (value: string) => {
@@ -130,11 +192,11 @@ const DocumentSearchPage = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (searchQuery.length >= 3 || searchQuery.length === 0) {
-        loadDocuments(searchQuery.length > 0 ? searchQuery : undefined);
+        loadDocuments(searchQuery.length > 0 ? searchQuery : undefined, 1); // Reset to page 1 on new search
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [searchQuery, selectedFilters]); // Re-search when filters change
+  }, [searchQuery, selectedCategories, selectedStatuses, selectedDateRange, sortBy]); // ✅ FIX: Re-search when filters change
 
   // Use documents from API directly
   const filteredDocuments = documents;
@@ -156,9 +218,17 @@ const DocumentSearchPage = () => {
 
   // Helper function to format file size
   const formatFileSize = (bytes?: number) => {
-    if (!bytes) return 'Unknown';
-    const mb = bytes / (1024 * 1024);
-    return `${mb.toFixed(1)} MB`;
+    if (!bytes || bytes === 0) return 'Unknown';
+
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+    // Prevent array index out of bounds
+    const sizeIndex = Math.min(i, sizes.length - 1);
+    const formattedSize = Math.round((bytes / Math.pow(k, sizeIndex)) * 100) / 100;
+
+    return `${formattedSize} ${sizes[sizeIndex]}`;
   };
 
   // Helper function to format date
@@ -200,8 +270,18 @@ const DocumentSearchPage = () => {
                 <div className="space-y-2">
                   {["SAFETY", "ENGINEERING", "FINANCIAL", "REGULATORY", "HR", "OPERATIONAL", "MAINTENANCE"].map((category) => (
                     <div key={category} className="flex items-center space-x-2">
-                      <Checkbox id={category} />
-                      <Label htmlFor={category} className="text-sm">{category}</Label>
+                      <Checkbox
+                        id={category}
+                        checked={selectedCategories.includes(category)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedCategories([...selectedCategories, category]);
+                          } else {
+                            setSelectedCategories(selectedCategories.filter(c => c !== category));
+                          }
+                        }}
+                      />
+                      <Label htmlFor={category} className="text-sm cursor-pointer">{category}</Label>
                     </div>
                   ))}
                 </div>
@@ -230,8 +310,18 @@ const DocumentSearchPage = () => {
                 <div className="space-y-2">
                   {["COMPLETED", "PROCESSING", "UPLOADING", "FAILED"].map((status) => (
                     <div key={status} className="flex items-center space-x-2">
-                      <Checkbox id={status} />
-                      <Label htmlFor={status} className="text-sm">{status}</Label>
+                      <Checkbox
+                        id={status}
+                        checked={selectedStatuses.includes(status)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedStatuses([...selectedStatuses, status]);
+                          } else {
+                            setSelectedStatuses(selectedStatuses.filter(s => s !== status));
+                          }
+                        }}
+                      />
+                      <Label htmlFor={status} className="text-sm cursor-pointer">{status}</Label>
                     </div>
                   ))}
                 </div>
@@ -242,7 +332,7 @@ const DocumentSearchPage = () => {
               {/* Date Range */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Upload Date</Label>
-                <Select>
+                <Select value={selectedDateRange} onValueChange={setSelectedDateRange}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select range" />
                   </SelectTrigger>
@@ -303,7 +393,7 @@ const DocumentSearchPage = () => {
                     className="pl-10"
                   />
                 </div>
-                <Select>
+                <Select value={sortBy} onValueChange={setSortBy}>
                   <SelectTrigger className="w-32">
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
@@ -311,6 +401,7 @@ const DocumentSearchPage = () => {
                     <SelectItem value="date">Date</SelectItem>
                     <SelectItem value="title">Title</SelectItem>
                     <SelectItem value="category">Category</SelectItem>
+                    <SelectItem value="priority">Priority</SelectItem>
                     <SelectItem value="status">Status</SelectItem>
                   </SelectContent>
                 </Select>
@@ -361,7 +452,7 @@ const DocumentSearchPage = () => {
 
                       {/* Document Title */}
                       <CardTitle className="text-sm font-medium line-clamp-2 leading-snug">
-                        {document.title}
+                        {document.title || document.filename || 'Untitled Document'}
                       </CardTitle>
 
                       {/* Document Description */}
@@ -401,7 +492,7 @@ const DocumentSearchPage = () => {
                             <Calendar className="h-3 w-3" />
                             <span>{formatDate(document.created_at)}</span>
                           </div>
-                          <span>{formatFileSize(document.size_bytes)}</span>
+                          <span>{formatFileSize(document.file_size)}</span>
                         </div>
 
                         {/* Summary */}
@@ -446,7 +537,7 @@ const DocumentSearchPage = () => {
                         <div className="flex items-center gap-4 flex-1">
                           <FileText className="h-5 w-5 text-primary" />
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-medium truncate">{document.title}</h3>
+                            <h3 className="font-medium truncate">{document.title || document.filename || 'Untitled Document'}</h3>
                             <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
                               <span>{document.category || 'General'}</span>
                               <span>•</span>
@@ -454,7 +545,7 @@ const DocumentSearchPage = () => {
                               <span>•</span>
                               <span>{formatDate(document.created_at)}</span>
                               <span>•</span>
-                              <span>{formatFileSize(document.size_bytes)}</span>
+                              <span>{formatFileSize(document.file_size)}</span>
                               {document.priority && document.priority > 7 && (
                                 <>
                                   <span>•</span>
@@ -497,11 +588,33 @@ const DocumentSearchPage = () => {
           {/* Pagination */}
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              Page 1 of 1
+              Page {currentPage} of {Math.ceil(totalCount / pageSize) || 1}
             </p>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled>Previous</Button>
-              <Button variant="outline" size="sm" disabled>Next</Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage <= 1 || loading}
+                onClick={() => {
+                  const newPage = currentPage - 1;
+                  setCurrentPage(newPage);
+                  loadDocuments(searchQuery.length > 0 ? searchQuery : undefined, newPage);
+                }}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage >= Math.ceil(totalCount / pageSize) || loading}
+                onClick={() => {
+                  const newPage = currentPage + 1;
+                  setCurrentPage(newPage);
+                  loadDocuments(searchQuery.length > 0 ? searchQuery : undefined, newPage);
+                }}
+              >
+                Next
+              </Button>
             </div>
           </div>
         </div>
