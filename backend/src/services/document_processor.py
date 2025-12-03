@@ -72,7 +72,8 @@ async def process_document_pipeline(
         await emit_processing_progress_update(user_id, processing_id, document_id, 30, "translation", "Detecting language and translating if needed")
 
         original_text = extracted_text  # Keep original OCR text
-        translate_meta = None
+        # ✅ FIX: Initialize translate_meta as empty dict to prevent AttributeError
+        translate_meta = {}
         translated_text = None
 
         try:
@@ -80,6 +81,8 @@ async def process_document_pipeline(
             blocks = [{"text": extracted_text}]
             # translate_ocr_blocks is synchronous - call it in a thread to avoid blocking
             translated_text, translate_meta = await asyncio.to_thread(translate_ocr_blocks, blocks)
+            # ✅ FIX: Ensure translate_meta is always a dict, even if None returned
+            translate_meta = translate_meta or {}
             logger.info("🌐 Translation meta: %s", translate_meta)
 
             # If translation actually happened, use translated_text for downstream processing
