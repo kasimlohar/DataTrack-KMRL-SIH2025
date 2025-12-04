@@ -471,4 +471,4 @@ async def root():
 
 if __name__ == "__main__":
     settings = get_settings()
-    uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.DEBUG)
+    uvicorn.run("src.main:app", host=settings.HOST, port=settings.PORT, reload=settings.DEBUG)

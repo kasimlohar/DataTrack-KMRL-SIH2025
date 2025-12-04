@@ -68,16 +68,33 @@ class Settings(BaseSettings):
     # Google Cloud Vision (OCR)
     GOOGLE_CLOUD_PROJECT: Optional[str] = None
     GOOGLE_APPLICATION_CREDENTIALS: Optional[str] = None
+    GOOGLE_APPLICATION_CREDENTIALS_BASE64: Optional[str] = None  # For Azure deployment
     VISION_API_ENABLED: bool = True
 
     @field_validator("GOOGLE_APPLICATION_CREDENTIALS", mode="before")
     @classmethod
     def set_google_credentials_env(cls, v: Optional[str]) -> Optional[str]:
-        """Set GOOGLE_APPLICATION_CREDENTIALS as OS environment variable."""
+        """
+        Set GOOGLE_APPLICATION_CREDENTIALS as OS environment variable.
+        Supports both local file path and Azure base64 deployment.
+        """
+        # Priority 1: Try Azure base64 credentials first
+        from ..utils.azure_gcp_setup import setup_google_credentials_azure
+        azure_creds = setup_google_credentials_azure()
+        
+        if azure_creds:
+            return azure_creds
+        
+        # Priority 2: Use provided path (local development)
         if v and v.strip():
             v = v.strip()
-            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = v
-            print(f"[OK] Set GOOGLE_APPLICATION_CREDENTIALS: {v}")
+            if Path(v).exists():
+                os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = v
+                print(f"[OK] Set GOOGLE_APPLICATION_CREDENTIALS: {v}")
+                return v
+            else:
+                print(f"[WARN] GOOGLE_APPLICATION_CREDENTIALS path not found: {v}")
+        
         return v
 
     # Caching disabled - no external cache service
