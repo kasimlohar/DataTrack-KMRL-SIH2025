@@ -6,29 +6,29 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { 
-  BarChart, 
-  Bar, 
-  LineChart, 
-  Line, 
-  PieChart, 
-  Pie, 
-  Cell, 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer 
+import {
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  Cell,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
 } from "recharts";
-import { 
-  Download, 
-  Clock, 
-  Target, 
-  TrendingUp, 
-  Users, 
+import {
+  Download,
+  Clock,
+  Target,
+  TrendingUp,
+  Users,
   Calendar,
   AlertTriangle,
   CheckCircle,
@@ -236,11 +236,11 @@ export default function AnalyticsPage() {
                       <XAxis dataKey="date" />
                       <YAxis />
                       <Tooltip />
-                      <Area 
-                        type="monotone" 
-                        dataKey="count" 
-                        stroke="hsl(var(--primary))" 
-                        fill="hsl(var(--primary) / 0.2)" 
+                      <Area
+                        type="monotone"
+                        dataKey="count"
+                        stroke="hsl(var(--primary))"
+                        fill="hsl(var(--primary) / 0.2)"
                       />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -484,9 +484,9 @@ export default function AnalyticsPage() {
                         <div className="w-3 h-3 rounded" style={{ backgroundColor: pri.color }} />
                         <span className="font-medium">{pri.name}</span>
                       </div>
-                      <Badge 
+                      <Badge
                         variant={
-                          pri.name.includes('7') || pri.name.includes('8') || pri.name.includes('9') || pri.name.includes('10') 
+                          pri.name.includes('7') || pri.name.includes('8') || pri.name.includes('9') || pri.name.includes('10')
                             ? 'destructive' : 'outline'
                         }
                       >
