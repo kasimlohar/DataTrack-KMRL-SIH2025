@@ -875,6 +875,186 @@ class DocumentService:
             return []
 
     # =============================================
+    # DOCUMENT CHUNK OPERATIONS
+    # =============================================
+
+    async def save_document_chunk(
+        self,
+        document_id: str,
+        chunk_index: int,
+        chunk_text: str,
+        vector_id: str,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> bool:
+        """
+        Save a document chunk to the database.
+
+        Args:
+            document_id: Parent document UUID
+            chunk_index: Sequential index of this chunk
+            chunk_text: Text content of the chunk
+            vector_id: Pinecone vector ID for this chunk
+            metadata: Additional chunk metadata
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping chunk save")
+                return False
+
+            chunk_data = {
+                "document_id": document_id,
+                "chunk_index": chunk_index,
+                "chunk_text": chunk_text,
+                "vector_id": vector_id,
+                "metadata": _to_plain(metadata) or {}
+            }
+
+            def _insert_chunk():
+                return self.supabase.table('document_chunks').insert(chunk_data).execute()
+
+            result = await run_sync(_insert_chunk)
+            success = result.data and len(result.data) > 0
+
+            if success:
+                logger.debug(f"Saved chunk {chunk_index} for document {document_id}")
+
+            return success
+
+        except Exception as e:
+            logger.error(f"Error saving chunk {chunk_index} for document {document_id}: {e}")
+            return False
+
+    async def get_document_with_chunks(self, document_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Get a document along with all its chunks.
+
+        Args:
+            document_id: Document UUID
+
+        Returns:
+            Dict with document metadata and chunks array, or None
+        """
+        try:
+            if not self.supabase:
+                return None
+
+            # Get document
+            doc = await self.get_document(document_id)
+            if not doc:
+                return None
+
+            # Get chunks
+            def _get_chunks():
+                return (self.supabase.table('document_chunks')
+                    .select('*')
+                    .eq('document_id', document_id)
+                    .order('chunk_index')
+                    .execute())
+
+            result = await run_sync(_get_chunks)
+            chunks = result.data if result.data else []
+
+            return {
+                "document": doc.model_dump() if hasattr(doc, 'model_dump') else doc,
+                "chunks": chunks,
+                "chunk_count": len(chunks)
+            }
+
+        except Exception as e:
+            logger.error(f"Error getting document with chunks {document_id}: {e}")
+            return None
+
+    async def get_chunks_by_document_ids(
+        self,
+        document_ids: List[str]
+    ) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Get all chunks for multiple documents.
+
+        Args:
+            document_ids: List of document UUIDs
+
+        Returns:
+            Dict mapping document_id -> list of chunks
+        """
+        try:
+            if not self.supabase or not document_ids:
+                return {}
+
+            def _get_chunks():
+                return (self.supabase.table('document_chunks')
+                    .select('*')
+                    .in_('document_id', document_ids)
+                    .order('document_id, chunk_index')
+                    .execute())
+
+            result = await run_sync(_get_chunks)
+            chunks = result.data if result.data else []
+
+            # Group by document_id
+            chunks_by_doc: Dict[str, List[Dict[str, Any]]] = {}
+            for chunk in chunks:
+                doc_id = chunk['document_id']
+                if doc_id not in chunks_by_doc:
+                    chunks_by_doc[doc_id] = []
+                chunks_by_doc[doc_id].append(chunk)
+
+            return chunks_by_doc
+
+        except Exception as e:
+            logger.error(f"Error getting chunks for multiple documents: {e}")
+            return {}
+
+    async def update_document_index_status(
+        self,
+        document_id: str,
+        is_rag_indexed: bool,
+        chunk_count: int
+    ) -> bool:
+        """
+        Update document RAG indexing status.
+
+        Args:
+            document_id: Document UUID
+            is_rag_indexed: Whether document is indexed for RAG
+            chunk_count: Number of chunks created
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping index status update")
+                return False
+
+            update_data = {
+                "is_rag_indexed": is_rag_indexed,
+                "chunk_count": chunk_count,
+                "updated_at": datetime.utcnow().isoformat()
+            }
+
+            def _update():
+                return (self.supabase.table('documents')
+                    .update(update_data)
+                    .eq('id', document_id)
+                    .execute())
+
+            result = await run_sync(_update)
+            success = result.data and len(result.data) > 0
+
+            if success:
+                logger.info(f"Updated RAG index status for document {document_id}: indexed={is_rag_indexed}, chunks={chunk_count}")
+
+            return success
+
+        except Exception as e:
+            logger.error(f"Error updating index status for document {document_id}: {e}")
+            return False
+
+    # =============================================
     # EMBEDDING OPERATIONS
     # =============================================
 
@@ -929,6 +1109,75 @@ class DocumentService:
 
         except Exception as e:
             logger.error(f"Error saving embedding metadata for document {document_id}: {e}")
+            return False
+
+
+    async def delete_document_chunks(self, document_id: str) -> bool:
+        """
+        Delete all chunks for a document (for re-indexing).
+
+        Args:
+            document_id: Document UUID
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping chunk deletion")
+                return False
+
+            def _delete_chunks():
+                return self.supabase.table('document_chunks').delete().eq('document_id', document_id).execute()
+            
+            result = await run_sync(_delete_chunks)
+            logger.info(f"Deleted chunks for document {document_id}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Error deleting chunks for document {document_id}: {e}")
+            return False
+
+    async def update_document_index_status(
+        self,
+        document_id: str,
+        is_rag_indexed: bool,
+        chunk_count: int = 0
+    ) -> bool:
+        """
+        Update document RAG indexing status.
+
+        Args:
+            document_id: Document UUID
+            is_rag_indexed: Whether document is indexed for RAG
+            chunk_count: Number of chunks created
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping index status update")
+                return False
+
+            def _update_status():
+                return self.supabase.table('documents').update({
+                    'is_rag_indexed': is_rag_indexed,
+                    'chunk_count': chunk_count,
+                    'updated_at': datetime.utcnow().isoformat()
+                }).eq('id', document_id).execute()
+            
+            result = await run_sync(_update_status)
+            
+            if result.data:
+                logger.info(f"Updated RAG index status for document {document_id}: indexed={is_rag_indexed}, chunks={chunk_count}")
+                return True
+            else:
+                logger.error(f"Document {document_id} not found for index status update")
+                return False
+
+        except Exception as e:
+            logger.error(f"Error updating index status for document {document_id}: {e}")
             return False
 
     # =============================================

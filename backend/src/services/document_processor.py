@@ -171,7 +171,22 @@ async def process_document_pipeline(
             summary_result=summary_result
         )
 
-        # Step 7: Emit completion events
+        # Step 8: RAG Indexing - Index document for search
+        await emit_processing_progress_update(user_id, processing_id, document_id, 98, "rag_indexing", "Indexing document for search")
+        
+        try:
+            from ..services.rag_indexing_service import RAGIndexingService
+            rag_service = RAGIndexingService()
+            # Pass user_id for proper RLS access
+            await rag_service.index_document(document_id, user_id=user_id)
+            logger.info(f"✅ Document {document_id} successfully indexed for RAG")
+        except Exception as rag_error:
+            logger.error(f"⚠️ RAG indexing failed for document {document_id}: {rag_error}")
+            # Don't fail the entire pipeline if RAG indexing fails
+            # But log the full error for debugging
+            logger.exception(f"RAG indexing error details for {document_id}:")
+
+        # Step 9: Emit completion events
         await emit_processing_progress_update(user_id, processing_id, document_id, 100, "completed", "Document processing completed")
 
         # Emit document processed event
