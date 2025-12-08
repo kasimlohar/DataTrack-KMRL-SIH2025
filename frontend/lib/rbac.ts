@@ -12,18 +12,18 @@ export interface RoutePermission {
   title?: string;
 }
 
-// Define which roles can access which routes
+// ✅ FIX: Use actual route paths from your app
 export const ROUTE_PERMISSIONS: RoutePermission[] = [
-  // Everyone can access
+  // Everyone can access (use /dashboard prefix)
   { path: '/dashboard', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Dashboard' },
   { path: '/profile', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Profile' },
 
-  // Upload & Search
+  // Upload & Search (staff and above)
   { path: '/upload', roles: ['admin', 'manager', 'officer', 'staff'], title: 'Upload Documents' },
   { path: '/search', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Search & Browse' },
   { path: '/document', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Documents' },
 
-  // Management Pages
+  // Management Pages (higher roles)
   { path: '/compliance', roles: ['admin', 'manager', 'officer'], title: 'Compliance' },
   { path: '/analytics', roles: ['admin', 'manager'], title: 'Analytics' },
   { path: '/users', roles: ['admin'], title: 'User Management' },
@@ -36,14 +36,22 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
 export function canAccessRoute(userRole: UserRole | undefined, path: string): boolean {
   if (!userRole) return false;
 
-  // Find matching route (check if path starts with route path)
-  const permission = ROUTE_PERMISSIONS.find(p => path.startsWith(p.path));
+  // ✅ FIX: Find exact or prefix match
+  const permission = ROUTE_PERMISSIONS.find(p =>
+    path === p.path || path.startsWith(p.path + '/')
+  );
 
   // If no permission defined, deny by default
-  if (!permission) return false;
+  if (!permission) {
+    console.warn(`⚠️ No RBAC rule for path: ${path}`);
+    return false;
+  }
 
-  // Check if user role is in allowed roles
-  return permission.roles.includes(userRole);
+  const allowed = permission.roles.includes(userRole);
+
+  console.log(`🔐 RBAC Check: ${path} | Role: ${userRole} | Allowed: ${allowed}`);
+
+  return allowed;
 }
 
 /**
@@ -52,7 +60,11 @@ export function canAccessRoute(userRole: UserRole | undefined, path: string): bo
 export function getAllowedRoutes(userRole: UserRole | undefined): RoutePermission[] {
   if (!userRole) return [];
 
-  return ROUTE_PERMISSIONS.filter(p => p.roles.includes(userRole));
+  const allowed = ROUTE_PERMISSIONS.filter(p => p.roles.includes(userRole));
+
+  console.log(`📋 Allowed routes for ${userRole}:`, allowed.map(r => r.path));
+
+  return allowed;
 }
 
 /**

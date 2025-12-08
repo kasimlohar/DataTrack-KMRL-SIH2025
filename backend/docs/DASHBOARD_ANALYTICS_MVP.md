@@ -98,7 +98,7 @@ export const analyticsAPI = {
 
 ---
 
-### Dashboard Page (`frontend/app/(dashboard)/dashboard/page.tsx`)
+### Dashboard Page (`frontend/app/(dashboard)/page.tsx`)
 
 **Changes Made:**
 ✅ Removed all mock data
@@ -174,7 +174,7 @@ export const analyticsAPI = {
 
 ### Frontend
 - ✅ `frontend/lib/api-service.ts` (added 2 methods)
-- ✅ `frontend/app/(dashboard)/dashboard/page.tsx` (removed mock data, added API calls)
+- ✅ `frontend/app/(dashboard)/page.tsx` (removed mock data, added API calls)
 - ✅ `frontend/app/(dashboard)/analytics/page.tsx` (removed mock data, added API calls)
 
 ### Tests

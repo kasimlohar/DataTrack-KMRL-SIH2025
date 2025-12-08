@@ -12,7 +12,7 @@ const mockNotifications = [
     isRead: false,
     isArchived: false,
     documentId: 'doc_123',
-    actionUrl: '/dashboard/document/doc_123',
+    actionUrl: '/document/doc_123',
     actionLabel: 'View Document',
     createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
   },
@@ -25,7 +25,7 @@ const mockNotifications = [
     priority: 'high' as const,
     isRead: false,
     isArchived: false,
-    actionUrl: '/dashboard/compliance',
+    actionUrl: '/compliance',
     actionLabel: 'View Details',
     createdAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(), // 15 minutes ago
   },
@@ -49,7 +49,7 @@ const mockNotifications = [
     priority: 'medium' as const,
     isRead: false,
     isArchived: false,
-    actionUrl: '/dashboard/upload',
+    actionUrl: '/upload',
     actionLabel: 'Try Again',
     createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // 30 minutes ago
   },
@@ -62,7 +62,7 @@ const mockNotifications = [
     priority: 'medium' as const,
     isRead: false,
     isArchived: false,
-    actionUrl: '/dashboard/users',
+    actionUrl: '/users',
     actionLabel: 'Manage Users',
     createdAt: new Date(Date.now() - 45 * 60 * 1000).toISOString(), // 45 minutes ago
   }

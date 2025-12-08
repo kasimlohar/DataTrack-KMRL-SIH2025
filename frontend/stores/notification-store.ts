@@ -175,7 +175,7 @@ export const createDocumentNotification = (
   isRead: false,
   isArchived: false,
   documentId,
-  actionUrl: `/dashboard/document/${documentId}`,
+  actionUrl: `/document/${documentId}`,
   actionLabel: 'View Document',
 });
 

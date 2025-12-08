@@ -16,18 +16,7 @@ import {
   BarChart3
 } from "lucide-react";
 
-// Map icon names to components
-const iconMap: Record<string, any> = {
-  LayoutDashboard,
-  Upload,
-  Search,
-  FileText,
-  Shield,
-  Settings,
-  Users,
-  BarChart3
-};
-
+// ✅ FIX: Match RBAC config paths exactly
 const allNavigationItems = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { title: "Upload Documents", href: "/upload", icon: Upload },
@@ -40,13 +29,32 @@ const allNavigationItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { role } = useAuth();
+  const { role, loading } = useAuth();
+
+  // ✅ Show loading state
+  if (loading) {
+    return (
+      <aside className="hidden md:flex w-64 flex-col border-r bg-card">
+        <div className="flex-1 overflow-auto py-4">
+          <div className="px-4 text-sm text-muted-foreground">Loading...</div>
+        </div>
+      </aside>
+    );
+  }
 
   // ✅ Filter navigation based on user role
   const allowedRoutes = getAllowedRoutes(role || 'viewer');
+
+  // ✅ FIX: Exact path matching
   const navigationItems = allNavigationItems.filter(item =>
-    allowedRoutes.some(route => item.href.startsWith(route.path))
+    allowedRoutes.some(route => route.path === item.href)
   );
+
+  console.log('🔍 Sidebar:', {
+    role,
+    allowedCount: allowedRoutes.length,
+    visibleItems: navigationItems.length
+  });
 
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card">
@@ -73,6 +81,13 @@ export function Sidebar() {
             );
           })}
         </nav>
+
+        {/* ✅ Debug info (remove in production) */}
+        {process.env.NODE_ENV === 'development' && (
+          <div className="px-4 py-2 mt-4 text-xs text-muted-foreground border-t">
+            Role: {role || 'none'} | Items: {navigationItems.length}
+          </div>
+        )}
       </div>
     </aside>
   );
