@@ -41,11 +41,10 @@ class ScorerService:
     }
 
     # Performance optimizations
-    USE_FAST_SCORING = True  # Use rule-based scoring for common cases
-    AI_SCORING_THRESHOLD = 30  # Only use AI for scores >= this threshold (raised for performance)
+    USE_FAST_SCORING = False  # ❌ DISABLED: Force AI scoring always to expose rate limits
+    AI_SCORING_THRESHOLD = 0  # ❌ DISABLED: Use AI for all scores (was 30)
     MAX_TEXT_LENGTH = 4000  # Reduced for faster AI processing
-    AI_TIMEOUT = 30  # Increased from 8s to 30s for complex documents
-    AI_RETRY_TIMEOUT = 45  # Timeout for retry attempts
+    AI_TIMEOUT = 30  # Timeout for AI requests
 
     # Enhanced keyword patterns for faster detection
     URGENCY_PATTERNS = [
@@ -293,8 +292,7 @@ class ScorerService:
                 prompt=prompt,
                 temperature=0.1,
                 json_mode=True,
-                timeout=self.AI_TIMEOUT,  # Use class timeout setting
-                max_retries=2  # Add retries
+                timeout=self.AI_TIMEOUT
             )
             return response
         except TimeoutError as e:

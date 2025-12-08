@@ -11,7 +11,6 @@ from typing import List, Optional, Dict, Any, Tuple
 from functools import lru_cache
 
 import google.generativeai as genai
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from ..config.settings import get_settings, Settings
 from ..utils.cache import get_cache
@@ -71,10 +70,6 @@ class EmbeddingsService:
         self._initialized = True
         logger.info(f"EmbeddingsService initialized with model: {self._model_name}")
 
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10)
-    )
     async def generate_embedding(
         self,
         text: str,

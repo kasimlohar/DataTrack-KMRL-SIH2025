@@ -11,12 +11,6 @@ from typing import Optional, Dict, Any, List
 from functools import lru_cache
 import google.generativeai as genai
 from google.generativeai.types import GenerationConfig
-from tenacity import (
-    retry,
-    stop_after_attempt,
-    wait_exponential,
-    retry_if_exception_type
-)
 import logging
 
 from ..config.settings import get_settings, Settings
@@ -152,19 +146,8 @@ class GeminiClient:
         self._initialized = True
         logger.info(f"✅ GeminiClient initialized successfully with model: {model_name}")
 
-    @retry(
-        stop=stop_after_attempt(2),  # Reduced attempts for better performance
-        wait=wait_exponential(multiplier=1, min=1, max=5),  # Faster retries
-        retry=retry_if_exception_type((
-            ConnectionError,
-            TimeoutError,
-            Exception  # Only retry network/API errors, not parameter errors
-        )),
-        reraise=True,  # Re-raise the last exception
-        before_sleep=lambda retry_state: logger.warning(
-            f"Retrying Gemini API call, attempt {retry_state.attempt_number}"
-        )
-    )
+    # RETRY LOGIC DISABLED: Prevents quota exhaustion on 429 errors
+    # Let the application handle retries at a higher level with backoff
     async def generate_text(
         self,
         prompt: str,
@@ -172,11 +155,10 @@ class GeminiClient:
         temperature: Optional[float] = None,
         max_tokens: Optional[int] = None,
         json_mode: bool = True,
-        timeout: Optional[float] = None,  # Add timeout parameter
-        max_retries: int = 2  # Add retry logic
+        timeout: Optional[float] = None
     ) -> Dict[str, Any]:
         """
-        Generate text response from Gemini with improved error handling and retry logic.
+        Generate text response from Gemini with error handling.
 
         Args:
             prompt: Input prompt
@@ -185,7 +167,6 @@ class GeminiClient:
             max_tokens: Override max output tokens
             json_mode: If True, parse response as JSON
             timeout: Request timeout in seconds
-            max_retries: Number of retry attempts
 
         Returns:
             Parsed response dict or raw text
@@ -203,132 +184,110 @@ class GeminiClient:
         # Set default timeout - increased as per performance.md
         timeout = timeout or 30.0
 
-        # Estimate tokens (rough: 1 token ≈ 4 chars)
-        estimated_tokens = len(prompt) // 4 + (max_tokens or 4096)
+        # NO RATE LIMITING - raw dog debugging
+        # NO RETRY LOOP - fail immediately on error
+        start_time = time.time()
 
-        # Wait for rate limit capacity
         try:
-            await self._rate_limiter.wait_for_capacity(estimated_tokens, timeout=10.0)
-        except TimeoutError:
-            logger.error("Rate limit timeout exceeded")
-            raise TimeoutError("Rate limit wait timeout - API overwhelmed")
+            # Build generation config if overrides provided
+            config = None
+            if temperature is not None or max_tokens is not None:
+                # Ensure valid ranges to prevent API errors
+                temp_value = max(0.0, min(2.0, temperature or 0.1))
+                tokens_value = max(1, min(8192, max_tokens or 4096))
 
-        # Retry loop as suggested in performance.md
-        for attempt in range(max_retries + 1):
-            start_time = time.time()
+                config = GenerationConfig(
+                    temperature=temp_value,
+                    max_output_tokens=tokens_value,
+                )
 
-            try:
-                # Build generation config if overrides provided
-                config = None
-                if temperature is not None or max_tokens is not None:
-                    # Ensure valid ranges to prevent API errors
-                    temp_value = max(0.0, min(2.0, temperature or 0.1))
-                    tokens_value = max(1, min(8192, max_tokens or 4096))
-
-                    config = GenerationConfig(
-                        temperature=temp_value,
-                        max_output_tokens=tokens_value,
+            # Generate response with timeout wrapper
+            async def _generate_with_timeout():
+                if system_instruction:
+                    model = genai.GenerativeModel(
+                        self.settings.GEMINI_MODEL,
+                        system_instruction=system_instruction,
+                        generation_config=config or self._text_model._generation_config
+                    )
+                    return await asyncio.to_thread(
+                        model.generate_content, prompt
+                    )
+                else:
+                    return await asyncio.to_thread(
+                        self._text_model.generate_content,
+                        prompt,
+                        generation_config=config
                     )
 
-                # Generate response with timeout wrapper
-                async def _generate_with_timeout():
-                    if system_instruction:
-                        model = genai.GenerativeModel(
-                            self.settings.GEMINI_MODEL,
-                            system_instruction=system_instruction,
-                            generation_config=config or self._text_model._generation_config
-                        )
-                        return await asyncio.to_thread(
-                            model.generate_content, prompt
-                        )
-                    else:
-                        return await asyncio.to_thread(
-                            self._text_model.generate_content,
-                            prompt,
-                            generation_config=config
-                        )
+            # Fixed timeout - no retry multiplier
+            response = await asyncio.wait_for(_generate_with_timeout(), timeout=timeout)
 
-                # Apply timeout with increased duration for retries
-                current_timeout = timeout * (1.5 ** attempt) if attempt > 0 else timeout
-                response = await asyncio.wait_for(_generate_with_timeout(), timeout=current_timeout)
-
-                # Extract text - handle complex responses with parts
-                response_text = ""
-                try:
-                    # Try simple text accessor first
-                    response_text = response.text.strip()
-                except ValueError as e:
-                    # Handle complex response with multiple parts
-                    logger.warning(f"Simple text accessor failed, using parts: {e}")
-                    if hasattr(response, 'candidates') and response.candidates:
-                        for candidate in response.candidates:
-                            if hasattr(candidate, 'content') and candidate.content:
-                                if hasattr(candidate.content, 'parts'):
-                                    for part in candidate.content.parts:
-                                        if hasattr(part, 'text') and part.text:
-                                            response_text += part.text
-                    response_text = response_text.strip()
-                except Exception as e:
-                    logger.error(f"Failed to extract text from response: {e}")
-                    # Try to get any text from parts as fallback
-                    if hasattr(response, 'parts'):
-                        for part in response.parts:
-                            if hasattr(part, 'text'):
-                                response_text += part.text
-                    response_text = response_text.strip()
-
-                # Update metrics
-                duration = time.time() - start_time
-                self._request_count += 1
-                if hasattr(response, 'usage_metadata'):
-                    self._total_tokens += response.usage_metadata.total_token_count
-
-                processing_time = duration * 1000
-
-                # Parse JSON if requested
-                if json_mode:
-                    parsed = self._parse_json_response(response_text)
-                    parsed['_metadata'] = {
-                        'processing_time_ms': processing_time,
-                        'model': self.settings.GEMINI_MODEL
-                    }
-                    return parsed
-
-                return {
-                    'text': response_text,
-                    '_metadata': {
-                        'processing_time_ms': processing_time,
-                        'model': self.settings.GEMINI_MODEL
-                    }
-                }
-
-            except asyncio.TimeoutError:
-                duration = time.time() - start_time
-                logger.error(f"Gemini API timeout after {current_timeout}s (attempt {attempt + 1})")
-                if attempt < max_retries:
-                    logger.warning(f"Retrying Gemini API call, attempt {attempt + 2}")
-                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
-                    continue
-
-                self._error_count += 1
-                raise TimeoutError(f"Gemini API call timed out after {max_retries} retries")
-
-            except TypeError as e:
-                # Don't retry TypeError - it's a parameter issue, not API issue
-                self._error_count += 1
-                logger.error(f"Gemini API parameter error: {str(e)}")
-                raise ValueError(f"Invalid parameters for Gemini API: {str(e)}")
-
+            # Extract text - handle complex responses with parts
+            response_text = ""
+            try:
+                # Try simple text accessor first
+                response_text = response.text.strip()
+            except ValueError as e:
+                # Handle complex response with multiple parts
+                logger.warning(f"Simple text accessor failed, using parts: {e}")
+                if hasattr(response, 'candidates') and response.candidates:
+                    for candidate in response.candidates:
+                        if hasattr(candidate, 'content') and candidate.content:
+                            if hasattr(candidate.content, 'parts'):
+                                for part in candidate.content.parts:
+                                    if hasattr(part, 'text') and part.text:
+                                        response_text += part.text
+                response_text = response_text.strip()
             except Exception as e:
-                duration = time.time() - start_time
-                logger.error(f"Gemini API error: {str(e)} (attempt {attempt + 1})")
+                logger.error(f"Failed to extract text from response: {e}")
+                # Try to get any text from parts as fallback
+                if hasattr(response, 'parts'):
+                    for part in response.parts:
+                        if hasattr(part, 'text'):
+                            response_text += part.text
+                response_text = response_text.strip()
 
-                if attempt < max_retries:
-                    await asyncio.sleep(2 ** attempt)  # Exponential backoff
-                    continue
+            # Update metrics
+            duration = time.time() - start_time
+            self._request_count += 1
+            if hasattr(response, 'usage_metadata'):
+                self._total_tokens += response.usage_metadata.total_token_count
 
-                self._error_count += 1
-                raise
+            processing_time = duration * 1000
+
+            # Parse JSON if requested
+            if json_mode:
+                parsed = self._parse_json_response(response_text)
+                parsed['_metadata'] = {
+                    'processing_time_ms': processing_time,
+                    'model': self.settings.GEMINI_MODEL
+                }
+                return parsed
+
+            return {
+                'text': response_text,
+                '_metadata': {
+                    'processing_time_ms': processing_time,
+                    'model': self.settings.GEMINI_MODEL
+                }
+            }
+
+        except asyncio.TimeoutError:
+            duration = time.time() - start_time
+            logger.error(f"Gemini API timeout after {timeout}s")
+            self._error_count += 1
+            raise TimeoutError(f"Gemini API call timed out")
+
+        except TypeError as e:
+            self._error_count += 1
+            logger.error(f"Gemini API parameter error: {str(e)}")
+            raise ValueError(f"Invalid parameters for Gemini API: {str(e)}")
+
+        except Exception as e:
+            duration = time.time() - start_time
+            logger.error(f"Gemini API error: {str(e)}")
+            self._error_count += 1
+            raise
 
     async def generate_with_image(
         self,
@@ -347,8 +306,7 @@ class GeminiClient:
         Returns:
             Parsed response dict
         """
-        await self._rate_limiter.wait_for_capacity(5000)  # Vision uses more tokens
-
+        # NO RATE LIMITING
         start_time = time.time()
 
         try:

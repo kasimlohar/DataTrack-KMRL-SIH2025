@@ -26,7 +26,7 @@ class SummarizerService:
     """
 
     # Performance optimization settings
-    USE_EXTRACTIVE_FOR_LOW_PRIORITY = True  # Use fast extractive for priority < 5
+    USE_EXTRACTIVE_FOR_LOW_PRIORITY = False  # ❌ DISABLED: Force AI summarization always
     MAX_TEXT_LENGTH = 4000  # Reduced from 10000 for performance
     AI_TIMEOUT = 30  # Increased to match scorer timeout
 
@@ -101,22 +101,13 @@ class SummarizerService:
             priority=priority or "Not scored"
         )
 
-        try:
-            # Get AI summary with timeout
-            response = await self.gemini.generate_text(
-                prompt=prompt,
-                temperature=0.3,  # Slightly higher for creative summarization
-                json_mode=True,
-                timeout=self.AI_TIMEOUT  # Add timeout for performance
-            )
-        except Exception as e:
-            logger.warning(f"AI summarization failed, falling back to extractive: {e}")
-            return await self._extractive_summarize(
-                text=text,
-                category=category,
-                max_length=max_length,
-                include_action_items=include_action_items
-            )
+        # ❌ FALLBACK DISABLED: Fail hard if AI unavailable
+        response = await self.gemini.generate_text(
+            prompt=prompt,
+            temperature=0.3,  # Slightly higher for creative summarization
+            json_mode=True,
+            timeout=self.AI_TIMEOUT  # Add timeout for performance
+        )
 
         # Parse action items
         action_items = []

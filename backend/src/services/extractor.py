@@ -67,7 +67,7 @@ class ExtractorService:
     # Performance settings
     MAX_TEXT_LENGTH = 4000  # Reduced from 6000 to avoid timeouts
     REGEX_CONFIDENCE = 0.85  # Confidence for regex-matched entities
-    USE_REGEX_FALLBACK = True  # Use regex if AI fails
+    USE_REGEX_FALLBACK = False  # ❌ DISABLED: Regex fallback to force AI-only extraction
     MAX_ENTITIES_PER_TYPE = 10  # Limit entities to prevent overloading
 
     # Aliases for common variations from LLM responses
@@ -283,22 +283,20 @@ class ExtractorService:
         )
 
         # Get AI extraction
+        response = {}  # Initialize response to avoid UnboundLocalError
         try:
             response = await self.gemini.generate_text(
                 prompt=prompt,
-                temperature=0.2,  # Slightly higher for better entity recognition
+                temperature=0.2,
                 json_mode=True,
-                timeout=25,  # Increased timeout
-                max_retries=2  # Add retries
+                timeout=25
             )
-
-            # Parse entities from various response formats
             raw_entities = self._parse_entities_from_response(response)
             logger.info(f"Found {len(raw_entities)} raw entities in response")
-
-        except (TimeoutError, ValueError) as e:
+        except Exception as e:
             logger.warning(f"AI extraction failed: {e}, using regex-only results")
             raw_entities = []
+            response = {}  # Ensure response is empty dict on failure
 
         # If AI extraction failed or returned few results, use regex entities
         if len(raw_entities) < 3 and regex_entities:

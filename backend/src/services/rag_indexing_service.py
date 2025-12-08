@@ -95,44 +95,56 @@ class RAGIndexingService:
 
             logger.info(f"Generated {len(embeddings)} embeddings")
 
-            # Upsert chunks to Pinecone and database
-            successful_chunks = 0
+            # BATCH UPSERT - Process all chunks in parallel
+            import asyncio
+            
+            # Prepare batch vectors for Pinecone with embeddings we already have
+            vectors = []
             for chunk, embedding in zip(chunks, embeddings):
                 vector_id = f"{document_id}:chunk:{chunk['chunk_index']}"
+                vectors.append({
+                    "id": vector_id,
+                    "values": embedding,
+                    "metadata": {
+                        **chunk["metadata"],
+                        "document_id": document_id,
+                        "chunk_index": chunk["chunk_index"],
+                        "text": chunk["chunk_text"][:1000]  # Limit text in metadata
+                    }
+                })
 
+            # Batch upsert to Pinecone (single API call instead of N sequential calls)
+            try:
+                await asyncio.to_thread(
+                    self.embeddings_service.pinecone_index.upsert,
+                    vectors=vectors
+                )
+                logger.info(f"✅ Batch upserted {len(vectors)} vectors to Pinecone in one call")
+            except Exception as e:
+                logger.error(f"Failed to batch upsert to Pinecone: {e}")
+                raise
+
+            # Batch save to Supabase (parallel operations)
+            async def save_chunk(chunk):
+                vector_id = f"{document_id}:chunk:{chunk['chunk_index']}"
                 try:
-                    # Store in Pinecone
-                    pinecone_success = await self.embeddings_service.upsert_document(
-                        document_id=vector_id,
-                        text=chunk["chunk_text"],
-                        metadata={
-                            **chunk["metadata"],
-                            "document_id": document_id,  # Ensure document_id in metadata
-                            "chunk_index": chunk["chunk_index"]
-                        }
-                    )
-
-                    if not pinecone_success:
-                        logger.warning(f"Failed to upsert chunk {chunk['chunk_index']} to Pinecone")
-                        continue
-
-                    # Store chunk metadata in database
-                    db_success = await self.doc_service.save_document_chunk(
+                    return await self.doc_service.save_document_chunk(
                         document_id=document_id,
                         chunk_index=chunk["chunk_index"],
                         chunk_text=chunk["chunk_text"],
                         vector_id=vector_id,
                         metadata=chunk["metadata"]
                     )
-
-                    if db_success:
-                        successful_chunks += 1
-                    else:
-                        logger.warning(f"Failed to save chunk {chunk['chunk_index']} to database")
-
                 except Exception as e:
-                    logger.error(f"Error processing chunk {chunk['chunk_index']}: {e}")
-                    continue
+                    logger.error(f"Error saving chunk {chunk['chunk_index']}: {e}")
+                    return False
+
+            # Execute all database saves in parallel
+            results = await asyncio.gather(*[save_chunk(chunk) for chunk in chunks], return_exceptions=True)
+            successful_chunks = sum(1 for r in results if r is True)
+            
+            if successful_chunks < len(chunks):
+                logger.warning(f"Only {successful_chunks}/{len(chunks)} chunks saved to database")
 
             # Mark document as indexed
             await self.doc_service.update_document_index_status(

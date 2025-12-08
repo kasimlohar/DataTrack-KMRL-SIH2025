@@ -62,6 +62,8 @@ async def process_document_pipeline(
     """
 
     processing_id = f"direct-{document_id[:8]}"
+    import time
+    pipeline_start = time.time()
 
     try:
         # Get document details
@@ -74,17 +76,21 @@ async def process_document_pipeline(
 
         # Step 1: OCR - Extract text (using direct file content for optimal performance)
         await emit_processing_progress_update(user_id, processing_id, document_id, 20, "ocr", "Extracting text from document")
-
+        ocr_start = time.time()
+        
         extracted_text = await perform_ocr(
             file_content=file_content,  # ✅ PRIMARY: Direct file content (fastest)
             s3_key=s3_key,             # ✅ FALLBACK: S3 URL if content unavailable
             filename=document.filename
         )
+        ocr_time = time.time() - ocr_start
+        logger.info(f"⏱️ OCR completed in {ocr_time:.2f}s")
         await asyncio.sleep(1)  # Simulate processing time
 
         # Step 2: Translation (Malayalam -> English if needed)
         await emit_processing_progress_update(user_id, processing_id, document_id, 30, "translation", "Detecting language and translating if needed")
-
+        translation_start = time.time()
+        
         original_text = extracted_text  # Keep original OCR text
         # ✅ FIX: Initialize translate_meta as empty dict to prevent AttributeError
         translate_meta = {}
@@ -97,7 +103,8 @@ async def process_document_pipeline(
             translated_text, translate_meta = await asyncio.to_thread(translate_ocr_blocks, blocks)
             # ✅ FIX: Ensure translate_meta is always a dict, even if None returned
             translate_meta = translate_meta or {}
-            logger.info("🌐 Translation meta: %s", translate_meta)
+            translation_time = time.time() - translation_start
+            logger.info(f"⏱️ Translation completed in {translation_time:.2f}s - Meta: %s", translate_meta)
 
             # If translation actually happened, use translated_text for downstream processing
             if translate_meta.get("should_translate", False):
@@ -128,26 +135,38 @@ async def process_document_pipeline(
 
         # Step 3: Classification
         await emit_processing_progress_update(user_id, processing_id, document_id, 40, "classification", "Classifying document type")
-
+        classification_start = time.time()
+        
         classification_result = await perform_classification(text_for_downstream, document.filename)
+        classification_time = time.time() - classification_start
+        logger.info(f"⏱️ Classification completed in {classification_time:.2f}s")
         await asyncio.sleep(1)
 
         # Step 4: Entity Extraction
         await emit_processing_progress_update(user_id, processing_id, document_id, 60, "extraction", "Extracting key entities")
-
+        extraction_start = time.time()
+        
         extraction_result = await perform_entity_extraction(text_for_downstream, classification_result)
+        extraction_time = time.time() - extraction_start
+        logger.info(f"⏱️ Entity extraction completed in {extraction_time:.2f}s")
         await asyncio.sleep(1)
 
         # Step 5: Priority Assessment
         await emit_processing_progress_update(user_id, processing_id, document_id, 80, "priority", "Calculating document priority")
-
+        priority_start = time.time()
+        
         priority_result = await calculate_priority(classification_result, extraction_result, document.filename, text_for_downstream)
+        priority_time = time.time() - priority_start
+        logger.info(f"⏱️ Priority calculation completed in {priority_time:.2f}s")
         await asyncio.sleep(0.5)
 
         # Step 6: Summarization
         await emit_processing_progress_update(user_id, processing_id, document_id, 90, "summarization", "Generating document summary")
-
+        summarization_start = time.time()
+        
         summary_result = await generate_summary(text_for_downstream, classification_result, extraction_result, priority_result)
+        summarization_time = time.time() - summarization_start
+        logger.info(f"⏱️ Summarization completed in {summarization_time:.2f}s")
         await asyncio.sleep(0.5)
 
         # Step 7: Update document with all results
@@ -173,15 +192,19 @@ async def process_document_pipeline(
 
         # Step 8: RAG Indexing - Index document for search
         await emit_processing_progress_update(user_id, processing_id, document_id, 98, "rag_indexing", "Indexing document for search")
+        rag_start = time.time()
         
         try:
             from ..services.rag_indexing_service import RAGIndexingService
             rag_service = RAGIndexingService()
             # Pass user_id for proper RLS access
             await rag_service.index_document(document_id, user_id=user_id)
+            rag_time = time.time() - rag_start
+            logger.info(f"⏱️ RAG indexing completed in {rag_time:.2f}s")
             logger.info(f"✅ Document {document_id} successfully indexed for RAG")
         except Exception as rag_error:
-            logger.error(f"⚠️ RAG indexing failed for document {document_id}: {rag_error}")
+            rag_time = time.time() - rag_start
+            logger.error(f"⚠️ RAG indexing failed in {rag_time:.2f}s for document {document_id}: {rag_error}")
             # Don't fail the entire pipeline if RAG indexing fails
             # But log the full error for debugging
             logger.exception(f"RAG indexing error details for {document_id}:")
@@ -208,6 +231,8 @@ async def process_document_pipeline(
             "action_url": f"/documents/{document_id}"
         })
 
+        total_time = time.time() - pipeline_start
+        logger.info(f"⏱️ TOTAL PIPELINE TIME: {total_time:.2f}s")
         logger.info(f"✅ Successfully processed document {document_id}")
         return True
 
@@ -324,7 +349,7 @@ async def perform_ocr(
             result = await ocr_service.process(
                 image_base64=base64_content,
                 file_type=file_type,
-                enhance_text=True,
+                enhance_text=False,  # ❌ DISABLED: Saves 15-18 seconds
                 language_hints=['en', 'ml'],
                 fast_mode=False
             )
@@ -350,7 +375,7 @@ async def perform_ocr(
             result = await ocr_service.process(
                 image_url=file_url,
                 file_type=file_type,
-                enhance_text=True,
+                enhance_text=False,  # ❌ DISABLED: Saves 15-18 seconds
                 language_hints=['en', 'ml'],
                 fast_mode=False
             )

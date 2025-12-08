@@ -68,7 +68,7 @@ class VisionOCRService:
         image_base64: Optional[str] = None,
         image_url: Optional[str] = None,
         file_type: str = "pdf",
-        enhance_text: bool = True,
+        enhance_text: bool = False,  # ❌ DISABLED: Gemini enhancement to save API calls
         language_hints: List[str] = None,
         fast_mode: bool = False  # New parameter for performance optimization
     ) -> OCRResult:
@@ -174,28 +174,8 @@ class VisionOCRService:
         logger.info(f"   - Confidence: {confidence:.2%}")
         logger.info(f"   - Page count: {page_count}")
 
-        # Enhance text if requested (skip for high confidence results in fast mode)
+        # ❌ OCR ENHANCEMENT REMOVED - Adds 15-18 seconds, not needed
         corrections_made = None
-        if enhance_text and extracted_text and len(extracted_text) > 50:
-            # Performance optimization: Skip enhancement for high-confidence results
-            skip_enhancement = (
-                fast_mode and
-                confidence >= self.SKIP_ENHANCEMENT_FOR_HIGH_CONFIDENCE
-            )
-
-            if skip_enhancement:
-                logger.info(f"⚡ Skipping text enhancement (confidence: {confidence:.1%})")
-            else:
-                try:
-                    enhanced_text, corrections = await self._enhance_ocr_text(
-                        text=extracted_text,
-                        confidence=confidence
-                    )
-                    if corrections:
-                        corrections_made = corrections
-                        extracted_text = enhanced_text
-                except Exception as e:
-                    logger.warning(f"Text enhancement failed: {e}")
 
         # Calculate word count
         word_count = len(extracted_text.split()) if extracted_text else 0

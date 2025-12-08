@@ -13,7 +13,7 @@ import hashlib
 import logging
 from typing import List, Tuple, Dict, Any
 
-# pip install google-cloud-translate==3.11.0 langdetect requests tenacity
+# pip install google-cloud-translate==3.11.0 langdetect requests
 try:
     from google.cloud import translate as gcloud_translate  # v3 client
 except Exception:
@@ -21,7 +21,6 @@ except Exception:
 
 from langdetect import detect
 import requests
-from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type
 
 logger = logging.getLogger("translation_service")
 
@@ -94,8 +93,7 @@ def chunk_text(text: str, max_chars: int = MAX_CHUNK_CHARS) -> List[str]:
 # ----------------------------
 # Translation calls
 # ----------------------------
-@retry(wait=wait_exponential(multiplier=0.5, min=1, max=10), stop=stop_after_attempt(3),
-       retry=retry_if_exception_type(Exception))
+# RETRY REMOVED: Prevents cascading failures and quota exhaustion
 def _google_translate_text(text: str, source_language: str = "auto", target_language: str = "en") -> str:
     """
     Uses Google Cloud Translation (v3). Requires GOOGLE_APPLICATION_CREDENTIALS env var.
@@ -120,8 +118,7 @@ def _google_translate_text(text: str, source_language: str = "auto", target_lang
         raise RuntimeError("Google translation returned empty")
     return response.translations[0].translated_text
 
-@retry(wait=wait_exponential(multiplier=0.5, min=1, max=10), stop=stop_after_attempt(3),
-       retry=retry_if_exception_type(Exception))
+# RETRY REMOVED: Prevents connection timeout loops when self-hosted server is unavailable
 def _self_hosted_translate_text(text: str, source_language: str = "ml", target_language: str = "en") -> str:
     """
     POSTs to a self hosted translation service with JSON: { "text": "...", "source": "ml", "target": "en" }
@@ -149,31 +146,12 @@ def translate_chunk_with_cache(chunk_text: str, engine: str = TRANSLATE_ENGINE) 
     start = time.time()
     translated = None
     used_engine = engine
-    try:
-        if engine == "google":
-            translated = _google_translate_text(chunk_text)
-        else:
-            translated = _self_hosted_translate_text(chunk_text)
-    except Exception as e:
-        logger.exception("Translate engine %s failed: %s", engine, e)
-        if FALLBACK_ON_ERROR and engine != "google":
-            # try google as fallback
-            try:
-                translated = _google_translate_text(chunk_text)
-                used_engine = "google"
-            except Exception as e2:
-                logger.exception("Fallback to google failed: %s", e2)
-                raise
-        elif FALLBACK_ON_ERROR and engine == "google":
-            # try self-hosted as fallback
-            try:
-                translated = _self_hosted_translate_text(chunk_text)
-                used_engine = "self_hosted"
-            except Exception as e2:
-                logger.exception("Fallback to self_hosted failed: %s", e2)
-                raise
-        else:
-            raise
+    
+    # NO FALLBACK - fail fast for debugging
+    if engine == "google":
+        translated = _google_translate_text(chunk_text)
+    else:
+        translated = _self_hosted_translate_text(chunk_text)
 
     elapsed_ms = int((time.time() - start) * 1000)
     # cache result
