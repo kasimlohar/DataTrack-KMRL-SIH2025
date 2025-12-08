@@ -70,43 +70,36 @@ export function useSSE(options: UseSSEOptions = {}): UseSSEReturn {
 
       // Initialize SSE client if not exists
       const clientId = user?.id ? user.id : `anon-${Date.now()}`;
-      console.log('🔗 Initializing SSE for user:', user?.email, 'with ID:', clientId);
 
-      sseClientRef.current = initializeSSE({
-        showToasts,
-        clientId: clientId
-      });      // Store client ID for comparison
-      (sseClientRef.current as any).clientId = newClientId;
-
-      // Set up event handlers
-      sseClientRef.current.setHandlers({
-        onConnectionEstablished: (data) => {
-          console.log('🔗 SSE connected via connection_established event:', data);
+      // Prepare event handlers BEFORE initializing SSE
+      const eventHandlers = {
+        onConnectionEstablished: (data: any) => {
+          console.log('✅ Real-time updates connected');
           console.log('📡 Setting isConnected to true');
           setIsConnected(true);
           setReconnectAttempts(0);
           handlers.onConnectionEstablished?.(data);
         },
 
-        onDocumentProcessed: (data) => {
+        onDocumentProcessed: (data: any) => {
           console.log('📄 Document processed via SSE:', data);
           setLastEvent({ type: 'document_processed', data, timestamp: Date.now() });
           handlers.onDocumentProcessed?.(data);
         },
 
-        onJobProgress: (data) => {
+        onJobProgress: (data: any) => {
           console.log('⚡ Job progress via SSE:', data);
           setLastEvent({ type: 'job_progress', data, timestamp: Date.now() });
           handlers.onJobProgress?.(data);
         },
 
-        onNotification: (data) => {
+        onNotification: (data: any) => {
           console.log('🔔 Notification via SSE:', data);
           setLastEvent({ type: 'notification', data, timestamp: Date.now() });
           handlers.onNotification?.(data);
         },
 
-        onError: (err) => {
+        onError: (err: Error) => {
           console.error('❌ SSE error:', err);
           setError(err);
           setIsConnected(false);
@@ -119,13 +112,25 @@ export function useSSE(options: UseSSEOptions = {}): UseSSEReturn {
           handlers.onReconnect?.();
         },
 
-        onPing: (data) => {
+        onPing: (data: any) => {
           console.debug('🏓 SSE ping');
           handlers.onPing?.(data);
         }
+      };
+
+      // Initialize SSE with handlers
+      sseClientRef.current = initializeSSE({
+        showToasts,
+        clientId: clientId
       });
 
-      // Connect
+      // Store client ID for comparison
+      (sseClientRef.current as any).clientId = newClientId;
+
+      // Set handlers BEFORE connecting
+      sseClientRef.current.setHandlers(eventHandlers);
+
+      // Connect (this will attach event listeners with handlers already set)
       await sseClientRef.current.connect();
 
     } catch (err) {

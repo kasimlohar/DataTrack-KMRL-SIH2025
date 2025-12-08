@@ -56,10 +56,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(currentUser)
       setRole(extractRole(currentUser))
 
-      console.log('🔐 Auth loaded:', {
-        email: currentUser?.email,
-        role: extractRole(currentUser)
-      })
+      if (currentUser) {
+        console.log('✅ Logged in as:', currentUser.email)
+      }
     } catch (error) {
       console.error('Failed to load user:', error)
       setUser(null)
@@ -72,10 +71,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     loadUser()
 
-    // ✅ Listen to auth changes and update role
+    // Listen to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        console.log('🔄 Auth state change:', event)
 
         const newUser = session?.user || null
         setUser(newUser)

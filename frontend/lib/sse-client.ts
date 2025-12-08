@@ -227,12 +227,29 @@ export class SSEClient {
   private addEventListeners(): void {
     if (!this.eventSource) return;
 
+    // Generic message listener (catches all events without specific type)
+    this.eventSource.onmessage = (event) => {
+      console.log('📨 Generic SSE message received:', event);
+      console.log('📨 Data:', event.data);
+      console.log('📨 Type:', event.type);
+      console.log('📨 LastEventId:', event.lastEventId);
+    };
+
     // Document processed event
     this.eventSource.addEventListener('document_processed', (event) => {
-      const data = JSON.parse(event.data);
-      console.log('📄 Document processed:', data);
+      console.log('📄 RAW document_processed event received:', event);
+      console.log('📄 Event data:', event.data);
 
-      this.handlers.onDocumentProcessed?.(data);
+      const data = JSON.parse(event.data);
+      console.log('📄 Parsed document processed:', data);
+
+      if (this.handlers.onDocumentProcessed) {
+        console.log('📄 Calling onDocumentProcessed handler...');
+        this.handlers.onDocumentProcessed(data);
+        console.log('📄 Handler called successfully');
+      } else {
+        console.warn('⚠️ No onDocumentProcessed handler set!');
+      }
 
       if (this.options.showToasts) {
         toast.success(
@@ -302,7 +319,7 @@ export class SSEClient {
     // Connection established event
     this.eventSource.addEventListener('connection_established', (event) => {
       const data = JSON.parse(event.data);
-      console.log('🔗 Connection established:', data);
+      // Connection established
 
       this.handlers.onConnectionEstablished?.(data);
     });
@@ -388,7 +405,7 @@ export function initializeSSE(options: Partial<SSEConnectionOptions> = {}): SSEC
     autoReconnect: true,
     reconnectDelay: 8000, // 8 second delay to prevent rapid reconnections
     maxReconnectAttempts: 2, // Only 2 attempts
-    showToasts: false, // Disable toasts to reduce noise
+    showToasts: true, // Disable toasts to reduce noise
     clientId: options.clientId || `user-${Math.random().toString(36).substring(2, 15)}`
   };
 

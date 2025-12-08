@@ -19,25 +19,21 @@ function SSEProvider({ children }: { children: React.ReactNode }) {
     showToasts: true,
     handlers: {
       onConnectionEstablished: (data) => {
-        console.log('🎉 Real-time notifications connected for:', user?.email);
+        // Real-time notifications connected
       },
       onError: (err) => {
-        console.error('🚨 SSE Connection Error:', err);
+        console.error('SSE Connection Error:', err);
       }
     }
   });
 
   useEffect(() => {
-    if (user) {
-      console.log('👤 User logged in, initializing SSE for:', user.email, 'ID:', user.id);
-    }
+    // User logged in
   }, [user]);
 
   useEffect(() => {
-    if (isConnected) {
-      console.log('🔔 SSE connected, ready to receive notifications');
-    } else if (error) {
-      console.error('❌ SSE connection error:', error);
+    if (error) {
+      console.error('SSE connection error:', error);
     }
   }, [isConnected, error]);
 

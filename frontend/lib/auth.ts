@@ -129,7 +129,7 @@ export class AuthService {
                    session.user.app_metadata?.role ||
                    'viewer'
 
-      console.log('🔐 Token generated:', { userId: userId.substring(0, 8), role })
+      // Token generated
 
       // Return demo token format instead of Supabase JWT
       return `demo:${userId}:${role}`
