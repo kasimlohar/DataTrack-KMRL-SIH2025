@@ -35,6 +35,10 @@ const getHeaders = async (includeAuth: boolean = true): Promise<Record<string, s
     const token = await AuthService.getToken();
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
+      console.log('🔑 Auth token added to request');
+    } else {
+      console.error('❌ No auth token available - request will fail');
+      throw new Error('Authentication token not available. Please log in again.');
     }
   }
 

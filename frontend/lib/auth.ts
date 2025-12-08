@@ -48,18 +48,45 @@ export class AuthService {
   }
 
   /**
-   * Get current user
+   * Get current user with role from public.users table
    */
   static async getCurrentUser(): Promise<AuthUser | null> {
     const { data: { user } } = await supabase.auth.getUser()
 
     if (!user) return null
 
+    // Fetch role from public.users table (not user_metadata)
+    const { data: userProfile, error } = await supabase
+      .from('users')
+      .select('name, role, department')
+      .eq('id', user.id)
+      .maybeSingle() // Use maybeSingle instead of single to avoid error on no rows
+
+    // If no profile found, use defaults (don't treat as error)
+    if (!userProfile) {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('User profile not found in database for:', user.email, '- Using defaults')
+        if (error) {
+          console.log('Query error details:', JSON.stringify(error, null, 2))
+        }
+      }
+      return {
+        id: user.id,
+        email: user.email!,
+        name: user.user_metadata?.name || user.email!.split('@')[0],
+        role: 'viewer' // default role
+      }
+    }
+
+    if (process.env.NODE_ENV === 'development') {
+      console.log('User profile from DB:', userProfile)
+    }
+
     return {
       id: user.id,
       email: user.email!,
-      name: user.user_metadata?.name || user.email!.split('@')[0],
-      role: user.user_metadata?.role || 'user'
+      name: userProfile?.name || user.user_metadata?.name || user.email!.split('@')[0],
+      role: userProfile?.role || 'viewer'
     }
   }
 
@@ -78,12 +105,31 @@ export class AuthService {
   static async getToken(): Promise<string | null> {
     try {
       const session = await this.getSession()
-      if (!session) return null
+      if (!session) {
+        console.warn('No session found')
+        return null
+      }
 
-      // QUICK FIX: Convert Supabase session to demo token format
-      // Backend expects: demo:{user_id}:{role}
       const userId = session.user.id
-      const role = session.user.user_metadata?.role || 'user'
+
+      // Try to fetch role from public.users table
+      const { data: userProfile, error } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', userId)
+        .maybeSingle()
+
+      if (error) {
+        console.warn('Error fetching user role for token:', error)
+      }
+
+      // Fallback: Try user_metadata if DB fetch fails
+      const role = userProfile?.role ||
+                   session.user.user_metadata?.role ||
+                   session.user.app_metadata?.role ||
+                   'viewer'
+
+      console.log('🔐 Token generated:', { userId: userId.substring(0, 8), role })
 
       // Return demo token format instead of Supabase JWT
       return `demo:${userId}:${role}`
@@ -137,12 +183,24 @@ export class AuthService {
         console.log('Auth state change:', event, !!session)
       }
 
-      const user = session?.user ? {
+      if (!session?.user) {
+        callback(null)
+        return
+      }
+
+      // Fetch role from public.users table
+      const { data: userProfile } = await supabase
+        .from('users')
+        .select('name, role')
+        .eq('id', session.user.id)
+        .maybeSingle()
+
+      const user = {
         id: session.user.id,
         email: session.user.email!,
-        name: session.user.user_metadata?.name || session.user.email!.split('@')[0],
-        role: session.user.user_metadata?.role || 'user'
-      } : null
+        name: userProfile?.name || session.user.user_metadata?.name || session.user.email!.split('@')[0],
+        role: userProfile?.role || 'viewer'
+      }
 
       callback(user)
     })

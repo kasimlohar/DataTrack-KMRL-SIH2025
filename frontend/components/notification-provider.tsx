@@ -54,7 +54,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           "Compliance Review Required",
           "Monthly compliance review is due in 3 days. Please review pending documents.",
           "high",
-          "/dashboard/compliance"
+          "/compliance"
         ),
         // Processing error removed - will show real errors from API
       ];
