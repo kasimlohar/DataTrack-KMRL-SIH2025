@@ -146,27 +146,9 @@ def require_role(allowed_roles):
         if current_user.get("auth_method") == "demo":
             role = current_user.get("role")
         else:
-            # For JWT tokens, check multiple locations
-            # 1. Direct role field
-            role = current_user.get("role")
-            
-            # 2. Try app_metadata
-            if not role and current_user.get("app_metadata"):
-                role = current_user.get("app_metadata", {}).get("role")
-            
-            # 3. Try user_metadata
-            if not role and current_user.get("user_metadata"):
-                role = current_user.get("user_metadata", {}).get("role")
-                
-            # 4. Try user_role field
-            if not role:
-                role = current_user.get("user_role")
-        
-        # Default to "user" role if none found (for authenticated users)
+            # try app_metadata or user_metadata
+            role = (current_user.get("app_metadata") or {}).get("role") or (current_user.get("user_metadata") or {}).get("role")
         role = role or "user"
-        
-        logger.debug(f"User role check: {role} in {allowed_roles}")
-        
         if role not in allowed_roles:
             raise HTTPException(status_code=403, detail="Forbidden: insufficient role")
         return current_user
@@ -268,3 +250,4 @@ async def generate_sse_token(current_user: Dict = Depends(get_current_user)):
     except Exception as e:
         logger.exception("Failed to generate SSE token")
         raise HTTPException(status_code=500, detail="Failed to generate SSE token")
+        # then dind the balls and go for it 

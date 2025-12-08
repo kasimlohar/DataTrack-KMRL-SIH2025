@@ -12,7 +12,7 @@ const mockNotifications = [
     isRead: false,
     isArchived: false,
     documentId: 'doc_123',
-    actionUrl: '/dashboard/document/doc_123',
+    actionUrl: '/document/doc_123',
     actionLabel: 'View Document',
     createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
   },

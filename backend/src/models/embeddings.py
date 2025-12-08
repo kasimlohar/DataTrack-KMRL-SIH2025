@@ -409,12 +409,14 @@ class EmbeddingsService:
             search_results = []
             for match in results.get("matches", []):
                 result = {
-                    "document_id": match["id"],
+                    "id": match["id"],  # Vector ID (e.g., "doc_id:chunk:0")
+                    "document_id": match["id"],  # Keep for backward compatibility
                     "score": match["score"],
                 }
                 if include_metadata and "metadata" in match:
                     result["metadata"] = match["metadata"]
                     result["snippet"] = match["metadata"].get("text_preview", "")
+                    result["text"] = match["metadata"].get("text_preview", "")  # For RAG context building
 
                 search_results.append(result)
 
@@ -519,6 +521,34 @@ class EmbeddingsService:
         except Exception as e:
             logger.error(f"Batch delete failed: {e}")
             return 0
+
+    async def delete_document_vectors(self, document_id: str) -> bool:
+        """
+        Delete all vectors for a document (for re-indexing).
+        This deletes vectors with IDs starting with document_id:chunk:
+        
+        Args:
+            document_id: Document UUID
+            
+        Returns:
+            bool: Success status
+        """
+        if not self.pinecone_index:
+            logger.warning("Pinecone index not available for vector deletion")
+            return False
+            
+        try:
+            # Use delete with filter to remove all chunks for this document
+            # Vector IDs follow pattern: {document_id}:chunk:{chunk_index}
+            await asyncio.to_thread(
+                self.pinecone_index.delete,
+                filter={"document_id": document_id}
+            )
+            logger.info(f"Deleted all vectors for document {document_id}")
+            return True
+        except Exception as e:
+            logger.error(f"Error deleting vectors for document {document_id}: {e}")
+            return False
 
     # ==================== Utility Methods ====================
 
