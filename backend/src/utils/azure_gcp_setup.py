@@ -19,7 +19,7 @@ def setup_google_credentials_azure() -> str | None:
     
     Azure deployment strategy:
     1. Convert service-account.json to base64 string
-    2. Store as environment variable: GOOGLE_APPLICATION_CREDENTIALS_BASE64
+    2. Store as environment variable: GOOGLE_APPLICATION_CREDENTIALS_BASE64 or GOOGLE_APPLICATION_CREDENTIALS_JSON
     3. This function decodes and writes to temp file
     4. Sets GOOGLE_APPLICATION_CREDENTIALS env var
     
@@ -27,7 +27,33 @@ def setup_google_credentials_azure() -> str | None:
         str: Path to the credentials file, or None if not available
     """
     
-    # Try to load from base64 environment variable (Azure deployment)
+    # Priority 1: Try direct JSON credentials (fastest)
+    creds_json_raw = os.getenv("GOOGLE_APPLICATION_CREDENTIALS_JSON")
+    if creds_json_raw:
+        try:
+            # Validate it's valid JSON
+            json.loads(creds_json_raw)  # Will raise if invalid
+            
+            # Create temp file
+            temp_file = tempfile.NamedTemporaryFile(
+                mode='w', 
+                delete=False, 
+                suffix='.json',
+                prefix='gcp_creds_'
+            )
+            temp_file.write(creds_json_raw)
+            temp_file.close()
+            
+            # Set environment variable
+            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = temp_file.name
+            logger.info(f"✅ Google credentials loaded from GOOGLE_APPLICATION_CREDENTIALS_JSON")
+            
+            return temp_file.name
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to parse Google credentials JSON: {e}")
+    
+    # Priority 2: Try to load from base64 environment variable (Azure deployment)
     creds_base64 = os.getenv("GOOGLE_APPLICATION_CREDENTIALS_BASE64")
     
     if creds_base64:

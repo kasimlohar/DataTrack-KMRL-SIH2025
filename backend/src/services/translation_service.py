@@ -168,8 +168,13 @@ def translate_ocr_blocks(ocr_blocks: List[Dict[str, Any]]) -> Tuple[str, Dict[st
     and returns (final_translated_text, metadata)
     metadata contains timing and per-chunk engine/time info.
     """
-    # join OCR blocks intelligently (preserve newlines)
-    raw_text = "\n".join(b.get("text", "").strip() for b in ocr_blocks if b.get("text"))
+    # ⚡ OPTIMIZATION: Skip join overhead for single-block case (most common)
+    if len(ocr_blocks) == 1 and ocr_blocks[0].get("text"):
+        raw_text = ocr_blocks[0]["text"].strip()
+    else:
+        # join OCR blocks intelligently (preserve newlines)
+        raw_text = "\n".join(b.get("text", "").strip() for b in ocr_blocks if b.get("text"))
+    
     metadata = {
         "detected_lang": None,
         "should_translate": False,
@@ -215,21 +220,33 @@ def translate_ocr_blocks(ocr_blocks: List[Dict[str, Any]]) -> Tuple[str, Dict[st
         metadata["total_time_ms"] = 0
         return raw_text, metadata
 
-    # chunk and translate
-    chunks = chunk_text(raw_text, max_chars=MAX_CHUNK_CHARS)
-    translated_chunks = []
+    # ⚡ OPTIMIZATION: Skip chunking overhead if text is small enough
     t0 = time.time()
-    for idx, ch in enumerate(chunks):
+    if len(raw_text) <= MAX_CHUNK_CHARS:
+        # Single API call - no chunking needed
         try:
-            translated, info = translate_chunk_with_cache(ch, engine=TRANSLATE_ENGINE)
+            translated, info = translate_chunk_with_cache(raw_text, engine=TRANSLATE_ENGINE)
         except Exception as exc:
-            logger.exception("Translation failed for chunk %d: %s", idx, exc)
+            logger.exception("Translation failed: %s", exc)
             raise
-        metadata["chunks"].append({ "index": idx, "chars": len(ch), **info })
-        translated_chunks.append(translated)
-    metadata["total_time_ms"] = int((time.time() - t0) * 1000)
-    final_text = "\n\n".join(translated_chunks)
-    return final_text, metadata
+        metadata["chunks"].append({ "index": 0, "chars": len(raw_text), **info })
+        metadata["total_time_ms"] = int((time.time() - t0) * 1000)
+        return translated, metadata
+    else:
+        # Text too large - need to chunk
+        chunks = chunk_text(raw_text, max_chars=MAX_CHUNK_CHARS)
+        translated_chunks = []
+        for idx, ch in enumerate(chunks):
+            try:
+                translated, info = translate_chunk_with_cache(ch, engine=TRANSLATE_ENGINE)
+            except Exception as exc:
+                logger.exception("Translation failed for chunk %d: %s", idx, exc)
+                raise
+            metadata["chunks"].append({ "index": idx, "chars": len(ch), **info })
+            translated_chunks.append(translated)
+        metadata["total_time_ms"] = int((time.time() - t0) * 1000)
+        final_text = "\n\n".join(translated_chunks)
+        return final_text, metadata
 
 # ----------------------------
 # Convenience: adapt input format from common OCR outputs
