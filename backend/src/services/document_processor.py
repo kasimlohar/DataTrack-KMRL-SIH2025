@@ -14,6 +14,7 @@ from ..services.classifier import ClassifierService
 from ..services.extractor import ExtractorService
 from ..services.scorer import ScorerService
 from ..services.summarizer import SummarizerService
+from ..services.notification_service import get_notification_service
 from ..models.vision_ocr import VisionOCRService
 from ..clients.s3client import make_s3_client
 
@@ -173,7 +174,7 @@ async def process_document_pipeline(
 
         # Step 8: RAG Indexing - Index document for search
         await emit_processing_progress_update(user_id, processing_id, document_id, 98, "rag_indexing", "Indexing document for search")
-        
+
         try:
             from ..services.rag_indexing_service import RAGIndexingService
             rag_service = RAGIndexingService()
@@ -200,13 +201,30 @@ async def process_document_pipeline(
             "confidence": classification_result.get('confidence', 0.95)
         })
 
-        # Send completion notification
+        # Send completion notification (SSE for in-app)
         await emit_notification(user_id, {
             "title": "Document Processed",
             "message": f"'{document.filename}' has been successfully processed",
             "type": "success",
             "action_url": f"/documents/{document_id}"
         })
+
+        # Send email notification (priority-based routing)
+        try:
+            notification_service = get_notification_service()
+            await notification_service.notify_document_processed(
+                document_id=document_id,
+                document_title=document.filename,
+                category=classification_result.get('category', 'GENERAL'),
+                priority=priority_result.get('priority_score', 5),
+                summary=summary_result.get('summary', 'Document processed successfully'),
+                user_id=user_id,
+                confidence=classification_result.get('confidence', 0.95)
+            )
+            logger.info(f"📧 Email notifications sent for document {document_id}")
+        except Exception as email_error:
+            # Don't fail the pipeline if email notifications fail
+            logger.warning(f"⚠️ Email notification failed for document {document_id}: {email_error}")
 
         logger.info(f"✅ Successfully processed document {document_id}")
         return True

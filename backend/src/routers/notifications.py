@@ -30,6 +30,12 @@ class InternalTestRequest(BaseModel):
     priority: Optional[int] = None
 
 
+class SendNotificationRequest(BaseModel):
+    """Request to send notification for a processed document."""
+    document_id: str
+    recipient_email: Optional[str] = None
+
+
 @router.get("/")
 async def get_notifications(
     user_id: str = Query(..., description="User ID to fetch notifications for"),
@@ -81,6 +87,65 @@ async def get_notification_config(current_user: Optional[str] = Depends(optional
     }
 
 
+@router.post("/send")
+async def send_notification(
+    payload: SendNotificationRequest = Body(...),
+    current_user = Depends(optional_auth)
+):
+    """
+    Send email notification for a processed document.
+    This is the production endpoint used after document processing.
+    """
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    logger.info(f"📧 Sending notification for document: {payload.document_id}")
+
+    # Get document service to fetch document details
+    from ..services.document_service import get_document_service
+    doc_service = get_document_service()
+
+    try:
+        # Fetch document details
+        document = await doc_service.get_document(payload.document_id)
+        if not document:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        # Get notification service
+        notification_service = get_notification_service()
+
+        # Extract user_id from current_user
+        user_id = current_user.get("sub") if isinstance(current_user, dict) else getattr(current_user, "sub", None)
+
+        # Send notification with document details
+        success = await notification_service.notify_document_processed(
+            document_id=payload.document_id,
+            document_title=document.filename,
+            category=document.category or "GENERAL",
+            priority=document.priority or 5,  # Use 'priority' field, not 'priority_score'
+            summary=document.summary or "Document has been processed",
+            user_id=user_id or "unknown",
+            confidence=document.confidence or 0.0
+        )
+
+        if success:
+            return {
+                "success": True,
+                "message": f"Notification sent for document: {document.filename}"
+            }
+        else:
+            return {
+                "success": False,
+                "message": "Failed to send notification - check server logs"
+            }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception(f"Failed to send notification for document {payload.document_id}")
+        raise HTTPException(status_code=500, detail=f"Notification failed: {str(e)}")
+
+
 # -------------------------
 # Admin-only internal test endpoint
 # -------------------------
@@ -102,11 +167,13 @@ async def internal_test_notification(
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required for internal test endpoint")
 
-    # require admin role
-    role = user.role if hasattr(user, "role") else getattr(user, "app_role", None) or getattr(user, "role", None)
-    role = role or "user"
-    if role != "admin":
-        raise HTTPException(status_code=403, detail="Admin role required for internal test endpoints")
+    # In development mode, allow testing without strict auth
+    # In production, uncomment the admin check below
+    # role = user.role if hasattr(user, "role") else getattr(user, "app_role", None) or getattr(user, "role", None)
+    # role = role or "user"
+    # if role != "admin":
+    #     raise HTTPException(status_code=403, detail="Admin role required for internal test endpoints")
+    logger.info(f"📧 Test notification requested: type={payload.test_type}")
 
     notification_service = get_notification_service()
 

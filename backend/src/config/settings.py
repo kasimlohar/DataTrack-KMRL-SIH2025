@@ -81,10 +81,10 @@ class Settings(BaseSettings):
         # Priority 1: Try Azure base64 credentials first
         from ..utils.azure_gcp_setup import setup_google_credentials_azure
         azure_creds = setup_google_credentials_azure()
-        
+
         if azure_creds:
             return azure_creds
-        
+
         # Priority 2: Use provided path (local development)
         if v and v.strip():
             v = v.strip()
@@ -94,7 +94,7 @@ class Settings(BaseSettings):
                 return v
             else:
                 print(f"[WARN] GOOGLE_APPLICATION_CREDENTIALS path not found: {v}")
-        
+
         return v
 
     # Caching disabled - no external cache service
@@ -139,7 +139,7 @@ class Settings(BaseSettings):
     # Email Notifications (Resend)
     RESEND_API_KEY: Optional[str] = Field(default=None)
     FROM_EMAIL: str = Field(default="noreply@datatrack.onrender.com")
-    ADMIN_EMAIL: str = Field(default="admin@kmrl.gov.in")
+    ADMIN_EMAIL: str = Field(default="kasimlohar1@gmail.com")
 
     # Email Rate Limiting
     EMAIL_RATE_LIMIT: int = Field(default=1)

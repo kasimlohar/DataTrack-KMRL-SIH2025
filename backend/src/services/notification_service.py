@@ -548,6 +548,52 @@ Document ID: {notification_data['document_id']}
             confidence=test_data["confidence"]
         )
 
+    async def send_test_email(
+        self,
+        recipient_email: str,
+        document_type: str = "TEST",
+        priority: int = 8
+    ) -> bool:
+        """Send a simple test email directly."""
+        logger.info(f"📧 Sending test email to {recipient_email}")
+
+        if not self.resend_client:
+            logger.warning("⚠️ Email client not available")
+            return False
+
+        try:
+            # Create simple test recipient
+            test_recipient = NotificationRecipient(
+                user_id="test-user",
+                email=recipient_email,
+                name="Test User",
+                department="Testing",
+                role="admin"
+            )
+
+            # Create test notification data
+            notification_data = {
+                "document_id": "test-email-001",
+                "title": f"Test Email - {document_type} Document",
+                "category": document_type,
+                "priority": priority,
+                "summary": "This is a test email from DataTrack notification system. If you received this, the email service is working correctly!",
+                "confidence": 1.0,
+                "processed_at": datetime.utcnow().isoformat(),
+                "action_url": "/test"
+            }
+
+            # Generate template and send
+            config = self._get_notification_config(priority)
+            template = self._generate_email_template(notification_data, config)
+            result = await self._send_single_email(test_recipient, template, notification_data)
+
+            return result
+
+        except Exception as e:
+            logger.error(f"❌ Failed to send test email: {e}")
+            return False
+
     async def close(self):
         """Clean up resources."""
         if self.resend_client:
