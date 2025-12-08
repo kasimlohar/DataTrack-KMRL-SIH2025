@@ -2,30 +2,35 @@
 
 import { useToast } from "@/hooks/use-toast";
 import { useNotificationStore } from "@/stores/notification-store";
+import { useAuth } from "@/contexts/auth-context";
 import { useEffect } from "react";
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const { fetchNotifications, addNotification } = useNotificationStore();
 
-  // TODO: Get actual user ID from auth context
-  // For now using hardcoded admin user
-  const userId = "admin-001";
+  // Get actual user ID from auth context
+  const userId = user?.id;
 
-  // Load notifications on mount
+  // Load notifications on mount when user is available
   useEffect(() => {
-    fetchNotifications(userId);
+    if (userId) {
+      fetchNotifications(userId);
+    }
   }, [fetchNotifications, userId]);
 
   // Listen to SSE for real-time notifications
   useEffect(() => {
+    if (!userId) return; // Don't connect if no user logged in
+
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
     const eventSource = new EventSource(`${apiUrl}/api/sse/events?user_id=${userId}`);
 
     eventSource.addEventListener('notification', (event) => {
       try {
         const data = JSON.parse(event.data);
-        
+
         // Add notification to store
         addNotification({
           title: data.title || "New Notification",

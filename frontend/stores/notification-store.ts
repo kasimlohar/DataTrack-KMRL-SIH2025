@@ -74,7 +74,7 @@ export const useNotificationStore = create<NotificationStore>()(
           const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
           const response = await fetch(`${apiUrl}/api/notifications?user_id=${userId}`);
           const result = await response.json();
-          
+
           if (result.success && result.notifications) {
             const formattedNotifications = result.notifications.map((n: any) => ({
               id: n.id,
@@ -89,7 +89,7 @@ export const useNotificationStore = create<NotificationStore>()(
               createdAt: n.created_at,
               userId: n.user_id
             }));
-            
+
             set({
               notifications: formattedNotifications,
               unreadCount: formattedNotifications.length,

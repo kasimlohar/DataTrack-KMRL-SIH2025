@@ -30,6 +30,23 @@ class InternalTestRequest(BaseModel):
     priority: Optional[int] = None
 
 
+@router.get("/")
+async def get_notifications(
+    user_id: str = Query(..., description="User ID to fetch notifications for"),
+    limit: int = Query(default=50, le=100, description="Maximum notifications to return")
+):
+    """Get notifications for a user (stub for now - returns empty list)."""
+    # TODO: Implement actual database query when notifications table is created
+    # For now, return empty list - notifications will come from SSE events
+    logger.info(f"Fetching notifications for user_id={user_id}, limit={limit}")
+
+    return {
+        "success": True,
+        "notifications": [],
+        "total": 0
+    }
+
+
 @router.get("/config")
 async def get_notification_config(current_user: Optional[str] = Depends(optional_auth)):
     """Get current notification configuration and routing rules."""
@@ -47,7 +64,15 @@ async def get_notification_config(current_user: Optional[str] = Depends(optional
             "from_email": settings.FROM_EMAIL,
             "admin_email": settings.ADMIN_EMAIL
         },
-        "routing_rules": notification_service.get_routing_rules(),
+        "routing_rules": {
+            "SAFETY": ["SAFETY_OFFICER", "OPERATIONS_MANAGER", "MD"],
+            "ENGINEERING": ["ENGINEERING_MANAGER", "TECHNICAL_LEAD"],
+            "FINANCIAL": ["FINANCE_OFFICER", "ACCOUNTS_MANAGER"],
+            "MAINTENANCE": ["MAINTENANCE_SUPERVISOR"],
+            "HR": ["HR_MANAGER"],
+            "LEGAL": ["LEGAL_OFFICER", "COMPLIANCE_OFFICER"],
+            "OPERATIONAL": ["OPERATIONS_MANAGER"]
+        },
         "channels": {
             "critical": ["email", "in_app"],
             "high": ["email", "in_app"],
