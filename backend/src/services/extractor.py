@@ -390,8 +390,11 @@ class ExtractorService:
         )
 
         logger.info(f"✅ Extracted {len(entities)} entities from document")
-        for entity in entities:
+        # ⚡ OPTIMIZED: Log only first 5 entities to avoid excessive logging overhead
+        for entity in entities[:5]:
             logger.info(f"   - {entity.type}: '{entity.value}' (confidence: {entity.confidence:.2f})")
+        if len(entities) > 5:
+            logger.info(f"   ... and {len(entities) - 5} more entities")
 
         return result
 

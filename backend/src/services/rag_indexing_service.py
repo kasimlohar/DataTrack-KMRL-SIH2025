@@ -18,6 +18,88 @@ class RAGIndexingService:
         self.chunking_service = ChunkingService()
         self.embeddings_service = get_embeddings_service()
         self.doc_service = get_document_service()
+    
+    async def index_document_return_chunks(self, document_id: str, document_text: str, document_metadata: dict) -> tuple[list, bool]:
+        """
+        ⚡ OPTIMIZED: Index document and return chunks for batch saving.
+        
+        Returns:
+            tuple[list, bool]: (chunk_records, success)
+            - chunk_records: List of chunk dicts ready for batch insert
+            - success: Whether Pinecone indexing succeeded
+        """
+        try:
+            logger.info(f"Starting RAG indexing for document {document_id}")
+            
+            # Chunk document
+            chunks = await self.chunking_service.chunk_document(
+                text=document_text,
+                document_id=document_id,
+                metadata=document_metadata
+            )
+            
+            if not chunks:
+                logger.warning(f"No chunks created for document {document_id}")
+                return [], True
+            
+            # Generate embeddings
+            chunk_texts = [c["chunk_text"] for c in chunks]
+            logger.info(f"Generating embeddings for {len(chunk_texts)} chunks")
+            
+            embeddings = await self.embeddings_service.generate_embeddings_batch(
+                texts=chunk_texts,
+                task_type="retrieval_document",
+                use_cache=False
+            )
+            
+            logger.info(f"Generated {len(embeddings)} embeddings")
+            
+            # Batch upsert to Pinecone
+            import asyncio
+            vectors = []
+            chunk_records = []
+            
+            for chunk, embedding in zip(chunks, embeddings):
+                vector_id = f"{document_id}:chunk:{chunk['chunk_index']}"
+                
+                # Prepare Pinecone vector
+                vectors.append({
+                    "id": vector_id,
+                    "values": embedding,
+                    "metadata": {
+                        **chunk["metadata"],
+                        "document_id": document_id,
+                        "chunk_index": chunk["chunk_index"],
+                        "text": chunk["chunk_text"][:1000]
+                    }
+                })
+                
+                # Prepare database record
+                chunk_records.append({
+                    "id": str(__import__('uuid').uuid4()),
+                    "document_id": document_id,
+                    "chunk_index": chunk["chunk_index"],
+                    "chunk_text": chunk["chunk_text"],
+                    "word_count": chunk.get("word_count"),
+                    "vector_id": vector_id,
+                    "metadata": chunk["metadata"]
+                })
+            
+            # Upsert to Pinecone
+            try:
+                await asyncio.to_thread(
+                    self.embeddings_service.pinecone_index.upsert,
+                    vectors=vectors
+                )
+                logger.info(f"✅ Batch upserted {len(vectors)} vectors to Pinecone")
+                return chunk_records, True
+            except Exception as e:
+                logger.error(f"Failed to upsert to Pinecone: {e}")
+                return chunk_records, False
+                
+        except Exception as e:
+            logger.error(f"RAG indexing failed: {e}")
+            return [], False
 
     async def index_document(self, document_id: str, user_id: str = None, force_reindex: bool = False):
         """

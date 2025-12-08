@@ -365,6 +365,203 @@ class DocumentService:
             logger.error(f"Error starting document processing: {e}")
             return False
 
+    async def batch_save_processing_results(
+        self,
+        document_id: str,
+        ocr_result: Optional[Dict[str, Any]] = None,
+        classification_result: Optional[Dict[str, Any]] = None,
+        extraction_result: Optional[Dict[str, Any]] = None,
+        priority_result: Optional[Dict[str, Any]] = None,
+        summary_result: Optional[Dict[str, Any]] = None,
+        extracted_text: Optional[str] = None,
+        status: Optional[DocumentStatus] = None,
+        error_message: Optional[str] = None,
+        rag_chunks: Optional[List[Dict[str, Any]]] = None,
+        rag_indexed: bool = False
+    ) -> bool:
+        """
+        ⚡ OPTIMIZED: Batch save all processing results, entities, chunks, and version in minimal calls.
+        
+        Combines what used to be 8 separate calls into just 3:
+        1. INSERT entities (if any)
+        2. INSERT document_chunks (if any)
+        3. UPDATE document with all results + INSERT version (in transaction if possible)
+        
+        Args:
+            document_id: Document ID
+            ocr_result: OCR processing result
+            classification_result: Classification result
+            extraction_result: Entity extraction result
+            priority_result: Priority scoring result
+            summary_result: Summarization result
+            extracted_text: Full extracted text
+            status: New document status
+            error_message: Error message if processing failed
+            rag_chunks: List of RAG chunks to save (replaces separate save_document_chunk calls)
+            rag_indexed: Whether RAG indexing completed successfully
+            
+        Returns:
+            bool: Success status
+        """
+        try:
+            # Get document for version creation
+            doc = await self.get_document(document_id)
+            if not doc:
+                logger.error(f"Document {document_id} not found")
+                return False
+            
+            # === CALL 1: Batch insert entities (if any) ===
+            entities = []
+            if extraction_result and isinstance(extraction_result, dict):
+                extraction_plain = _to_plain(extraction_result)
+                if isinstance(extraction_plain, dict):
+                    entities = extraction_plain.get("entities", [])
+            
+            if entities and isinstance(entities, list):
+                entity_records = []
+                for entity in entities:
+                    entity_records.append({
+                        "id": str(uuid4()),
+                        "document_id": document_id,
+                        "entity_type": entity.get("type", "UNKNOWN"),
+                        "entity_value": entity.get("value", ""),
+                        "value_normalized": entity.get("normalized"),
+                        "confidence": entity.get("confidence", 0.0),
+                        "span": entity.get("span"),
+                        "raw": entity
+                    })
+                
+                def _insert_entities():
+                    return self.supabase.table('entities').insert(entity_records).execute()
+                await run_sync(_insert_entities)
+                logger.info(f"💾 Batch saved {len(entity_records)} entities")
+            
+            # === CALL 2: Batch insert RAG chunks (if any) ===
+            if rag_chunks and isinstance(rag_chunks, list):
+                chunk_records = []
+                for chunk in rag_chunks:
+                    chunk_records.append({
+                        "id": chunk.get("id", str(uuid4())),
+                        "document_id": document_id,
+                        "chunk_index": chunk.get("chunk_index"),
+                        "chunk_text": chunk.get("chunk_text"),
+                        "vector_id": chunk.get("vector_id"),
+                        "metadata": chunk.get("metadata", {})
+                    })
+                
+                def _insert_chunks():
+                    return self.supabase.table('document_chunks').insert(chunk_records).execute()
+                await run_sync(_insert_chunks)
+                logger.info(f"💾 Batch saved {len(chunk_records)} RAG chunks")
+            
+            # === CALL 3a: Create version record ===
+            version_id = None
+            if status == DocumentStatus.COMPLETED and extracted_text:
+                version_data = {
+                    "id": str(uuid4()),
+                    "document_id": document_id,
+                    "storage_path": doc.s3_key or f"documents/{doc.created_by}/{document_id}/processed",
+                    "s3_key": doc.s3_key,
+                    "storage_provider": "s3",
+                    "mime_type": doc.content_type,
+                    "size_bytes": doc.file_size,
+                    "uploader_id": doc.created_by,
+                    "metadata": {
+                        "ocr_result": _to_plain(ocr_result),
+                        "classification_result": _to_plain(classification_result),
+                        "extraction_result": _to_plain(extraction_result),
+                        "priority_result": _to_plain(priority_result),
+                        "summary_result": _to_plain(summary_result),
+                        "extracted_text_preview": extracted_text[:1000] if extracted_text else None,
+                        "processing_timestamp": datetime.utcnow().isoformat()
+                    }
+                }
+                
+                def _insert_version():
+                    return self.supabase.table("document_versions").insert(version_data).execute()
+                version_result = await run_sync(_insert_version)
+                
+                if version_result.data:
+                    version_id = version_result.data[0]["id"]
+                    logger.info(f"✅ Created version {version_id}")
+            
+            # === CALL 3b: Update document with ALL fields in one call ===
+            update_data = {
+                "updated_at": datetime.utcnow().isoformat()
+            }
+            
+            # Extract and set all fields from processing results
+            if ocr_result:
+                update_data["ocr_result"] = _to_plain(ocr_result)
+                ocr_plain = _to_plain(ocr_result)
+                if isinstance(ocr_plain, dict):
+                    translation_meta = ocr_plain.get("translation_meta", {})
+                    if isinstance(translation_meta, dict):
+                        detected_lang = translation_meta.get("detected_lang")
+                        if detected_lang:
+                            update_data["language"] = detected_lang
+            
+            if classification_result:
+                update_data["classification_result"] = _to_plain(classification_result)
+                classification_plain = _to_plain(classification_result)
+                if isinstance(classification_plain, dict):
+                    if "category" in classification_plain:
+                        update_data["category"] = classification_plain["category"]
+                    if "subcategory" in classification_plain:
+                        update_data["subcategory"] = classification_plain["subcategory"]
+                    if "confidence" in classification_plain:
+                        update_data["confidence"] = classification_plain["confidence"]
+            
+            if extraction_result:
+                update_data["extraction_result"] = _to_plain(extraction_result)
+            
+            if priority_result:
+                update_data["priority_result"] = _to_plain(priority_result)
+                priority_plain = _to_plain(priority_result)
+                if isinstance(priority_plain, dict):
+                    priority_score = priority_plain.get("priority_score")
+                    if priority_score is not None:
+                        update_data["priority"] = priority_score
+            
+            if summary_result:
+                update_data["summary_result"] = _to_plain(summary_result)
+                summary_plain = _to_plain(summary_result)
+                if isinstance(summary_plain, dict):
+                    executive_summary = summary_plain.get("executive_summary")
+                    if executive_summary:
+                        update_data["summary"] = executive_summary
+            
+            if extracted_text:
+                update_data["extracted_text"] = extracted_text[:10000]
+            
+            if status:
+                update_data["status"] = status.value
+            
+            if error_message:
+                update_data["error_message"] = error_message
+            
+            # Add version reference if created
+            if version_id:
+                update_data["current_version_id"] = version_id
+            
+            # Single UPDATE with all fields
+            def _update():
+                return self.supabase.table("documents").update(
+                    update_data
+                ).eq("id", document_id).execute()
+            result = await run_sync(_update)
+            
+            if not result.data:
+                logger.error(f"Document {document_id} update failed")
+                return False
+            
+            logger.info(f"✅ Batch saved all processing results for {document_id}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error in batch_save_processing_results: {e}")
+            return False
+
     async def update_processing_results(
         self,
         document_id: str,

@@ -11,9 +11,7 @@ from datetime import datetime
 from ..services.document_service import DocumentService, DocumentStatus
 from ..services.sse_service import emit_document_processed, emit_notification, emit_processing_progress
 from ..services.classifier import ClassifierService
-from ..services.extractor import ExtractorService
-from ..services.scorer import ScorerService
-from ..services.summarizer import SummarizerService
+from ..services.unified_ai_pipeline import get_unified_pipeline  # ⚡ NEW: Single LLM call for all AI tasks
 from ..models.vision_ocr import VisionOCRService
 from ..clients.s3client import make_s3_client
 
@@ -142,85 +140,100 @@ async def process_document_pipeline(
         logger.info(f"⏱️ Classification completed in {classification_time:.2f}s")
         await asyncio.sleep(1)
 
-        # Step 4: Entity Extraction
-        await emit_processing_progress_update(user_id, processing_id, document_id, 60, "extraction", "Extracting key entities")
-        extraction_start = time.time()
+        # ⚡ UNIFIED AI PROCESSING - Steps 4-6 Combined
+        await emit_processing_progress_update(user_id, processing_id, document_id, 60, "ai_processing", "Running AI analysis (entities, priority, summary)")
+        ai_start = time.time()
         
-        extraction_result = await perform_entity_extraction(text_for_downstream, classification_result)
-        extraction_time = time.time() - extraction_start
-        logger.info(f"⏱️ Entity extraction completed in {extraction_time:.2f}s")
-        await asyncio.sleep(1)
-
-        # Step 5: Priority Assessment
-        await emit_processing_progress_update(user_id, processing_id, document_id, 80, "priority", "Calculating document priority")
-        priority_start = time.time()
+        # Single API call for entity extraction, priority scoring, and summarization
+        unified_pipeline = get_unified_pipeline()
+        ai_results = await unified_pipeline.process_all(
+            text=text_for_downstream,
+            category=classification_result.get('category', 'GENERAL'),
+            entity_types=['PERSON', 'ORGANIZATION', 'LOCATION', 'DATE', 'AMOUNT', 'DOCUMENT_ID']
+        )
         
-        priority_result = await calculate_priority(classification_result, extraction_result, document.filename, text_for_downstream)
-        priority_time = time.time() - priority_start
-        logger.info(f"⏱️ Priority calculation completed in {priority_time:.2f}s")
+        extraction_result = ai_results["extraction_result"]
+        priority_result = ai_results["priority_result"]
+        summary_result = ai_results["summary_result"]
+        
+        ai_time = time.time() - ai_start
+        logger.info(f"⚡ Unified AI processing completed in {ai_time:.2f}s (entities + priority + summary)")
         await asyncio.sleep(0.5)
 
-        # Step 6: Summarization
-        await emit_processing_progress_update(user_id, processing_id, document_id, 90, "summarization", "Generating document summary")
-        summarization_start = time.time()
+        # Step 7 & 8: RAG Indexing + Batch Save Everything
+        await emit_processing_progress_update(user_id, processing_id, document_id, 95, "finalizing", "Indexing and saving results")
         
-        summary_result = await generate_summary(text_for_downstream, classification_result, extraction_result, priority_result)
-        summarization_time = time.time() - summarization_start
-        logger.info(f"⏱️ Summarization completed in {summarization_time:.2f}s")
-        await asyncio.sleep(0.5)
-
-        # Step 7: Update document with all results
-        await emit_processing_progress_update(user_id, processing_id, document_id, 95, "finalizing", "Saving processing results")
-
         # Prepare OCR result with translation metadata
         ocr_result_data = {
             "original_text": original_text,
             "translated_text": translated_text if translated_text else None,
             "translation_meta": translate_meta
         }
-
-        await doc_service.update_processing_results(
-            document_id=document_id,
-            status=DocumentStatus.COMPLETED,
-            extracted_text=text_for_downstream,  # Store translated text (or original if no translation)
-            ocr_result=ocr_result_data,  # Store both original and translated with metadata
-            classification_result=classification_result,
-            extraction_result=extraction_result,
-            priority_result=priority_result,
-            summary_result=summary_result
-        )
-
-        # Step 8: RAG Indexing - Index document for search
-        await emit_processing_progress_update(user_id, processing_id, document_id, 98, "rag_indexing", "Indexing document for search")
+        
+        # Do RAG indexing to get chunks
         rag_start = time.time()
+        rag_chunks = []
+        rag_indexed = False
         
         try:
             from ..services.rag_indexing_service import RAGIndexingService
             rag_service = RAGIndexingService()
-            # Pass user_id for proper RLS access
-            await rag_service.index_document(document_id, user_id=user_id)
+            
+            # Get chunks for batch saving
+            rag_chunks, rag_indexed = await rag_service.index_document_return_chunks(
+                document_id=document_id,
+                document_text=text_for_downstream,
+                document_metadata={
+                    "category": classification_result.get('category'),
+                    "filename": document.filename,
+                    "created_at": document.created_at.isoformat() if document.created_at else None,
+                    "created_by": user_id
+                }
+            )
             rag_time = time.time() - rag_start
             logger.info(f"⏱️ RAG indexing completed in {rag_time:.2f}s")
-            logger.info(f"✅ Document {document_id} successfully indexed for RAG")
         except Exception as rag_error:
             rag_time = time.time() - rag_start
-            logger.error(f"⚠️ RAG indexing failed in {rag_time:.2f}s for document {document_id}: {rag_error}")
-            # Don't fail the entire pipeline if RAG indexing fails
-            # But log the full error for debugging
-            logger.exception(f"RAG indexing error details for {document_id}:")
+            logger.error(f"⚠️ RAG indexing failed in {rag_time:.2f}s: {rag_error}")
+            # Continue with empty chunks
+        
+        # Convert Pydantic models to dicts before saving
+        classification_dict = classification_result.model_dump() if hasattr(classification_result, 'model_dump') else classification_result
+        extraction_dict = extraction_result.model_dump() if hasattr(extraction_result, 'model_dump') else extraction_result
+        priority_dict = priority_result.model_dump() if hasattr(priority_result, 'model_dump') else priority_result
+        summary_dict = summary_result.model_dump() if hasattr(summary_result, 'model_dump') else summary_result
+        
+        # ⚡ OPTIMIZED: Single batch save with all results, entities, and chunks
+        save_success = await doc_service.batch_save_processing_results(
+            document_id=document_id,
+            status=DocumentStatus.COMPLETED,
+            extracted_text=text_for_downstream,
+            ocr_result=ocr_result_data,
+            classification_result=classification_dict,
+            extraction_result=extraction_dict,
+            priority_result=priority_dict,
+            summary_result=summary_dict,
+            rag_chunks=rag_chunks,
+            rag_indexed=rag_indexed
+        )
+        
+        if not save_success:
+            raise ProcessingError("Database Save", "Failed to save processing results to database")
+        
+        logger.info(f"✅ Document {document_id} successfully processed and indexed")
 
-        # Step 9: Emit completion events
+        # Step 9: Emit completion events (all data already saved in batch)
         await emit_processing_progress_update(user_id, processing_id, document_id, 100, "completed", "Document processing completed")
 
-        # Emit document processed event
+        # Emit document processed event (reuse dicts from above)
         await emit_document_processed(user_id, {
             "id": document_id,
             "title": document.filename,
-            "category": classification_result.get('category', 'GENERAL'),
+            "category": classification_dict.get('category', 'GENERAL'),
             "status": "COMPLETED",
-            "priority": priority_result.get('priority_score', 5),
-            "summary": summary_result.get('summary', 'Processing completed successfully'),
-            "confidence": classification_result.get('confidence', 0.95)
+            "priority": priority_dict.get('priority_score', 5),
+            "summary": summary_dict.get('executive_summary', 'Processing completed successfully'),
+            "confidence": classification_dict.get('confidence', 0.95)
         })
 
         # Send completion notification

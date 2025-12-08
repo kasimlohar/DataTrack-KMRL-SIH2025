@@ -234,12 +234,11 @@ async def upload_document(
         except Exception:
             logger.debug("SSE push failed (no subscribers?)")
 
-        # Return document metadata
+        # ⚡ OPTIMIZED: Get updated document (SSE already notified frontend)
         document = await doc_service.get_document(db_document_id, user_id)
         if not document:
-            return make_error(404, "Document not found after creation")
+            return make_error(404, "Document not found after processing")
 
-        # Convert Pydantic model to dict for JSON response (mode='json' serializes datetime)
         return JSONResponse(status_code=200, content={"success": True, "data": document.model_dump(mode='json'), "message": "Uploaded and processed"})
 
     except HTTPException:
