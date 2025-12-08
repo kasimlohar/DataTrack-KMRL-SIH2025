@@ -409,12 +409,14 @@ class EmbeddingsService:
             search_results = []
             for match in results.get("matches", []):
                 result = {
-                    "document_id": match["id"],
+                    "id": match["id"],  # Vector ID (e.g., "doc_id:chunk:0")
+                    "document_id": match["id"],  # Keep for backward compatibility
                     "score": match["score"],
                 }
                 if include_metadata and "metadata" in match:
                     result["metadata"] = match["metadata"]
                     result["snippet"] = match["metadata"].get("text_preview", "")
+                    result["text"] = match["metadata"].get("text_preview", "")  # For RAG context building
 
                 search_results.append(result)
 
