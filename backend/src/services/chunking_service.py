@@ -16,7 +16,7 @@ class ChunkingService:
     Default: 1000 words per chunk with 200-word overlap.
     """
 
-    def __init__(self, chunk_size: int = 1000, overlap: int = 200):
+    def __init__(self, chunk_size: int = 100, overlap: int = 20):
         """
         Initialize chunking service.
 

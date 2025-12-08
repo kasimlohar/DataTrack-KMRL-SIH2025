@@ -522,6 +522,34 @@ class EmbeddingsService:
             logger.error(f"Batch delete failed: {e}")
             return 0
 
+    async def delete_document_vectors(self, document_id: str) -> bool:
+        """
+        Delete all vectors for a document (for re-indexing).
+        This deletes vectors with IDs starting with document_id:chunk:
+        
+        Args:
+            document_id: Document UUID
+            
+        Returns:
+            bool: Success status
+        """
+        if not self.pinecone_index:
+            logger.warning("Pinecone index not available for vector deletion")
+            return False
+            
+        try:
+            # Use delete with filter to remove all chunks for this document
+            # Vector IDs follow pattern: {document_id}:chunk:{chunk_index}
+            await asyncio.to_thread(
+                self.pinecone_index.delete,
+                filter={"document_id": document_id}
+            )
+            logger.info(f"Deleted all vectors for document {document_id}")
+            return True
+        except Exception as e:
+            logger.error(f"Error deleting vectors for document {document_id}: {e}")
+            return False
+
     # ==================== Utility Methods ====================
 
     def _get_cache_key(self, text: str, task_type: str) -> str:

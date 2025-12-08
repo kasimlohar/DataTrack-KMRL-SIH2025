@@ -19,7 +19,7 @@ class RAGIndexingService:
         self.embeddings_service = get_embeddings_service()
         self.doc_service = get_document_service()
 
-    async def index_document(self, document_id: str, force_reindex: bool = False):
+    async def index_document(self, document_id: str, user_id: str = None, force_reindex: bool = False):
         """
         Index a document for RAG:
         1. Fetch document text
@@ -29,16 +29,17 @@ class RAGIndexingService:
 
         Args:
             document_id: UUID of document to index
+            user_id: User ID for RLS compliance when fetching document
             force_reindex: If True, re-index even if already indexed
 
         Raises:
             ValueError: If document not found or has no text
         """
         try:
-            # Get document
-            doc = await self.doc_service.get_document(document_id)
+            # Get document with user context for RLS
+            doc = await self.doc_service.get_document(document_id, user_id=user_id)
             if not doc:
-                raise ValueError(f"Document {document_id} not found")
+                raise ValueError(f"Document {document_id} not found (user_id: {user_id})")
 
             if not doc.extracted_text:
                 raise ValueError(f"Document {document_id} has no extracted text")
@@ -50,6 +51,16 @@ class RAGIndexingService:
                 return
 
             logger.info(f"Starting RAG indexing for document {document_id}")
+
+            # If force_reindex, clean up existing chunks first
+            if force_reindex and is_indexed:
+                logger.info(f"Force reindex: cleaning up existing chunks for {document_id}")
+                try:
+                    await self.doc_service.delete_document_chunks(document_id)
+                    await self.embeddings_service.delete_document_vectors(document_id)
+                except Exception as e:
+                    logger.warning(f"Error cleaning up existing chunks: {e}")
+                    # Continue anyway
 
             # Chunk document
             chunks = await self.chunking_service.chunk_document(

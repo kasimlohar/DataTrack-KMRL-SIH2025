@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -49,22 +48,19 @@ const Logo = ({
 }: LogoProps) => {
   // Use proportional size for sidebar/login
   const { width, height } = size === "proportional" ? sizeConfig.proportional : sizeConfig[size][variant];
-  const logoSrc = `/logos/datatrack-${variant}.png`;
-
+  // Temporary fallback while logo images are being created
   const imageElement = (
-    <Image
-      src={logoSrc}
-      alt="DataTrack KMRL - Document Management System"
-      width={width}
-      height={height}
+    <div
       className={cn(
-        "object-contain",
+        "flex items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold",
         clickable && "transition-opacity hover:opacity-80",
         className
       )}
-      priority
+      style={{ width: `${width}px`, height: `${height}px`, fontSize: variant === "icon" ? "12px" : "16px" }}
       aria-label="DataTrack KMRL Logo"
-    />
+    >
+      {variant === "icon" ? "DT" : "DataTrack"}
+    </div>
   );
 
   // Add text layout

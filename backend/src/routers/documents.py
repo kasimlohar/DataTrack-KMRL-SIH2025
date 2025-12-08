@@ -383,6 +383,68 @@ async def get_download_url(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/{document_id}/stream")
+async def download_document_stream(
+    request: Request,
+    document_id: str,
+    doc_service: DocumentService = Depends(get_document_service_dep),
+    current_user: Dict = Depends(require_role(["user", "admin"])),
+    settings=Depends(get_settings_dep)
+):
+    """
+    Stream download a document directly (bypasses presigned URL).
+    
+    This endpoint streams the file content directly from S3 through the API,
+    which is useful for authenticated downloads without exposing presigned URLs.
+    """
+    user_id = current_user["id"]
+    try:
+        # Get document metadata with permission check
+        document = await doc_service.get_document(document_id, user_id)
+        if not document:
+            raise HTTPException(status_code=404, detail="Document not found")
+        if not document.s3_key:
+            raise HTTPException(status_code=400, detail="Document has no storage key")
+
+        # Stream file from S3
+        s3_client = make_s3_client()
+        
+        try:
+            # Get object from S3
+            response = s3_client.get_object(
+                Bucket=settings.S3_BUCKET,
+                Key=document.s3_key
+            )
+            
+            # Create streaming response
+            def iter_file():
+                try:
+                    # Read in chunks from S3 response body\n                    while True:\n                        chunk = response['Body'].read(8192)\n                        if not chunk:\n                            break
+                        yield chunk
+                finally:
+                    response['Body'].close()
+            
+            # Return streaming response with proper headers
+            return StreamingResponse(
+                iter_file(),
+                media_type=document.content_type or "application/octet-stream",
+                headers={
+                    "Content-Disposition": f'attachment; filename="{document.filename}"',
+                    "Content-Length": str(document.file_size or 0)
+                }
+            )
+            
+        except Exception as s3_error:
+            logger.error(f"S3 download error for document {document_id}: {s3_error}")
+            raise HTTPException(status_code=500, detail="Failed to download file from storage")
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception(f"Document stream download failed for {document_id}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/{document_id}/entities")
 async def get_document_entities(
     request: Request,

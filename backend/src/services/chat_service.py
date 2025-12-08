@@ -70,7 +70,11 @@ class ChatService:
             top_3_documents = retrieved_documents[:3]
 
             if not top_3_documents:
-                # No documents found
+                # No documents found - add debug info
+                logger.warning(f"No documents found for query '{user_message[:50]}...' by user {user_id}")
+                logger.warning(f"Retrieved documents count: {len(retrieved_documents)}")
+                logger.warning(f"Document filters applied: {document_filters}")
+                
                 no_context_response = (
                     "I don't have any relevant documents in the knowledge base to answer your question. "
                     "Please upload relevant documents first or rephrase your question."
@@ -146,7 +150,15 @@ Please provide a helpful answer based ONLY on the context above. Cite the docume
             )
 
             # 6. Extract source citations
+            # Debug: Log what document IDs are being passed to extract_source_citations
+            for i, doc in enumerate(top_3_documents):
+                logger.info(f"Document {i+1} passed to extract_source_citations: document_id={doc.get('document_id')}, filename={doc.get('filename')}")
+            
             sources = extract_source_citations(top_3_documents, limit=3)
+            
+            # Debug: Log what sources are being returned to frontend
+            for i, source in enumerate(sources):
+                logger.info(f"Source {i+1} being sent to frontend: document_id={source.get('document_id')}, filename={source.get('filename')}")
 
             logger.info(
                 f"✅ Chat response generated with {len(sources)} sources "

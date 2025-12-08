@@ -51,9 +51,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           "low"
         ),
         createComplianceNotification(
-          "Compliance Review Required",
-          "Monthly compliance review is due in 3 days. Please review pending documents.",
-          "high",
+          "AI Assistant Available",
+          "Ask the AI Assistant questions about your documents and get instant answers.",
+          "info",
           "/dashboard/compliance"
         ),
         // Processing error removed - will show real errors from API

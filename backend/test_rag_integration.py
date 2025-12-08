@@ -8,6 +8,7 @@ Usage:
 
 import asyncio
 import sys
+import uuid
 from pathlib import Path
 
 # Add src to path
@@ -65,7 +66,7 @@ async def test_rag_workflow():
             result = await chat_service.chat(
                 user_message=test_query,
                 conversation_id=None,
-                user_id="test-user-123",
+                user_id=str(uuid.uuid4()),  # Use proper UUID format
                 document_filters=None,
                 top_k=3
             )
@@ -125,6 +126,9 @@ async def test_document_indexing_only():
 
         for i, doc in enumerate(docs[:3]):
             print(f"\n[{i+1}] Indexing: {doc.filename}")
+            if not doc.extracted_text or not doc.extracted_text.strip():
+                print(f"    ⚠️  Skipped: No extracted text")
+                continue
             try:
                 await indexing_service.index_document(
                     document_id=doc.id,

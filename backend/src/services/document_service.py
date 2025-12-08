@@ -1111,6 +1111,74 @@ class DocumentService:
             logger.error(f"Error saving embedding metadata for document {document_id}: {e}")
             return False
 
+    async def delete_document_chunks(self, document_id: str) -> bool:
+        """
+        Delete all chunks for a document (for re-indexing).
+
+        Args:
+            document_id: Document UUID
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping chunk deletion")
+                return False
+
+            def _delete_chunks():
+                return self.supabase.table('document_chunks').delete().eq('document_id', document_id).execute()
+            
+            result = await run_sync(_delete_chunks)
+            logger.info(f"Deleted chunks for document {document_id}")
+            return True
+
+        except Exception as e:
+            logger.error(f"Error deleting chunks for document {document_id}: {e}")
+            return False
+
+    async def update_document_index_status(
+        self,
+        document_id: str,
+        is_rag_indexed: bool,
+        chunk_count: int = 0
+    ) -> bool:
+        """
+        Update document RAG indexing status.
+
+        Args:
+            document_id: Document UUID
+            is_rag_indexed: Whether document is indexed for RAG
+            chunk_count: Number of chunks created
+
+        Returns:
+            bool: Success status
+        """
+        try:
+            if not self.supabase:
+                logger.warning("Supabase unavailable - skipping index status update")
+                return False
+
+            def _update_status():
+                return self.supabase.table('documents').update({
+                    'is_rag_indexed': is_rag_indexed,
+                    'chunk_count': chunk_count,
+                    'updated_at': datetime.utcnow().isoformat()
+                }).eq('id', document_id).execute()
+            
+            result = await run_sync(_update_status)
+            
+            if result.data:
+                logger.info(f"Updated RAG index status for document {document_id}: indexed={is_rag_indexed}, chunks={chunk_count}")
+                return True
+            else:
+                logger.error(f"Document {document_id} not found for index status update")
+                return False
+
+        except Exception as e:
+            logger.error(f"Error updating index status for document {document_id}: {e}")
+            return False
+
     # =============================================
     # HEALTH CHECK
     # =============================================

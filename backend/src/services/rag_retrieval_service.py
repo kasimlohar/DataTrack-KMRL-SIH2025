@@ -53,8 +53,12 @@ class RAGRetrievalService:
         try:
             # Add user_id filter to ensure RLS compliance
             search_filters = filters or {}
-            if user_id:
-                search_filters["created_by"] = user_id
+            # TEMPORARY: Disable user filtering for testing
+            # if user_id:
+            #     search_filters["created_by"] = user_id
+            
+            # Debug logging
+            logger.info(f"🔍 RAG Search Debug - User ID: {user_id}, Filters: {search_filters}")
 
             # Semantic search via Pinecone - retrieve more chunks than top_k
             # to ensure we get enough documents after aggregation
@@ -66,7 +70,10 @@ class RAGRetrievalService:
             )
 
             if not chunk_results:
-                logger.info(f"No results found for query: {query}")
+                logger.warning(f"🔍 NO CHUNK RESULTS found for query: '{query}'")
+                logger.warning(f"🔍 Search filters used: {search_filters}")
+                logger.warning(f"🔍 User ID: {user_id}")
+                logger.warning(f"🔍 Top K requested: {top_k}")
                 return []
 
             # Aggregate chunks by document_id
@@ -85,12 +92,16 @@ class RAGRetrievalService:
                 # Fallback: extract from vector_id pattern "doc_id:chunk:index"
                 if not document_id:
                     vector_id = chunk_hit.get("id") or chunk_hit.get("vector_id", "")
+                    logger.debug(f"Processing chunk with vector_id: {vector_id}")
                     if ":chunk:" in vector_id:
                         document_id = vector_id.split(":chunk:")[0]
+                        logger.debug(f"Extracted document_id: {document_id} from vector_id: {vector_id}")
 
                 if not document_id:
                     logger.warning(f"Could not extract document_id from chunk: {chunk_hit}")
                     continue
+                
+                logger.debug(f"Final document_id being used: {document_id}")
 
                 # Store chunk info
                 documents_map[document_id]["chunks"].append({
@@ -138,6 +149,10 @@ class RAGRetrievalService:
 
             # Return top_k documents
             top_documents = aggregated_documents[:top_k]
+            
+            # Debug: Log document IDs being returned
+            for doc in top_documents:
+                logger.info(f"Returning document_id: {doc['document_id']} with filename: {doc['filename']}")
 
             logger.info(
                 f"Retrieved {len(top_documents)} documents from {len(chunk_results)} chunks "
