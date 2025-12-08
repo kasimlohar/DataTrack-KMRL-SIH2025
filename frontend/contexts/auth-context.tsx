@@ -2,6 +2,8 @@
 
 import { AuthService, type AuthUser } from '@/lib/auth'
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import { User } from '@supabase/supabase-js'
+import { UserRole } from '@/lib/rbac'
 
 /**
  * Minimal local typing for the auth result returned by AuthService methods.
@@ -15,37 +17,51 @@ interface AuthResult {
 }
 
 interface AuthContextType {
-  user: AuthUser | null
+  user: User | null
+  role: UserRole | null
   loading: boolean
   error: string | null
   signIn: (email: string, password: string) => Promise<AuthResult>
   signUp: (email: string, password: string, name?: string) => Promise<AuthResult>
   signOut: () => Promise<void>
   clearError: () => void
+  refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null)
+  const [user, setUser] = useState<User | null>(null)
+  const [role, setRole] = useState<UserRole | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    // Get initial user
-    AuthService.getCurrentUser()
-      .then(setUser)
-      .catch((err) => {
-        console.error('Failed to get current user:', err)
-        setError('Failed to load user session')
-        setUser(null)
-      })
-      .finally(() => setLoading(false))
+  const loadUser = async () => {
+    try {
+      const currentUser = await AuthService.getCurrentUser()
+      setUser(currentUser)
 
-    // Listen for auth changes
+      if (currentUser) {
+        const userRole = currentUser.user_metadata?.role as UserRole || 'viewer'
+        setRole(userRole)
+      } else {
+        setRole(null)
+      }
+    } catch (error) {
+      console.error('Failed to load user:', error)
+      setUser(null)
+      setRole(null)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadUser()
+
     const { data: { subscription } } = AuthService.onAuthStateChange((newUser) => {
       setUser(newUser)
-      setError(null) // Clear errors on successful auth state change
+      setError(null)
     })
 
     return () => subscription.unsubscribe()
@@ -55,7 +71,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setError(null)
       const result = await AuthService.signIn(email, password)
-      // User state will be updated via onAuthStateChange
       return result as unknown as AuthResult
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Sign in failed'
@@ -68,7 +83,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setError(null)
       const result = await AuthService.signUp(email, password, name)
-      // User state will be updated via onAuthStateChange
       return result as unknown as AuthResult
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Sign up failed'
@@ -81,7 +95,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setError(null)
       await AuthService.signOut()
-      // User state will be updated via onAuthStateChange
+      setUser(null)
+      setRole(null)
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Sign out failed'
       setError(errorMessage)
@@ -94,7 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, error, signIn, signUp, signOut, clearError }}>
+    <AuthContext.Provider value={{ user, role, loading, error, signIn, signUp, signOut, clearError, refreshUser: loadUser }}>
       {children}
     </AuthContext.Provider>
   )
