@@ -48,6 +48,13 @@ export function Sidebar() {
     allowedRoutes.some(route => item.href.startsWith(route.path))
   );
 
+  // Debug logging
+  if (process.env.NODE_ENV === 'development') {
+    console.log('Sidebar - Current Role:', role);
+    console.log('Sidebar - Allowed Routes:', allowedRoutes.map(r => r.path));
+    console.log('Sidebar - Navigation Items:', navigationItems.map(n => n.title));
+  }
+
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card">
       <div className="flex-1 overflow-auto py-4">

@@ -39,11 +39,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadUser = async () => {
     try {
       const currentUser = await AuthService.getCurrentUser()
-      setUser(currentUser)
+      setUser(currentUser as any)
 
       if (currentUser) {
-        const userRole = currentUser.user_metadata?.role as UserRole || 'viewer'
+        const userRole = currentUser.role as UserRole || 'viewer'
         setRole(userRole)
+
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Auth Context - User Role:', userRole)
+        }
       } else {
         setRole(null)
       }
