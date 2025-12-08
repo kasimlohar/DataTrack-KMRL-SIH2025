@@ -181,29 +181,42 @@ const LoginPage = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full text-xs"
-                  onClick={() => quickLogin("admin@kmrl.gov.in", "admin123")}
+                  className="w-full text-xs justify-between"
+                  onClick={() => quickLogin("admin@kmrl.gov.in", "Demo@123")}
                   disabled={loading}
                 >
-                  admin@kmrl.gov.in
+                  <span>admin@kmrl.gov.in</span>
+                  <span className="text-[10px] text-muted-foreground">Admin</span>
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full text-xs"
-                  onClick={() => quickLogin("test@kmrl.co.in", "password123")}
+                  className="w-full text-xs justify-between"
+                  onClick={() => quickLogin("safety@kmrl.gov.in", "Demo@123")}
                   disabled={loading}
                 >
-                  test@kmrl.co.in
+                  <span>safety@kmrl.gov.in</span>
+                  <span className="text-[10px] text-muted-foreground">Officer</span>
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full text-xs"
-                  onClick={() => quickLogin("safety@kmrl.gov.in", "safety123")}
+                  className="w-full text-xs justify-between"
+                  onClick={() => quickLogin("ops.staff@kmrl.gov.in", "Demo@123")}
                   disabled={loading}
                 >
-                  safety@kmrl.gov.in
+                  <span>ops.staff@kmrl.gov.in</span>
+                  <span className="text-[10px] text-muted-foreground">Staff</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-xs justify-between"
+                  onClick={() => quickLogin("maint.staff@kmrl.gov.in", "Demo@123")}
+                  disabled={loading}
+                >
+                  <span>maint.staff@kmrl.gov.in</span>
+                  <span className="text-[10px] text-muted-foreground">Staff</span>
                 </Button>
               </div>
             </div>

@@ -401,7 +401,7 @@ export function NotificationCenter({ className }: NotificationCenterProps) {
                   variant="ghost"
                   size="sm"
                   className="text-xs"
-                  onClick={() => window.location.href = '/dashboard/notifications'}
+                  onClick={() => window.location.href = '/notifications'}
                 >
                   View all notifications
                 </Button>
