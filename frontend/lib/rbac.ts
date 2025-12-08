@@ -23,6 +23,9 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   { path: '/search', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Search & Browse' },
   { path: '/document', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Documents' },
 
+  // AI Assistant (all authenticated users)
+  { path: '/rag', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'AI Assistant' },
+
   // Management Pages (higher roles)
   { path: '/compliance', roles: ['admin', 'manager', 'officer'], title: 'Compliance' },
   { path: '/analytics', roles: ['admin', 'manager'], title: 'Analytics' },

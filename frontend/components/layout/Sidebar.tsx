@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   Upload,
   Search,
-  FileText,
   Shield,
   Settings,
   Users,
@@ -17,59 +16,16 @@ import {
   MessageSquare
 } from "lucide-react";
 
-<<<<<<< HEAD
-const navigationItems = [
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Upload Documents",
-    href: "/upload",
-    icon: Upload,
-  },
-  {
-    title: "Search & Browse",
-    href: "/search",
-    icon: Search,
-  },
-  {
-    title: "Compliance",
-    href: "/compliance",
-    icon: MessageSquare,
-  },
-  {
-    title: "Analytics",
-    href: "/analytics",
-    icon: BarChart3,
-  },
-  {
-    title: "AI Assistant",
-    href: "/rag",
-    icon: MessageSquare,
-  },
-  {
-    title: "User Management",
-    href: "/users",
-    icon: Users,
-  },
-  {
-    title: "Settings",
-    href: "/settings",
-    icon: Settings,
-  },
-=======
-// ✅ FIX: Match RBAC config paths exactly
+// ✅ All navigation items (RBAC will filter based on role)
 const allNavigationItems = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { title: "Upload Documents", href: "/upload", icon: Upload },
   { title: "Search & Browse", href: "/search", icon: Search },
+  { title: "AI Assistant", href: "/rag", icon: MessageSquare },
   { title: "Compliance", href: "/compliance", icon: Shield },
   { title: "Analytics", href: "/analytics", icon: BarChart3 },
   { title: "User Management", href: "/users", icon: Users },
   { title: "Settings", href: "/settings", icon: Settings },
->>>>>>> fix/db-users
 ];
 
 export function Sidebar() {

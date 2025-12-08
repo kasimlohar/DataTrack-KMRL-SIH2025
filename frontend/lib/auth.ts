@@ -105,17 +105,31 @@ export class AuthService {
   static async getToken(): Promise<string | null> {
     try {
       const session = await this.getSession()
-      if (!session) return null
-
-      // Fetch role from public.users table
-      const { data: userProfile } = await supabase
-        .from('users')
-        .select('role')
-        .eq('id', session.user.id)
-        .maybeSingle()
+      if (!session) {
+        console.warn('No session found')
+        return null
+      }
 
       const userId = session.user.id
-      const role = userProfile?.role || 'viewer'
+
+      // Try to fetch role from public.users table
+      const { data: userProfile, error } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', userId)
+        .maybeSingle()
+
+      if (error) {
+        console.warn('Error fetching user role for token:', error)
+      }
+
+      // Fallback: Try user_metadata if DB fetch fails
+      const role = userProfile?.role ||
+                   session.user.user_metadata?.role ||
+                   session.user.app_metadata?.role ||
+                   'viewer'
+
+      console.log('🔐 Token generated:', { userId: userId.substring(0, 8), role })
 
       // Return demo token format instead of Supabase JWT
       return `demo:${userId}:${role}`
