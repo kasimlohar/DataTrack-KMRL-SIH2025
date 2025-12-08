@@ -12,10 +12,16 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+<<<<<<< HEAD
 import { Logo } from "@/components/ui/logo";
 import { useAuth } from "@/contexts/auth-context";
 import { getRoleDisplayName, getRoleBadgeColor } from "@/lib/rbac";
 import { LogOut, Settings, User } from "lucide-react";
+=======
+import { Bell, LogOut, Settings, User } from "lucide-react";
+import { useAuth } from "@/contexts/auth-context";
+import { getRoleDisplayName, getRoleBadgeColor } from "@/lib/rbac";
+>>>>>>> 8021adbe96ba6b2bbbd681cc952a4eae3f626b52
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
