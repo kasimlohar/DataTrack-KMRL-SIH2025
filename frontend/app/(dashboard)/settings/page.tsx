@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/contexts/language-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function SettingsPage() {
+  const { t } = useLanguage();
   const { toast } = useToast();
   
   // General Settings State
@@ -151,18 +153,18 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">System Settings</h1>
-          <p className="text-muted-foreground">Configure system preferences and operational parameters</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">{t('page.settings.title')}</h1>
+          <p className="text-lg text-muted-foreground">{t('upload.settings.description')}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExportConfig}>
-            <Copy className="h-4 w-4 mr-2" />
+          <Button variant="govt-outline" onClick={handleExportConfig}>
+            <Copy className="h-4 w-4" />
             Export Config
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="outline">
-                <RefreshCw className="h-4 w-4 mr-2" />
+              <Button variant="govt-outline">
+                <RefreshCw className="h-4 w-4" />
                 Reset All
               </Button>
             </AlertDialogTrigger>
@@ -275,8 +277,8 @@ export default function SettingsPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button onClick={() => handleSaveSettings("General")} className="w-full">
-                  <Save className="h-4 w-4 mr-2" />
+                <Button variant="govt" onClick={() => handleSaveSettings("General")} className="w-full">
+                  <Save className="h-4 w-4" />
                   Save General Settings
                 </Button>
               </CardContent>
@@ -441,8 +443,8 @@ export default function SettingsPage() {
                   ))}
                 </div>
               </div>
-              <Button onClick={() => handleSaveSettings("Notification")} className="w-full">
-                <Save className="h-4 w-4 mr-2" />
+              <Button variant="govt" onClick={() => handleSaveSettings("Notification")} className="w-full">
+                <Save className="h-4 w-4" />
                 Save Notification Settings
               </Button>
             </CardContent>
@@ -610,8 +612,8 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </div>
-          <Button onClick={() => handleSaveSettings("Security")} className="w-full">
-            <Save className="h-4 w-4 mr-2" />
+          <Button variant="govt" onClick={() => handleSaveSettings("Security")} className="w-full">
+            <Save className="h-4 w-4" />
             Save Security Settings
           </Button>
         </TabsContent>
@@ -784,8 +786,8 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </div>
-          <Button onClick={() => handleSaveSettings("Processing")} className="w-full">
-            <Save className="h-4 w-4 mr-2" />
+          <Button variant="govt" onClick={() => handleSaveSettings("Processing")} className="w-full">
+            <Save className="h-4 w-4" />
             Save Processing Settings
           </Button>
         </TabsContent>
@@ -899,8 +901,8 @@ export default function SettingsPage() {
                   </div>
                 </div>
               )}
-              <Button onClick={() => handleSaveSettings("AI")} className="w-full">
-                <Save className="h-4 w-4 mr-2" />
+              <Button variant="govt" onClick={() => handleSaveSettings("AI")} className="w-full">
+                <Save className="h-4 w-4" />
                 Save AI Settings
               </Button>
             </CardContent>
@@ -1019,8 +1021,8 @@ export default function SettingsPage() {
                 </Button>
               </div>
 
-              <Button onClick={() => handleSaveSettings("Backup")} className="w-full">
-                <Save className="h-4 w-4 mr-2" />
+              <Button variant="govt" onClick={() => handleSaveSettings("Backup")} className="w-full">
+                <Save className="h-4 w-4" />
                 Save Backup Settings
               </Button>
             </CardContent>

@@ -112,24 +112,24 @@ export default function UserProfilePage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Profile Settings</h1>
-          <p className="text-muted-foreground">Manage your account settings and preferences</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">Profile Settings</h1>
+          <p className="text-lg text-muted-foreground">Manage your account settings and preferences</p>
         </div>
         <div className="flex gap-2">
           {isEditingProfile ? (
             <>
-              <Button variant="outline" onClick={() => setIsEditingProfile(false)}>
-                <X className="h-4 w-4 mr-2" />
+              <Button variant="govt-outline" onClick={() => setIsEditingProfile(false)}>
+                <X className="h-4 w-4" />
                 Cancel
               </Button>
-              <Button onClick={handleSaveProfile}>
-                <Save className="h-4 w-4 mr-2" />
+              <Button variant="govt" onClick={handleSaveProfile}>
+                <Save className="h-4 w-4" />
                 Save Changes
               </Button>
             </>
           ) : (
-            <Button onClick={() => setIsEditingProfile(true)}>
-              <Edit2 className="h-4 w-4 mr-2" />
+            <Button variant="govt" onClick={() => setIsEditingProfile(true)}>
+              <Edit2 className="h-4 w-4" />
               Edit Profile
             </Button>
           )}
@@ -413,8 +413,8 @@ export default function UserProfilePage() {
                     <p className="text-sm text-muted-foreground">
                       Generate backup codes in case you lose access to your phone
                     </p>
-                    <Button variant="outline" size="sm">
-                      <Download className="h-4 w-4 mr-2" />
+                    <Button variant="govt-outline" size="sm">
+                      <Download className="h-4 w-4" />
                       Generate Codes
                     </Button>
                   </div>

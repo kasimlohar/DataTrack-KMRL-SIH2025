@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/contexts/language-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -119,6 +120,7 @@ const departmentStats = [
 ];
 
 export default function UserManagementPage() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState(mockUsers);
   const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -303,16 +305,16 @@ export default function UserManagementPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">User Management</h1>
-          <p className="text-muted-foreground">Manage user accounts, roles, and permissions</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">User Management</h1>
+          <p className="text-lg text-muted-foreground">Manage user accounts, roles, and permissions</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleBulkExport} disabled={selectedUsers.length === 0}>
-            <Download className="h-4 w-4 mr-2" />
+          <Button variant="govt-outline" onClick={handleBulkExport} disabled={selectedUsers.length === 0}>
+            <Download className="h-4 w-4" />
             Export ({selectedUsers.length})
           </Button>
-          <Button onClick={() => setIsAddUserOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
+          <Button variant="govt" onClick={() => setIsAddUserOpen(true)}>
+            <Plus className="h-4 w-4" />
             Add User
           </Button>
         </div>
@@ -556,30 +558,30 @@ export default function UserManagementPage() {
                       <TableCell className="font-medium">{permission.category}</TableCell>
                       <TableCell>
                         {permission.admin ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
+                          <UserCheck className="h-4 w-4 text-primary" />
                         ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
+                          <UserX className="h-4 w-4 text-destructive" />
                         )}
                       </TableCell>
                       <TableCell>
                         {permission.manager ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
+                          <UserCheck className="h-4 w-4 text-primary" />
                         ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
+                          <UserX className="h-4 w-4 text-destructive" />
                         )}
                       </TableCell>
                       <TableCell>
                         {permission.user ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
+                          <UserCheck className="h-4 w-4 text-primary" />
                         ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
+                          <UserX className="h-4 w-4 text-destructive" />
                         )}
                       </TableCell>
                       <TableCell>
                         {permission.viewer ? (
-                          <UserCheck className="h-4 w-4 text-green-600" />
+                          <UserCheck className="h-4 w-4 text-primary" />
                         ) : (
-                          <UserX className="h-4 w-4 text-red-600" />
+                          <UserX className="h-4 w-4 text-destructive" />
                         )}
                       </TableCell>
                     </TableRow>
