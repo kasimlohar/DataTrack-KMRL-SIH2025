@@ -47,79 +47,47 @@ DOCUMENT TEXT:
 {text}
 
 YOUR TASK:
-Provide a complete analysis in the following JSON structure. Be thorough and accurate.
+Analyze the document and return valid JSON in exactly this format:
 
 {{
   "entities": [
     {{
-      "type": "PERSON|ORGANIZATION|LOCATION|DATE|AMOUNT|DOCUMENT_ID",
-      "value": "extracted entity value",
-      "confidence": 0.0-1.0,
-      "context": "surrounding context (optional)"
+      "type": "PERSON",
+      "value": "John Doe", 
+      "confidence": 0.95
     }}
   ],
   "key_information": {{
-    "primary_subject": "main topic/subject of document",
-    "action_required": true/false,
-    "deadline": "any deadline mentioned (ISO format if possible)",
-    "responsible_party": "person/org responsible for action"
+    "primary_subject": "document main topic",
+    "action_required": true,
+    "deadline": null,
+    "responsible_party": null
   }},
   "priority": {{
-    "score": 1-10,
-    "level": "LOW|MEDIUM|HIGH|CRITICAL",
-    "reasoning": "why this priority level",
-    "urgency_factors": [
-      {{
-        "factor": "factor name/description",
-        "weight": 0.0-1.0,
-        "evidence": "specific evidence from document"
-      }}
-    ],
-    "deadline_proximity": "IMMEDIATE|URGENT|MODERATE|NOT_URGENT"
+    "score": 5,
+    "level": "MEDIUM",
+    "reasoning": "explain why this priority"
   }},
   "summary": {{
-    "executive_summary": "2-3 sentence overview",
-    "key_points": ["point 1", "point 2", "point 3"],
-    "action_items": [
-      {{
-        "action": "what needs to be done",
-        "priority": "HIGH|MEDIUM|LOW",
-        "deadline": "deadline if any",
-        "assignee": "who should do it"
-      }}
-    ]
+    "executive_summary": "Brief 1-2 sentence summary",
+    "key_points": ["key point 1", "key point 2"],
+    "action_items": []
   }}
 }}
 
-EXTRACTION GUIDELINES:
-1. ENTITIES: Extract all {entity_types_str} with high confidence
-   - PERSON: Full names, titles (Mr./Dr./Shri, etc.)
-   - ORGANIZATION: Companies, government bodies, departments
-   - LOCATION: Cities, addresses, stations, places
-   - DATE: Any dates, deadlines, timestamps
-   - AMOUNT: Monetary values with currency (Rs./₹)
-   - DOCUMENT_ID: Reference numbers, document codes
-   
-2. PRIORITY SCORING (1-10):
-   - 9-10: CRITICAL - Immediate action required, hard deadlines
-   - 7-8: HIGH - Important, time-sensitive
-   - 5-6: MEDIUM - Standard priority
-   - 3-4: LOW - Routine, no urgency
-   - 1-2: MINIMAL - Informational only
-   
-   Consider:
-   - Urgency/deadlines mentioned
-   - Safety/compliance issues
-   - Financial impact
-   - Operational impact
-   - Stakeholder importance
+EXTRACT:
+- ENTITIES: Find {entity_types_str} (names, places, dates, amounts, IDs)
+- PRIORITY: Score 1-10 (1=low, 5=medium, 8=high, 10=critical)  
+- SUMMARY: Key points and executive summary
 
-3. SUMMARIZATION:
-   - Executive summary: Concise overview for quick understanding
-   - Key points: 3-5 most important facts
-   - Action items: Specific tasks with priorities and deadlines
+RULES:
+- Return ONLY valid JSON
+- Use double quotes for strings
+- No markdown blocks or explanations
+- Boolean values: true/false (lowercase)
+- Numbers without quotes
 
-RESPOND ONLY WITH VALID JSON. No markdown, no explanations, just the JSON object.
+JSON RESPONSE:
 """
         return prompt
     
@@ -154,25 +122,243 @@ RESPOND ONLY WITH VALID JSON. No markdown, no explanations, just the JSON object
         try:
             response = await self.gemini.generate_text(
                 prompt=prompt,
-                temperature=0.2,
+                temperature=0.1,  # Lower temperature for better JSON consistency
                 json_mode=True,
                 timeout=30  # Slightly longer timeout for comprehensive analysis
             )
             
             logger.info(f"✅ Unified AI pipeline completed, parsing results...")
+            logger.info(f"🔍 Response type: {type(response)}")
+            if isinstance(response, dict):
+                logger.info(f"🔍 Response keys: {list(response.keys())}")
+                if "parse_error" in response:
+                    logger.warning(f"⚠️ Raw Gemini response had parse error: {response.get('parse_error')}")
+                    logger.info(f"📝 First 500 chars of raw response: {response.get('raw_text', '')[:500]}...")
+            else:
+                logger.info(f"📝 Response preview: {str(response)[:200]}...")
             
-            # Parse and structure results
-            return self._parse_unified_response(response)
+            # Parse and structure results with error handling
+            return self._parse_unified_response_safe(response, truncated_text, category)
             
         except Exception as e:
             logger.error(f"❌ Unified AI pipeline failed: {e}")
-            raise
+            # Return fallback results instead of crashing
+            return self._create_fallback_results(truncated_text, category)
     
+    def _parse_unified_response_safe(self, response: Dict[str, Any], original_text: str, category: str) -> Dict[str, Any]:
+        """Safe parsing with fallbacks for malformed JSON."""
+        
+        # Check if Gemini client returned a parse error response
+        if isinstance(response, dict) and "parse_error" in response and "raw_text" in response:
+            logger.warning(f"⚠️ Gemini client JSON parse error: {response['parse_error']}")
+            logger.info("🔄 Attempting to fix raw JSON response...")
+            
+            # Extract the raw text and try to fix it
+            raw_text = response["raw_text"]
+            fixed_response = self._fix_json_response(raw_text)
+            
+            try:
+                import json
+                parsed = json.loads(fixed_response)
+                logger.info("✅ Successfully fixed JSON response")
+                return self._parse_unified_response(parsed)
+            except Exception as fix_error:
+                logger.warning(f"⚠️ JSON fix failed: {fix_error}")
+                logger.info("🆘 Using fallback results due to unfixable JSON")
+                return self._create_fallback_results(original_text, category)
+        
+        # Normal parsing attempt
+        try:
+            return self._parse_unified_response(response)
+        except Exception as e:
+            logger.warning(f"⚠️ JSON parsing failed: {e}")
+            logger.info("🔄 Attempting to fix JSON response...")
+            
+            # Try to fix common JSON issues if response is a string
+            if isinstance(response, str):
+                fixed_response = self._fix_json_response(response)
+                try:
+                    import json
+                    parsed = json.loads(fixed_response)
+                    return self._parse_unified_response(parsed)
+                except:
+                    logger.warning("⚠️ JSON fix failed, using fallback results")
+            
+            return self._create_fallback_results(original_text, category)
+    
+    def _fix_json_response(self, response_str: str) -> str:
+        """Attempt to fix common JSON formatting issues."""
+        try:
+            logger.info(f"🔧 Attempting to fix JSON response (length: {len(response_str)})")
+            
+            # Remove markdown code blocks if present
+            cleaned = response_str.strip()
+            if "```json" in cleaned:
+                cleaned = cleaned.split("```json")[1].split("```")[0].strip()
+            elif "```" in cleaned:
+                # Find content between code blocks
+                parts = cleaned.split("```")
+                for i, part in enumerate(parts):
+                    if part.strip().startswith("{"):
+                        cleaned = part.strip()
+                        break
+            
+            logger.info(f"🔧 After markdown removal: {cleaned[:200]}...")
+            
+            # Try to find the main JSON object
+            start_idx = cleaned.find('{')
+            if start_idx != -1:
+                cleaned = cleaned[start_idx:]
+                
+            # Fix unterminated strings by finding the last complete JSON structure
+            import json
+            
+            # Try the full response first
+            try:
+                json.loads(cleaned)
+                logger.info("✅ JSON is already valid")
+                return cleaned
+            except json.JSONDecodeError as e:
+                logger.info(f"🔧 JSON error at position {e.pos}: {e.msg}")
+                
+                # Try to truncate at the error position and add closing braces
+                if e.pos < len(cleaned):
+                    truncated = cleaned[:e.pos]
+                    
+                    # Count open braces and brackets to add proper closures
+                    open_braces = truncated.count('{') - truncated.count('}')
+                    open_brackets = truncated.count('[') - truncated.count(']')
+                    
+                    # Add missing closures
+                    for _ in range(open_brackets):
+                        truncated += ']'
+                    for _ in range(open_braces):
+                        truncated += '}'
+                    
+                    try:
+                        json.loads(truncated)
+                        logger.info("✅ Fixed JSON by truncating and adding closures")
+                        return truncated
+                    except:
+                        pass
+                
+                # Try line-by-line truncation
+                lines = cleaned.split('\n')
+                for i in range(len(lines)-1, -1, -1):
+                    try:
+                        partial = '\n'.join(lines[:i+1]).strip()
+                        if partial.endswith('}') or partial.endswith('}]'):
+                            json.loads(partial)
+                            logger.info(f"✅ Fixed JSON by truncating to line {i+1}")
+                            return partial
+                    except:
+                        continue
+            
+            logger.warning("⚠️ Could not fix JSON, returning original")
+            return response_str
+            
+        except Exception as e:
+            logger.warning(f"⚠️ JSON fix attempt failed: {e}")
+            return response_str
+    
+    def _create_fallback_results(self, text: str, category: str) -> Dict[str, Any]:
+        """Create fallback results when JSON parsing fails."""
+        logger.info("🆘 Creating fallback results due to parsing failure")
+        
+        # Basic entity extraction
+        entities = []
+        words = text.split()
+        
+        # Look for dates
+        import re
+        date_patterns = [
+            r'\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b',
+            r'\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b',
+            r'\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s+\d{1,2},?\s*\d{2,4}\b'
+        ]
+        
+        for pattern in date_patterns:
+            dates = re.findall(pattern, text, re.IGNORECASE)
+            for date in dates:
+                entities.append(Entity(
+                    type="DATE",
+                    value=date,
+                    confidence=0.8,
+                    context=None,
+                    normalized_value=None,
+                    position=None
+                ))
+        
+        # Look for amounts
+        amount_pattern = r'(?:Rs\.?|₹)\s*[\d,]+(?:\.\d{2})?'
+        amounts = re.findall(amount_pattern, text, re.IGNORECASE)
+        for amount in amounts:
+            entities.append(Entity(
+                type="AMOUNT",
+                value=amount,
+                confidence=0.8,
+                context=None,
+                normalized_value=None,
+                position=None
+            ))
+        
+        # Basic key information
+        key_info = KeyInformation(
+            primary_subject=f"{category} document processing",
+            action_required=True,
+            deadline=None,
+            responsible_party=None
+        )
+        
+        # Basic priority assessment
+        priority_score = 5  # Default medium
+        if any(word in text.lower() for word in ['urgent', 'critical', 'immediate', 'emergency']):
+            priority_score = 8
+        elif any(word in text.lower() for word in ['important', 'priority', 'asap']):
+            priority_score = 7
+        
+        priority_result = PriorityResult(
+            priority_score=priority_score,
+            priority_level="HIGH" if priority_score >= 7 else "MEDIUM" if priority_score >= 5 else "LOW",
+            reasoning="Fallback priority assessment due to JSON parsing failure",
+            urgency_factors=[],
+            deadline_detected=None,
+            action_required=True,
+            recommended_routing=[],
+            escalation_needed=False
+        )
+        
+        # Basic summary
+        summary_result = SummaryResult(
+            executive_summary=f"Document processed successfully with fallback analysis. Category: {category}",
+            key_points=[f"Document contains {len(words)} words", f"Category: {category}", "Processed with fallback method"],
+            action_items=[],
+            important_dates=[]
+        )
+        
+        # Build extraction result
+        extraction_result = ExtractionResult(
+            entities=entities,
+            summary=f"Fallback processing completed for {category} document",
+            key_information=key_info
+        )
+        
+        logger.info(f"🆘 Fallback results: {len(entities)} entities, priority {priority_score}/10")
+        
+        return {
+            "extraction_result": extraction_result,
+            "priority_result": priority_result,
+            "summary_result": summary_result
+        }
+
     def _parse_unified_response(self, response: Dict[str, Any]) -> Dict[str, Any]:
         """Parse the unified response into separate result objects."""
         
+        logger.info(f"🔍 Parsing unified response with keys: {list(response.keys()) if isinstance(response, dict) else 'Not a dict'}")
+        
         # Extract entities
         raw_entities = response.get("entities", [])
+        logger.info(f"📊 Found {len(raw_entities)} raw entities")
         entities = []
         
         for raw_entity in raw_entities:

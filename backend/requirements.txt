@@ -25,7 +25,8 @@ pinecone>=8.0.0
 # Database
 supabase>=2.9.0  # Updated for httpx compatibility
 sqlalchemy==2.0.23
-psycopg2-binary==2.9.9  # PostgreSQL adapter for SQLAlchemy
+# psycopg2-binary==2.9.9  # PostgreSQL adapter for SQLAlchemy (temporarily disabled)
+asyncpg>=0.29.0  # Alternative async PostgreSQL adapter
 
 # Utilities
 python-dotenv==1.0.1
