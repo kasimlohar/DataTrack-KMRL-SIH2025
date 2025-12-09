@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { documentAPI } from "@/lib/api-service";
+import { documentAPI, tasksAPI } from "@/lib/api-service";
 import {
   Calendar,
   Clock,
@@ -20,7 +20,10 @@ import {
   Shield,
   Star,
   Tag,
-  User
+  User,
+  CheckCircle,
+  XCircle,
+  AlertCircle
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -51,6 +54,10 @@ const DocumentViewerPage = () => {
   // ✅ FIX: Add real entities state with proper type
   const [entities, setEntities] = useState<ExtractedEntity[]>([]);
   const [loadingEntities, setLoadingEntities] = useState(false);
+  
+  // Task timeline state
+  const [taskTimeline, setTaskTimeline] = useState<any>(null);
+  const [loadingTimeline, setLoadingTimeline] = useState(false);
 
   // Fetch document data from API
   useEffect(() => {
@@ -69,6 +76,9 @@ const DocumentViewerPage = () => {
 
           // ✅ FIX: Fetch entities separately
           fetchEntities();
+          
+          // Fetch task timeline
+          fetchTaskTimeline();
         } else {
           console.error('❌ Invalid document response:', result);
           throw new Error('Invalid document data received');
@@ -112,6 +122,27 @@ const DocumentViewerPage = () => {
       setEntities([]);
     } finally {
       setLoadingEntities(false);
+    }
+  };
+
+  // Fetch task timeline for this document
+  const fetchTaskTimeline = async () => {
+    try {
+      setLoadingTimeline(true);
+      // Get tasks for this document
+      const response = await tasksAPI.getTasks({ document_id: id }) as any;
+      if (response.tasks && response.tasks.length > 0) {
+        // Get detailed timeline for the first task (most recent)
+        const taskId = response.tasks[0].id;
+        const timeline = await tasksAPI.getTask(taskId);
+        setTaskTimeline(timeline);
+      }
+    } catch (error) {
+      console.error('Failed to fetch task timeline:', error);
+      // Don't show error - tasks are optional
+      setTaskTimeline(null);
+    } finally {
+      setLoadingTimeline(false);
     }
   };
 
@@ -356,9 +387,10 @@ const DocumentViewerPage = () => {
 
           {/* Tabs */}
           <Tabs defaultValue="details" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="details">Details</TabsTrigger>
               <TabsTrigger value="ai-insights">AI Insights</TabsTrigger>
+              <TabsTrigger value="workflow">Workflow</TabsTrigger>
               <TabsTrigger value="history">History</TabsTrigger>
               <TabsTrigger value="compliance">Compliance</TabsTrigger>
             </TabsList>
@@ -451,6 +483,113 @@ const DocumentViewerPage = () => {
                       {document?.summary || document?.summary_result?.executive_summary || 'No summary available for this document.'}
                     </p>
                   </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="workflow">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Task Workflow</CardTitle>
+                  <CardDescription>Track the processing workflow for this document</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loadingTimeline ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                  ) : !taskTimeline ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>No workflow activity yet</p>
+                      <p className="text-sm mt-2">Task events will appear here as the document is processed</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* Task Info */}
+                      {taskTimeline.task && (
+                        <div className="p-4 rounded-lg border bg-muted/20">
+                          <div className="flex items-start justify-between mb-2">
+                            <h4 className="font-semibold">{taskTimeline.task.title}</h4>
+                            <Badge variant={
+                              taskTimeline.task.status === 'approved' ? 'default' :
+                              taskTimeline.task.status === 'rejected' ? 'destructive' :
+                              'secondary'
+                            }>
+                              {taskTimeline.task.status.replace('_', ' ')}
+                            </Badge>
+                          </div>
+                          {taskTimeline.task.description && (
+                            <p className="text-sm text-muted-foreground mb-2">
+                              {taskTimeline.task.description}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                            {taskTimeline.task.creator_email && (
+                              <span>Created by: {taskTimeline.task.creator_email}</span>
+                            )}
+                            {taskTimeline.task.assignee_email && (
+                              <span>Assigned to: {taskTimeline.task.assignee_email}</span>
+                            )}
+                            <span>Priority: {taskTimeline.task.priority}/10</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Timeline */}
+                      {taskTimeline.events && taskTimeline.events.length > 0 && (
+                        <div>
+                          <h4 className="font-medium mb-4">Activity Timeline</h4>
+                          <div className="space-y-4 relative before:absolute before:left-4 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
+                            {taskTimeline.events.map((event: any, index: number) => {
+                              const isLast = index === taskTimeline.events.length - 1;
+                              const icon = 
+                                event.event_type === 'status_change' && event.new_status === 'approved' ? <CheckCircle className="h-5 w-5 text-success" /> :
+                                event.event_type === 'status_change' && event.new_status === 'rejected' ? <XCircle className="h-5 w-5 text-destructive" /> :
+                                event.event_type === 'assignment' ? <User className="h-5 w-5 text-primary" /> :
+                                event.event_type === 'comment' ? <FileText className="h-5 w-5 text-muted-foreground" /> :
+                                <AlertCircle className="h-5 w-5 text-muted-foreground" />;
+
+                              return (
+                                <div key={event.id} className="flex gap-3 relative">
+                                  <div className="relative z-10 flex items-center justify-center w-9 h-9 rounded-full border-2 border-border bg-background">
+                                    {icon}
+                                  </div>
+                                  <div className="flex-1 pb-6">
+                                    <div className="flex items-start justify-between mb-1">
+                                      <p className="font-medium text-sm">
+                                        {event.event_type === 'status_change' ? 
+                                          `Status changed to ${event.new_status?.replace('_', ' ')}` :
+                                          event.event_type === 'assignment' ?
+                                          `Assigned to ${event.payload?.assignee_email || 'user'}` :
+                                          event.event_type === 'comment' ?
+                                          'Comment added' :
+                                          event.event_type
+                                        }
+                                      </p>
+                                      <span className="text-xs text-muted-foreground">
+                                        {new Date(event.created_at).toLocaleString()}
+                                      </span>
+                                    </div>
+                                    {event.actor_email && (
+                                      <p className="text-xs text-muted-foreground mb-1">
+                                        By: {event.actor_email}
+                                      </p>
+                                    )}
+                                    {event.comment && (
+                                      <p className="text-sm text-muted-foreground mt-2 p-2 rounded bg-muted/50">
+                                        {event.comment}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

@@ -15,6 +15,11 @@ export interface SSEEventHandlers {
   onDocumentProcessed?: (data: any) => void;
   onJobProgress?: (data: any) => void;
   onNotification?: (data: any) => void;
+  onTaskAssigned?: (data: any) => void;
+  onTaskUpdated?: (data: any) => void;
+  onTaskSubmitted?: (data: any) => void;
+  onTaskApproved?: (data: any) => void;
+  onTaskRejected?: (data: any) => void;
   onConnectionEstablished?: (data: any) => void;
   onPing?: (data: any) => void;
   onError?: (error: Error) => void;
@@ -330,6 +335,37 @@ export class SSEClient {
       console.log('🏓 Ping received:', data);
 
       this.handlers.onPing?.(data);
+    });
+
+    // Task event listeners
+    this.eventSource.addEventListener('task_assigned', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('📋 Task assigned event:', data);
+      this.handlers.onTaskAssigned?.(data);
+    });
+
+    this.eventSource.addEventListener('task_updated', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('🔄 Task updated event:', data);
+      this.handlers.onTaskUpdated?.(data);
+    });
+
+    this.eventSource.addEventListener('task_submitted', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('📤 Task submitted event:', data);
+      this.handlers.onTaskSubmitted?.(data);
+    });
+
+    this.eventSource.addEventListener('task_approved', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('✅ Task approved event:', data);
+      this.handlers.onTaskApproved?.(data);
+    });
+
+    this.eventSource.addEventListener('task_rejected', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('❌ Task rejected event:', data);
+      this.handlers.onTaskRejected?.(data);
     });
   }
 

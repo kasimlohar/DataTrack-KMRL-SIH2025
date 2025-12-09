@@ -99,6 +99,61 @@ export function useSSE(options: UseSSEOptions = {}): UseSSEReturn {
           handlers.onNotification?.(data);
         },
 
+        onTaskAssigned: (data: any) => {
+          console.log('📋 Task assigned via SSE:', data);
+          setLastEvent({ type: 'task_assigned', data, timestamp: Date.now() });
+          if (showToasts) {
+            toast.info('Task Assigned', {
+              description: `${data.title || 'New task'} assigned to ${data.assignee_email}`
+            });
+          }
+          handlers.onTaskAssigned?.(data);
+        },
+
+        onTaskUpdated: (data: any) => {
+          console.log('🔄 Task updated via SSE:', data);
+          setLastEvent({ type: 'task_updated', data, timestamp: Date.now() });
+          if (showToasts && data.status) {
+            toast.info('Task Updated', {
+              description: `Task status changed to ${data.status}`
+            });
+          }
+          handlers.onTaskUpdated?.(data);
+        },
+
+        onTaskSubmitted: (data: any) => {
+          console.log('📤 Task submitted via SSE:', data);
+          setLastEvent({ type: 'task_submitted', data, timestamp: Date.now() });
+          if (showToasts) {
+            toast.success('Task Submitted', {
+              description: `${data.assignee_email} submitted ${data.title || 'a task'} for review`
+            });
+          }
+          handlers.onTaskSubmitted?.(data);
+        },
+
+        onTaskApproved: (data: any) => {
+          console.log('✅ Task approved via SSE:', data);
+          setLastEvent({ type: 'task_approved', data, timestamp: Date.now() });
+          if (showToasts) {
+            toast.success('Task Approved', {
+              description: data.title || 'Your task has been approved'
+            });
+          }
+          handlers.onTaskApproved?.(data);
+        },
+
+        onTaskRejected: (data: any) => {
+          console.log('❌ Task rejected via SSE:', data);
+          setLastEvent({ type: 'task_rejected', data, timestamp: Date.now() });
+          if (showToasts) {
+            toast.error('Task Rejected', {
+              description: data.comment || 'Task needs revision'
+            });
+          }
+          handlers.onTaskRejected?.(data);
+        },
+
         onError: (err: Error) => {
           console.error('❌ SSE error:', err);
           setError(err);
