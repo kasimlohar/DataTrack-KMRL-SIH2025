@@ -454,8 +454,21 @@ export const analyticsAPI = {
       if (response.status === 401) {
         throw new Error('Authentication expired. Please log in again.');
       }
-      const error = await response.json().catch(() => ({ detail: 'Failed to get dashboard stats' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
+
+      // Log the error for debugging
+      const errorText = await response.text();
+      console.error('Dashboard stats error:', {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorText
+      });
+
+      try {
+        const error = JSON.parse(errorText);
+        throw new Error(error.detail || error.message || `HTTP ${response.status}`);
+      } catch (e) {
+        throw new Error(`Failed to get dashboard stats: HTTP ${response.status}`);
+      }
     }
 
     const result = await response.json();

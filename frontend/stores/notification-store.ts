@@ -35,6 +35,7 @@ interface NotificationStore {
 
   // Actions
   setNotifications: (notifications: InAppNotification[]) => void;
+  fetchNotifications: (userId: string) => Promise<void>;
   addNotification: (notification: Omit<InAppNotification, 'id' | 'createdAt'>) => void;
   markAsRead: (notificationId: string) => void;
   markAllAsRead: () => void;
@@ -65,6 +66,43 @@ export const useNotificationStore = create<NotificationStore>()(
           notifications,
           unreadCount: notifications.filter(n => !n.isRead).length
         }),
+
+      // Fetch notifications from backend
+      fetchNotifications: async (userId: string) => {
+        set({ loading: true });
+        try {
+          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001';
+          const response = await fetch(`${apiUrl}/api/notifications?user_id=${userId}`);
+          const result = await response.json();
+
+          if (result.success && result.notifications) {
+            const formattedNotifications = result.notifications.map((n: any) => ({
+              id: n.id,
+              title: n.title,
+              message: n.message,
+              type: n.type || 'info',
+              category: 'document',
+              priority: n.priority || 'medium',
+              isRead: false,
+              isArchived: false,
+              documentId: n.document_id,
+              createdAt: n.created_at,
+              userId: n.user_id
+            }));
+
+            set({
+              notifications: formattedNotifications,
+              unreadCount: formattedNotifications.length,
+              loading: false
+            });
+          } else {
+            set({ loading: false });
+          }
+        } catch (error) {
+          console.error('Failed to fetch notifications:', error);
+          set({ loading: false });
+        }
+      },
 
       addNotification: (notificationData) => {
         const notification: InAppNotification = {
@@ -158,55 +196,3 @@ export const useNotificationStore = create<NotificationStore>()(
     }
   )
 );
-
-// Helper functions for creating notifications
-export const createDocumentNotification = (
-  title: string,
-  message: string,
-  documentId: string,
-  type: 'success' | 'error' | 'info' = 'info',
-  priority: 'low' | 'medium' | 'high' | 'critical' = 'medium'
-): Omit<InAppNotification, 'id' | 'createdAt'> => ({
-  title,
-  message,
-  type,
-  category: 'document',
-  priority,
-  isRead: false,
-  isArchived: false,
-  documentId,
-  actionUrl: `/document/${documentId}`,
-  actionLabel: 'View Document',
-});
-
-export const createSystemNotification = (
-  title: string,
-  message: string,
-  type: 'success' | 'error' | 'warning' | 'info' = 'info',
-  priority: 'low' | 'medium' | 'high' | 'critical' = 'low'
-): Omit<InAppNotification, 'id' | 'createdAt'> => ({
-  title,
-  message,
-  type,
-  category: 'system',
-  priority,
-  isRead: false,
-  isArchived: false,
-});
-
-export const createComplianceNotification = (
-  title: string,
-  message: string,
-  priority: 'low' | 'medium' | 'high' | 'critical' = 'high',
-  actionUrl?: string
-): Omit<InAppNotification, 'id' | 'createdAt'> => ({
-  title,
-  message,
-  type: 'warning',
-  category: 'compliance',
-  priority,
-  isRead: false,
-  isArchived: false,
-  actionUrl,
-  actionLabel: actionUrl ? 'View Details' : undefined,
-});

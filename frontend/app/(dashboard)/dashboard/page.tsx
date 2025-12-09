@@ -204,8 +204,17 @@ const DashboardPage = () => {
         console.error('Failed to fetch dashboard data:', err);
         const errorMessage = err instanceof Error ? err.message : 'Failed to load dashboard data';
         setError(errorMessage);
-        toast.error('Failed to load dashboard data', {
-          description: errorMessage
+
+        // Use default/mock data on error
+        setStats({
+          totalDocuments: 0,
+          pendingApprovals: 0,
+          processing: 0,
+          completedToday: 0,
+        });
+
+        toast.error('Unable to load dashboard data', {
+          description: 'Using default view. Please check your connection.'
         });
       } finally {
         setLoading(false);

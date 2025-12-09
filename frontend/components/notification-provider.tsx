@@ -1,85 +1,80 @@
 "use client";
 
 import { useToast } from "@/hooks/use-toast";
-import { createComplianceNotification, createDocumentNotification, createSystemNotification, useNotificationStore } from "@/stores/notification-store";
+import { useNotificationStore } from "@/stores/notification-store";
+import { useAuth } from "@/contexts/auth-context";
+import { useSSE } from "@/hooks/use-sse";
 import { useEffect } from "react";
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
-  const { setNotifications, addNotification, setLoading } = useNotificationStore();
+  const { user } = useAuth();
+  const { fetchNotifications, addNotification } = useNotificationStore();
 
-  // Initialize notifications
+  // Get actual user ID from auth context
+  const userId = user?.id;
+
+  // Load notifications on mount when user is available
   useEffect(() => {
-    const loadNotifications = async () => {
-      setLoading(true);
-      try {
-        const response = await fetch('/api/notifications');
-        const result = await response.json();
+    if (userId) {
+      fetchNotifications(userId);
+    }
+  }, [fetchNotifications, userId]);
 
-        if (result.success) {
-          setNotifications(result.data.notifications || []);
-        }
-      } catch (error) {
-        console.error('Failed to load notifications:', error);
-        toast({
-          title: "Failed to load notifications",
-          description: "Unable to fetch your notifications. Please try again.",
-          variant: "destructive",
+  // Use the existing SSE hook instead of creating duplicate connection
+  useSSE({
+    autoConnect: true,
+    showToasts: false, // We'll handle toasts ourselves
+    handlers: {
+      onNotification: (data) => {
+        console.log('🔔 Notification received:', data);
+
+        // Add notification to store
+        addNotification({
+          title: data.title || "New Notification",
+          message: data.message || "",
+          type: data.type || 'info',
+          category: 'document',
+          priority: data.priority >= 7 ? 'high' : 'medium',
+          isRead: false,
+          isArchived: false,
+          documentId: data.document_id
         });
-      } finally {
-        setLoading(false);
+
+        // Show toast for high priority
+        if (data.priority >= 7) {
+          toast({
+            title: data.title,
+            description: data.message,
+            variant: data.type === 'error' ? 'destructive' : 'default',
+          });
+        }
+      },
+
+      onDocumentProcessed: (data) => {
+        console.log('📄 Document processed notification:', data);
+
+        // Add notification to store
+        addNotification({
+          title: data.title ? `Document Processed: ${data.title}` : "Document Processed",
+          message: data.summary || `Your document has been processed successfully (Priority: ${data.priority || 'N/A'})`,
+          type: 'success',
+          category: 'document',
+          priority: data.priority >= 7 ? 'high' : 'medium',
+          isRead: false,
+          isArchived: false,
+          documentId: data.document_id,
+          actionUrl: data.document_id ? `/documents/${data.document_id}` : undefined
+        });
+
+        // Show toast notification
+        toast({
+          title: "📄 Document Processed",
+          description: data.title || "Your document is ready",
+        });
       }
-    };
-
-    loadNotifications();
-  }, [setNotifications, setLoading, toast]);
-
-  // Simulate real-time notifications for demo
-  useEffect(() => {
-    const simulateNotifications = () => {
-      const notifications = [
-        createDocumentNotification(
-          "Document Analysis Complete",
-          "AI analysis finished for 'Safety Protocol v2.1'. The document has been categorized and indexed.",
-          "doc_new_" + Date.now(),
-          "success"
-        ),
-        createSystemNotification(
-          "Backup Complete",
-          "Daily system backup completed successfully. All data is secure.",
-          "success",
-          "low"
-        ),
-        createComplianceNotification(
-          "Compliance Review Required",
-          "Monthly compliance review is due in 3 days. Please review pending documents.",
-          "high",
-          "/compliance"
-        ),
-        // Processing error removed - will show real errors from API
-      ];
-
-      // Add notifications at random intervals for demo
-      notifications.forEach((notification, index) => {
-        setTimeout(() => {
-          addNotification(notification);
-
-          // Show toast for high priority notifications
-          if (notification.priority === 'high' || notification.priority === 'critical') {
-            toast({
-              title: notification.title,
-              description: notification.message,
-              variant: notification.type === 'error' ? 'destructive' : 'default',
-            });
-          }
-        }, (index + 1) * 10000); // 10s, 20s, 30s, 40s intervals
-      });
-    };
-
-    // Start simulation after 5 seconds
-    const timer = setTimeout(simulateNotifications, 5000);
-    return () => clearTimeout(timer);
-  }, [addNotification, toast]);
+    }
+  });
 
   return <>{children}</>;
 }

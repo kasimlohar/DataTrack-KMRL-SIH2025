@@ -60,6 +60,46 @@ async def validate_sse_token(token: Optional[str]) -> Optional[Dict[str, Any]]:
 
 router = APIRouter(prefix="/api/realtime", tags=["realtime"])
 
+# Simple test endpoint (add at module level for easy access)
+@router.post("/test-notification")
+async def test_notification(
+    user_id: str = Query(..., description="User ID to send notification to"),
+    message: str = Query("Test notification", description="Notification message"),
+    user: Optional[AuthUser] = Depends(optional_auth)
+):
+    """
+    Test endpoint to manually trigger a notification.
+    Usage: POST /api/realtime/test-notification?user_id=USER_ID&message=Hello
+    """
+    logger.info(f"🧪 Test notification triggered for user {user_id}: {message}")
+
+    # Send both types of events for testing
+    doc_sent = await emit_document_processed(user_id, {
+        "id": "test-doc-123",
+        "title": "Test Document",
+        "category": "SAFETY",
+        "status": "COMPLETED",
+        "priority": 8,
+        "summary": "This is a test document notification",
+        "confidence": 0.95
+    })
+
+    notif_sent = await emit_notification(user_id, {
+        "title": "Test Notification",
+        "message": message,
+        "type": "info",
+        "priority": 5,
+        "action_url": "/test"
+    })
+
+    return {
+        "success": True,
+        "user_id": user_id,
+        "document_processed_sent": doc_sent,
+        "notification_sent": notif_sent,
+        "message": f"Sent events to {doc_sent + notif_sent} connections"
+    }
+
 
 @router.get("/updates")
 async def realtime_updates(

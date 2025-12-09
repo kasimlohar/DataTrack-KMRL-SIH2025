@@ -67,6 +67,8 @@ class SSEConnection:
         try:
             self.queue.put_nowait(event)
             self.update_activity()
+            logger.info("📥 Event enqueued to connection %s (user=%s): type=%s",
+                       self.connection_id, self.user_id, event.get('type'))
             return True
         except asyncio.QueueFull:
             logger.warning("SSE queue full for connection %s (user=%s). Dropping event.", self.connection_id, self.user_id)
@@ -143,13 +145,18 @@ class SSEManager:
         Returns number of connections that accepted the event.
         """
         conns = list(self.get_user_connections(user_id))
+        logger.info("📡 Broadcasting event type=%s to user=%s, found %d connections",
+                   event.get('type'), user_id, len(conns))
+
         if not conns:
-            logger.debug("No connections to broadcast for user=%s", user_id)
+            logger.warning("⚠️ No SSE connections found for user=%s. Event will be lost: %s",
+                         user_id, event.get('type'))
             return 0
 
         sent = 0
         dropped = 0
         for conn in conns:
+            logger.debug("  → Attempting to enqueue to connection %s", conn.connection_id)
             ok = conn.try_enqueue(event)
             if ok:
                 sent += 1
@@ -158,7 +165,7 @@ class SSEManager:
                 dropped += 1
                 self.metrics["events_dropped"] += 1
 
-        # Optionally cleanup connections that are no longer alive (left as a no-op; can be extended)
+        logger.info("✅ Broadcast complete: sent=%d, dropped=%d for user=%s", sent, dropped, user_id)
         return sent
 
     async def broadcast_to_all(self, event: Dict[str, Any]) -> int:
@@ -232,6 +239,9 @@ async def create_sse_response(connection: SSEConnection, wait_timeout: float = D
     async def event_generator():
         # send initial handshake event
         try:
+            # Send a comment first to flush any buffering
+            yield ": SSE connection starting\n\n".encode("utf-8")
+
             init_event = {
                 "type": "connection_established",
                 "data": {"connection_id": connection.connection_id, "connected_at": connection.connected_at.isoformat()},
@@ -247,10 +257,16 @@ async def create_sse_response(connection: SSEConnection, wait_timeout: float = D
                     try:
                         # wait for next event with timeout; if timeout, yield a ping (keeping connection alive)
                         event = await asyncio.wait_for(connection.queue.get(), timeout=wait_timeout)
+                        logger.info("📤 Dequeued event from connection %s: type=%s",
+                                   connection.connection_id, event.get('type'))
                         try:
                             text = format_sse_event(event)
+                            logger.info("📡 Sending SSE event to client: type=%s, formatted_length=%d",
+                                       event.get('type'), len(text))
+                            logger.debug("📡 SSE event content: %s", text[:500])  # First 500 chars
                             yield text.encode("utf-8")
                             sse_manager.metrics["events_sent"] += 1
+                            logger.info("✅ Event sent successfully: type=%s", event.get('type'))
                         except Exception:
                             logger.exception("Failed to format/send SSE event for connection %s", connection.connection_id)
                     except asyncio.TimeoutError:

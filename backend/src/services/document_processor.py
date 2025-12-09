@@ -5,6 +5,7 @@ Processes documents through: OCR -> Classification -> Entity Extraction -> Prior
 
 import asyncio
 import logging
+import time
 from typing import Dict, Any
 from datetime import datetime
 
@@ -12,6 +13,7 @@ from ..services.document_service import DocumentService, DocumentStatus
 from ..services.sse_service import emit_document_processed, emit_notification, emit_processing_progress
 from ..services.classifier import ClassifierService
 from ..services.unified_ai_pipeline import get_unified_pipeline  # ⚡ NEW: Single LLM call for all AI tasks
+from ..services.notification_service import get_notification_service  # Keep email notifications
 from ..models.vision_ocr import VisionOCRService
 from ..clients.s3client import make_s3_client
 
@@ -169,12 +171,11 @@ async def process_document_pipeline(
             "translated_text": translated_text if translated_text else None,
             "translation_meta": translate_meta
         }
-        
-        # Do RAG indexing to get chunks
+
+        # Do RAG indexing to get chunks  
         rag_start = time.time()
         rag_chunks = []
         rag_indexed = False
-        
         try:
             from ..services.rag_indexing_service import RAGIndexingService
             rag_service = RAGIndexingService()
@@ -236,7 +237,7 @@ async def process_document_pipeline(
             "confidence": classification_dict.get('confidence', 0.95)
         })
 
-        # Send completion notification
+        # Send completion notification (SSE for in-app)
         await emit_notification(user_id, {
             "title": "Document Processed",
             "message": f"'{document.filename}' has been successfully processed",
@@ -244,8 +245,25 @@ async def process_document_pipeline(
             "action_url": f"/documents/{document_id}"
         })
 
+        # Send email notification (priority-based routing) 
+        try:
+            notification_service = get_notification_service()
+            await notification_service.notify_document_processed(
+                document_id=document_id,
+                document_title=document.filename,
+                category=classification_result.get('category', 'GENERAL'),
+                priority=priority_result.priority_score if hasattr(priority_result, 'priority_score') else 5,
+                summary=summary_result.executive_summary if hasattr(summary_result, 'executive_summary') else 'Document processed successfully',
+                user_id=user_id,
+                confidence=classification_result.get('confidence', 0.95)
+            )
+            logger.info(f"📧 Email notifications sent for document {document_id}")
+        except Exception as email_error:
+            # Don't fail the pipeline if email notifications fail
+            logger.warning(f"⚠️ Email notification failed for document {document_id}: {email_error}")
+
         total_time = time.time() - pipeline_start
-        logger.info(f"⏱️ TOTAL PIPELINE TIME: {total_time:.2f}s")
+        logger.info(f"⚡ TOTAL PIPELINE TIME: {total_time:.2f}s (optimized with unified AI pipeline)")
         logger.info(f"✅ Successfully processed document {document_id}")
         return True
 

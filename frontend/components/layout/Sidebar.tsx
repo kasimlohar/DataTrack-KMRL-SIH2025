@@ -51,12 +51,6 @@ export function Sidebar() {
     allowedRoutes.some(route => route.path === item.href)
   );
 
-  console.log('🔍 Sidebar:', {
-    role,
-    allowedCount: allowedRoutes.length,
-    visibleItems: navigationItems.length
-  });
-
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card">
       <div className="flex-1 overflow-auto py-4">

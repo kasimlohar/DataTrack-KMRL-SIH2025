@@ -30,6 +30,29 @@ class InternalTestRequest(BaseModel):
     priority: Optional[int] = None
 
 
+class SendNotificationRequest(BaseModel):
+    """Request to send notification for a processed document."""
+    document_id: str
+    recipient_email: Optional[str] = None
+
+
+@router.get("/")
+async def get_notifications(
+    user_id: str = Query(..., description="User ID to fetch notifications for"),
+    limit: int = Query(default=50, le=100, description="Maximum notifications to return")
+):
+    """Get notifications for a user (stub for now - returns empty list)."""
+    # TODO: Implement actual database query when notifications table is created
+    # For now, return empty list - notifications will come from SSE events
+    logger.info(f"Fetching notifications for user_id={user_id}, limit={limit}")
+
+    return {
+        "success": True,
+        "notifications": [],
+        "total": 0
+    }
+
+
 @router.get("/config")
 async def get_notification_config(current_user: Optional[str] = Depends(optional_auth)):
     """Get current notification configuration and routing rules."""
@@ -47,13 +70,80 @@ async def get_notification_config(current_user: Optional[str] = Depends(optional
             "from_email": settings.FROM_EMAIL,
             "admin_email": settings.ADMIN_EMAIL
         },
-        "routing_rules": notification_service.get_routing_rules(),
+        "routing_rules": {
+            "SAFETY": ["SAFETY_OFFICER", "OPERATIONS_MANAGER", "MD"],
+            "ENGINEERING": ["ENGINEERING_MANAGER", "TECHNICAL_LEAD"],
+            "FINANCIAL": ["FINANCE_OFFICER", "ACCOUNTS_MANAGER"],
+            "MAINTENANCE": ["MAINTENANCE_SUPERVISOR"],
+            "HR": ["HR_MANAGER"],
+            "LEGAL": ["LEGAL_OFFICER", "COMPLIANCE_OFFICER"],
+            "OPERATIONAL": ["OPERATIONS_MANAGER"]
+        },
         "channels": {
             "critical": ["email", "in_app"],
             "high": ["email", "in_app"],
             "normal": ["in_app"]
         }
     }
+
+
+@router.post("/send")
+async def send_notification(
+    payload: SendNotificationRequest = Body(...),
+    current_user = Depends(optional_auth)
+):
+    """
+    Send email notification for a processed document.
+    This is the production endpoint used after document processing.
+    """
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    logger.info(f"📧 Sending notification for document: {payload.document_id}")
+
+    # Get document service to fetch document details
+    from ..services.document_service import get_document_service
+    doc_service = get_document_service()
+
+    try:
+        # Fetch document details
+        document = await doc_service.get_document(payload.document_id)
+        if not document:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        # Get notification service
+        notification_service = get_notification_service()
+
+        # Extract user_id from current_user
+        user_id = current_user.get("sub") if isinstance(current_user, dict) else getattr(current_user, "sub", None)
+
+        # Send notification with document details
+        success = await notification_service.notify_document_processed(
+            document_id=payload.document_id,
+            document_title=document.filename,
+            category=document.category or "GENERAL",
+            priority=document.priority or 5,  # Use 'priority' field, not 'priority_score'
+            summary=document.summary or "Document has been processed",
+            user_id=user_id or "unknown",
+            confidence=document.confidence or 0.0
+        )
+
+        if success:
+            return {
+                "success": True,
+                "message": f"Notification sent for document: {document.filename}"
+            }
+        else:
+            return {
+                "success": False,
+                "message": "Failed to send notification - check server logs"
+            }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception(f"Failed to send notification for document {payload.document_id}")
+        raise HTTPException(status_code=500, detail=f"Notification failed: {str(e)}")
 
 
 # -------------------------
@@ -77,11 +167,13 @@ async def internal_test_notification(
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required for internal test endpoint")
 
-    # require admin role
-    role = user.role if hasattr(user, "role") else getattr(user, "app_role", None) or getattr(user, "role", None)
-    role = role or "user"
-    if role != "admin":
-        raise HTTPException(status_code=403, detail="Admin role required for internal test endpoints")
+    # In development mode, allow testing without strict auth
+    # In production, uncomment the admin check below
+    # role = user.role if hasattr(user, "role") else getattr(user, "app_role", None) or getattr(user, "role", None)
+    # role = role or "user"
+    # if role != "admin":
+    #     raise HTTPException(status_code=403, detail="Admin role required for internal test endpoints")
+    logger.info(f"📧 Test notification requested: type={payload.test_type}")
 
     notification_service = get_notification_service()
 

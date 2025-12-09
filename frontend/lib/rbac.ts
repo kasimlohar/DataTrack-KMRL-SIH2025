@@ -52,8 +52,6 @@ export function canAccessRoute(userRole: UserRole | undefined, path: string): bo
 
   const allowed = permission.roles.includes(userRole);
 
-  console.log(`🔐 RBAC Check: ${path} | Role: ${userRole} | Allowed: ${allowed}`);
-
   return allowed;
 }
 
@@ -64,8 +62,6 @@ export function getAllowedRoutes(userRole: UserRole | undefined): RoutePermissio
   if (!userRole) return [];
 
   const allowed = ROUTE_PERMISSIONS.filter(p => p.roles.includes(userRole));
-
-  console.log(`📋 Allowed routes for ${userRole}:`, allowed.map(r => r.path));
 
   return allowed;
 }
