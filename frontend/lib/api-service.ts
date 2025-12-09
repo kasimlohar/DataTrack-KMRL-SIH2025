@@ -506,6 +506,224 @@ export const analyticsAPI = {
   }
 };
 
+// Tasks API
+export const tasksAPI = {
+  /**
+   * Get tasks with optional filters
+   */
+  async getTasks(filters?: {
+    status?: string;
+    assignee?: string;
+    creator?: string;
+    document_id?: string;
+    priority_min?: number;
+    priority_max?: number;
+    page?: number;
+    page_size?: number;
+    sort_by?: string;
+    sort_order?: string;
+  }) {
+    await requireAuth();
+    const headers = await getHeaders();
+
+    // Build query params
+    const params = new URLSearchParams();
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          params.append(key, String(value));
+        }
+      });
+    }
+
+    const url = `${API_BASE_URL}/api/tasks${params.toString() ? `?${params.toString()}` : ''}`;
+    console.log('📋 Fetching tasks:', url);
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to fetch tasks' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Tasks fetched:', result.data?.total || 0, 'total');
+    return result.data || result;
+  },
+
+  /**
+   * Get single task by ID with full timeline
+   */
+  async getTask(taskId: string) {
+    await requireAuth();
+    const headers = await getHeaders();
+
+    console.log('📋 Fetching task:', taskId);
+
+    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
+      method: 'GET',
+      headers
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      if (response.status === 404) {
+        throw new Error('Task not found');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to fetch task' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Task fetched:', result.data?.task?.id);
+    return result.data || result;
+  },
+
+  /**
+   * Assign task to a user (manager/admin only)
+   */
+  async assignTask(taskId: string, assigneeEmail: string, comment?: string) {
+    await requireAuth();
+    const headers = await getHeaders();
+
+    console.log('👤 Assigning task:', taskId, 'to', assigneeEmail);
+
+    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}/assign`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({
+        assignee_email: assigneeEmail,
+        comment: comment || undefined
+      })
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      if (response.status === 403) {
+        throw new Error('Permission denied. Only managers can assign tasks.');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to assign task' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Task assigned successfully');
+    return result.data || result;
+  },
+
+  /**
+   * Change task status
+   */
+  async changeStatus(taskId: string, toStatus: string, comment?: string, payload?: Record<string, any>) {
+    await requireAuth();
+    const headers = await getHeaders();
+
+    console.log('🔄 Changing task status:', taskId, 'to', toStatus);
+
+    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}/status`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({
+        to_status: toStatus,
+        comment: comment || undefined,
+        payload: payload || undefined
+      })
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      if (response.status === 403) {
+        const error = await response.json().catch(() => ({ detail: 'Permission denied' }));
+        throw new Error(error.detail || 'You do not have permission to perform this action');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to change task status' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Task status changed successfully');
+    return result.data || result;
+  },
+
+  /**
+   * Add comment to task
+   */
+  async addComment(taskId: string, comment: string) {
+    await requireAuth();
+    const headers = await getHeaders();
+
+    console.log('💬 Adding comment to task:', taskId);
+
+    const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}/comments`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ comment })
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      if (response.status === 403) {
+        throw new Error('You do not have permission to comment on this task');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to add comment' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Comment added successfully');
+    return result.data || result;
+  },
+
+  /**
+   * Create new task
+   */
+  async createTask(taskData: {
+    document_id: string;
+    title?: string;
+    description?: string;
+    priority?: number;
+    due_date?: string;
+    payload?: Record<string, any>;
+  }) {
+    await requireAuth();
+    const headers = await getHeaders();
+
+    console.log('📝 Creating task for document:', taskData.document_id);
+
+    const response = await fetch(`${API_BASE_URL}/api/tasks`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(taskData)
+    });
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired. Please log in again.');
+      }
+      const error = await response.json().catch(() => ({ detail: 'Failed to create task' }));
+      throw new Error(error.detail || `HTTP ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('✅ Task created:', result.data?.id);
+    return result.data || result;
+  }
+};
+
 // Utility functions
 export const apiUtils = {
   /**
@@ -553,5 +771,6 @@ export default {
   search: searchAPI,
   processing: processingAPI,
   analytics: analyticsAPI,
+  tasks: tasksAPI,
   utils: apiUtils
 };
