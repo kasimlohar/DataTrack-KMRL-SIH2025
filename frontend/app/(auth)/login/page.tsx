@@ -18,7 +18,6 @@ const LoginPage = () => {
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
-  const [hasManualInput, setHasManualInput] = useState(false);
   const { signIn } = useAuth();
   const router = useRouter();
 
@@ -37,7 +36,6 @@ const LoginPage = () => {
 
   const handleInputChange = (field: 'email' | 'password', value: string) => {
     setCredentials(prev => ({ ...prev, [field]: value }));
-    setHasManualInput(true);
 
     // Clear errors on input
     if (errors[field]) {
@@ -174,55 +172,53 @@ const LoginPage = () => {
 </div>
           </form>
 
-          {!hasManualInput && (
-            <div className="mt-6">
-              <div className="text-center text-sm font-medium text-muted-foreground mb-3">
-                Quick Login (Demo)
-              </div>
-              <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("admin@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>admin@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Admin</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("safety@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>safety@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Officer</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("ops.staff@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>ops.staff@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Staff</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("maint.staff@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>maint.staff@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Staff</span>
-                </Button>
-              </div>
+          <div className="mt-6">
+            <div className="text-center text-sm font-medium text-muted-foreground mb-3">
+              Quick Login (Demo)
             </div>
-          )}
+            <div className="space-y-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs justify-between"
+                onClick={() => quickLogin("admin@kmrl.gov.in", "Demo@123")}
+                disabled={loading}
+              >
+                <span>admin@kmrl.gov.in</span>
+                <span className="text-[10px] text-muted-foreground">Admin</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs justify-between"
+                onClick={() => quickLogin("safety@kmrl.gov.in", "Demo@123")}
+                disabled={loading}
+              >
+                <span>safety@kmrl.gov.in</span>
+                <span className="text-[10px] text-muted-foreground">Officer</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs justify-between"
+                onClick={() => quickLogin("ops.staff@kmrl.gov.in", "Demo@123")}
+                disabled={loading}
+              >
+                <span>ops.staff@kmrl.gov.in</span>
+                <span className="text-[10px] text-muted-foreground">Staff</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs justify-between"
+                onClick={() => quickLogin("maint.staff@kmrl.gov.in", "Demo@123")}
+                disabled={loading}
+              >
+                <span>maint.staff@kmrl.gov.in</span>
+                <span className="text-[10px] text-muted-foreground">Staff</span>
+              </Button>
+            </div>
+          </div>
           <div className="mt-6 text-center text-xs text-muted-foreground">
             Kochi Metro Rail Limited - Secure Document Management
           </div>
