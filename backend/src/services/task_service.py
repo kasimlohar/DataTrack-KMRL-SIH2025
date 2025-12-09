@@ -16,6 +16,15 @@ from ..config.settings import get_settings
 from ..clients.supabase_client import get_supabase_admin
 from .sse_service import emit_notification
 
+# Import notification service for email notifications
+try:
+    from .notification_service import get_notification_service
+    NOTIFICATION_SERVICE_AVAILABLE = True
+except ImportError:
+    NOTIFICATION_SERVICE_AVAILABLE = False
+    logger_temp = logging.getLogger(__name__)
+    logger_temp.warning("Notification service not available - email notifications will be skipped")
+
 logger = logging.getLogger(__name__)
 
 
@@ -207,7 +216,7 @@ class TaskService:
                 comment=comment or f"Task assigned to {assignee_email}"
             )
 
-            # Notify assignee via SSE
+            # Notify assignee via SSE (real-time)
             try:
                 await emit_notification(
                     user_id=assignee_email,
@@ -221,6 +230,24 @@ class TaskService:
                 )
             except Exception as e:
                 logger.warning(f"Failed to send SSE notification: {e}")
+            
+            # Send email notification (async, non-blocking)
+            if NOTIFICATION_SERVICE_AVAILABLE:
+                try:
+                    notification_service = get_notification_service()
+                    # Create a simple in-app notification (email for high priority only)
+                    task_priority = task.get('priority', 5)
+                    if task_priority >= 7:  # High priority tasks get email
+                        asyncio.create_task(
+                            notification_service.send_test_email(
+                                recipient_email=assignee_email,
+                                document_type=f"TASK_ASSIGNED",
+                                priority=task_priority
+                            )
+                        )
+                        logger.info(f"📧 Queued email notification for high-priority task assignment to {assignee_email}")
+                except Exception as e:
+                    logger.warning(f"Failed to queue email notification: {e}")
 
             logger.info(f"Task {task_id} assigned to {assignee_email} by {actor_email}")
             return updated_task
@@ -338,6 +365,7 @@ class TaskService:
                     # Notify manager/creator that task is ready for review
                     creator_email = task.get("creator_email")
                     if creator_email:
+                        # SSE notification (real-time)
                         await emit_notification(
                             user_id=creator_email,
                             notification_data={
@@ -348,10 +376,26 @@ class TaskService:
                                 "task_id": task_id
                             }
                         )
+                        
+                        # Email notification for submission (always send to creator/manager)
+                        if NOTIFICATION_SERVICE_AVAILABLE:
+                            try:
+                                notification_service = get_notification_service()
+                                asyncio.create_task(
+                                    notification_service.send_test_email(
+                                        recipient_email=creator_email,
+                                        document_type="TASK_SUBMITTED",
+                                        priority=task.get('priority', 5)
+                                    )
+                                )
+                                logger.info(f"📧 Queued email notification for task submission to {creator_email}")
+                            except Exception as e:
+                                logger.warning(f"Failed to queue email notification: {e}")
 
                 elif to_status == "approved":
                     # Notify assignee of approval
                     if assignee_email:
+                        # SSE notification (real-time)
                         await emit_notification(
                             user_id=assignee_email,
                             notification_data={
@@ -362,10 +406,26 @@ class TaskService:
                                 "task_id": task_id
                             }
                         )
+                        
+                        # Email notification for approval (positive feedback)
+                        if NOTIFICATION_SERVICE_AVAILABLE:
+                            try:
+                                notification_service = get_notification_service()
+                                asyncio.create_task(
+                                    notification_service.send_test_email(
+                                        recipient_email=assignee_email,
+                                        document_type="TASK_APPROVED",
+                                        priority=task.get('priority', 5)
+                                    )
+                                )
+                                logger.info(f"📧 Queued email notification for task approval to {assignee_email}")
+                            except Exception as e:
+                                logger.warning(f"Failed to queue email notification: {e}")
 
                 elif to_status == "rejected":
                     # Notify assignee of rejection
                     if assignee_email:
+                        # SSE notification (real-time)
                         await emit_notification(
                             user_id=assignee_email,
                             notification_data={
@@ -376,6 +436,21 @@ class TaskService:
                                 "task_id": task_id
                             }
                         )
+                        
+                        # Email notification for rejection (important - needs action)
+                        if NOTIFICATION_SERVICE_AVAILABLE:
+                            try:
+                                notification_service = get_notification_service()
+                                asyncio.create_task(
+                                    notification_service.send_test_email(
+                                        recipient_email=assignee_email,
+                                        document_type="TASK_REJECTED",
+                                        priority=max(task.get('priority', 5), 7)  # Bump priority for rejections
+                                    )
+                                )
+                                logger.info(f"📧 Queued email notification for task rejection to {assignee_email}")
+                            except Exception as e:
+                                logger.warning(f"Failed to queue email notification: {e}")
 
             except Exception as e:
                 logger.warning(f"Failed to send SSE notification: {e}")
