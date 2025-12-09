@@ -18,6 +18,14 @@ from ..clients.supabase_client import get_supabase_admin
 
 logger = logging.getLogger(__name__)
 
+# Import task service for automatic task creation
+try:
+    from .task_service import get_task_service
+    TASK_SERVICE_AVAILABLE = True
+except ImportError:
+    TASK_SERVICE_AVAILABLE = False
+    logger.warning("Task service not available - task creation will be skipped")
+
 
 # =============================================
 # ASYNC HELPER FOR BLOCKING SUPABASE CALLS
@@ -209,6 +217,24 @@ class DocumentService:
                 raise Exception("Failed to create document record - no data returned")
 
             logger.info(f"Created document {document_id}: {filename}")
+            
+            # ✅ NEW: Automatically create initial todo task for document review
+            if TASK_SERVICE_AVAILABLE:
+                try:
+                    task_service = get_task_service()
+                    task_title = f"Review: {title}"
+                    await task_service.create_todo(
+                        document_id=document_id,
+                        creator_email=created_by,
+                        title=task_title,
+                        description=f"Review and process uploaded document: {filename}",
+                        priority=5
+                    )
+                    logger.info(f"✅ Created initial todo task for document {document_id}")
+                except Exception as task_err:
+                    # Don't fail document creation if task creation fails
+                    logger.warning(f"Failed to create initial task for document {document_id}: {task_err}")
+            
             return document_id
 
         except Exception as e:
