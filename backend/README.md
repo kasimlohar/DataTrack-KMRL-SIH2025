@@ -79,29 +79,56 @@ pip install pdf2image  # Requires Poppler installation
 
 ### 5. Configure Environment Variables
 
-Copy the example environment file and configure it:
+⚠️ **IMPORTANT**: The backend requires a `.env` file with API keys and configuration.
+
+#### Quick Setup (for development):
 
 ```bash
+# Copy the example file
 cp .env.example .env
+
+# Edit .env and add your API keys
+nano .env  # or use any text editor
 ```
 
-Edit `.env` with your API keys:
+#### Required Configuration:
+
+Edit `.env` and replace these values:
 
 ```dotenv
-# Required
-GEMINI_API_KEY=your_gemini_api_key_here
+# 1. Get your Gemini API key from: https://aistudio.google.com/app/apikey
+GEMINI_API_KEY=your_actual_gemini_api_key_here
 
-# Optional - Enhanced OCR
-GOOGLE_APPLICATION_CREDENTIALS=path/to/credentials.json
-VISION_API_ENABLED=true
+# 2. Database connection (default for local PostgreSQL)
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/datatrack
 
-# Optional - Semantic Search
-PINECONE_API_KEY=your_pinecone_key
-PINECONE_INDEX_NAME=datatrack-documents
+# 3. Supabase credentials (get from your Supabase project dashboard)
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key_here
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
 
-# Optional - Caching
-CACHE_ENABLED=true
+# 4. AWS S3 credentials (for document storage)
+S3_BUCKET=your-bucket-name
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
 ```
+
+#### Minimal Configuration (for testing):
+
+If you just want to test the API without full features, you can use minimal config:
+
+```dotenv
+# Only GEMINI_API_KEY is absolutely required
+GEMINI_API_KEY=your_gemini_api_key
+
+# Other services will gracefully degrade if not configured
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/datatrack
+USE_SUPABASE_STORAGE=false
+VISION_API_ENABLED=false
+```
+
+⚠️ **Security Note**: Never commit `.env` to git! It's already in `.gitignore`.
 
 ## ▶️ Running the Service
 
@@ -301,6 +328,37 @@ The service classifies documents into these KMRL-specific categories:
 - Configure CORS appropriately for your deployment
 
 ## 🐛 Troubleshooting
+
+### Backend Won't Start - "Field required [type=missing]"
+
+**Error:**
+```
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+GEMINI_API_KEY
+  Field required [type=missing, input_value={}, input_type=dict]
+```
+
+**Solution:**
+1. Ensure `.env` file exists in the `backend/` directory:
+   ```bash
+   cd backend
+   ls -la .env  # Should exist
+   ```
+
+2. If missing, create it:
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Edit `.env` and add your Gemini API key:
+   ```bash
+   nano .env  # Add: GEMINI_API_KEY=your_actual_key
+   ```
+
+4. Restart the backend:
+   ```bash
+   python -m uvicorn src.main:app --reload --host 0.0.0.0 --port 8001
+   ```
 
 ### "GEMINI_API_KEY is not configured"
 
