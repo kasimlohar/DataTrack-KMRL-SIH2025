@@ -141,16 +141,16 @@ export default function AnalyticsPage() {
   const topEntities = analyticsData?.top_entities?.slice(0, 10) || [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col gap-3 lg:gap-4">
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground">{t('page.analytics.title')}</h1>
-          <p className="text-lg text-muted-foreground">{t('page.analytics.processingStats')}</p>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">{t('page.analytics.title')}</h1>
+          <p className="text-sm sm:text-base lg:text-lg text-muted-foreground">{t('page.analytics.processingStats')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-full sm:w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -160,19 +160,23 @@ export default function AnalyticsPage() {
               <SelectItem value="365">Last 1 year</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="govt-outline" onClick={() => exportData("pdf")}>
-            <Download className="h-4 w-4" />
-            Export PDF
-          </Button>
-          <Button variant="govt-outline" onClick={() => exportData("excel")}>
-            <Download className="h-4 w-4" />
-            Export Excel
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="govt-outline" onClick={() => exportData("pdf")} className="flex-1 sm:flex-none">
+              <Download className="h-4 w-4" />
+              <span className="hidden sm:inline ml-2">Export PDF</span>
+              <span className="sm:hidden ml-2">PDF</span>
+            </Button>
+            <Button variant="govt-outline" onClick={() => exportData("excel")} className="flex-1 sm:flex-none">
+              <Download className="h-4 w-4" />
+              <span className="hidden sm:inline ml-2">Export Excel</span>
+              <span className="sm:hidden ml-2">Excel</span>
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
         {loading ? (
           <Card className="col-span-4">
             <CardContent className="py-10 text-center text-muted-foreground">
@@ -222,9 +226,11 @@ export default function AnalyticsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Document Processing Trend */}
             <Card>
-              <CardHeader>
-                <CardTitle>Document Processing Volume</CardTitle>
-                <CardDescription>Daily document processing over time</CardDescription>
+              <CardHeader className="p-4 sm:p-6">
+                <div className="space-y-1">
+                  <CardTitle className="text-base sm:text-lg">Document Processing Volume</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">Daily document processing over time</CardDescription>
+                </div>
               </CardHeader>
               <CardContent>
                 {loading || documentData.length === 0 ? (
@@ -252,9 +258,11 @@ export default function AnalyticsPage() {
 
             {/* Document Categories */}
             <Card>
-              <CardHeader>
-                <CardTitle>Document Categories</CardTitle>
-                <CardDescription>Distribution by document type</CardDescription>
+              <CardHeader className="p-4 sm:p-6">
+                <div className="space-y-1">
+                  <CardTitle className="text-base sm:text-lg">Document Categories</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">Distribution by document type</CardDescription>
+                </div>
               </CardHeader>
               <CardContent>
                 {loading || categoryData.length === 0 ? (

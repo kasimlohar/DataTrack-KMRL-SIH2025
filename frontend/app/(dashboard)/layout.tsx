@@ -67,7 +67,7 @@ export default function DashboardLayout({
                   isMobileOpen={isMobileSidebarOpen}
                   onMobileClose={() => setIsMobileSidebarOpen(false)}
                 />
-                <main className="flex-1 p-8 overflow-auto bg-background/30 dark:bg-black/20">
+                <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-auto bg-background/30 dark:bg-black/20">
                   <div className="max-w-7xl mx-auto">
                     {children}
                   </div>

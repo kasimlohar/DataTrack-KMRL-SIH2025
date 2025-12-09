@@ -135,9 +135,9 @@ const ComplianceDashboardPage = () => {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 lg:space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 lg:gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <Badge variant="outline" className="gap-1.5 bg-green-500/10 text-green-600 border-green-500/20">
@@ -217,19 +217,19 @@ const ComplianceDashboardPage = () => {
         <div className="lg:col-span-2 space-y-6">
           {/* Compliance Trends */}
           <Card className="overflow-hidden">
-            <CardHeader className="border-b bg-muted/30">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Activity className="h-5 w-5 text-primary" />
+            <CardHeader className="border-b bg-muted/30 p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                     Compliance Trends
                   </CardTitle>
-                  <CardDescription>Monthly compliance performance overview</CardDescription>
+                  <CardDescription className="text-xs sm:text-sm">Monthly compliance performance overview</CardDescription>
                 </div>
-                <Badge variant="outline" className="font-normal">Last 6 months</Badge>
+                <Badge variant="outline" className="font-normal text-xs self-start sm:self-auto">Last 6 months</Badge>
               </div>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4 lg:pt-6 px-2 sm:px-6">
               <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={complianceData}>
                   <defs>
@@ -264,21 +264,21 @@ const ComplianceDashboardPage = () => {
 
           {/* Department Performance */}
           <Card className="overflow-hidden">
-            <CardHeader className="border-b bg-muted/30">
+            <CardHeader className="border-b bg-muted/30 p-4 sm:p-6">
               <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-primary" />
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                     Department Compliance
                   </CardTitle>
-                  <CardDescription>Compliance rates by department</CardDescription>
+                  <CardDescription className="text-xs sm:text-sm">Compliance rates by department</CardDescription>
                 </div>
-                <Button variant="ghost" size="sm" className="text-primary">
+                <Button variant="ghost" size="sm" className="text-primary text-xs sm:text-sm hidden sm:flex">
                   View All <ArrowRight className="h-4 w-4 ml-1" />
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-4 sm:pt-6">
               <div className="space-y-5">
                 {departmentCompliance.map((dept) => {
                   const progressColor = dept.compliance >= 95 ? "bg-green-500" : 
@@ -313,16 +313,16 @@ const ComplianceDashboardPage = () => {
 
           {/* Recent Alerts */}
           <Card className="overflow-hidden">
-            <CardHeader className="border-b bg-muted/30">
+            <CardHeader className="border-b bg-muted/30 p-4 sm:p-6">
               <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-amber-500" />
+                <div className="space-y-1 flex-1">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
                     Recent Alerts
                   </CardTitle>
-                  <CardDescription>Latest compliance notifications and warnings</CardDescription>
+                  <CardDescription className="text-xs sm:text-sm">Latest compliance notifications and warnings</CardDescription>
                 </div>
-                <Badge className="bg-red-500/10 text-red-600 border-red-500/20">
+                <Badge className="bg-red-500/10 text-red-600 border-red-500/20 text-xs flex-shrink-0">
                   {recentAlerts.filter(a => a.type === 'critical').length} Critical
                 </Badge>
               </div>
@@ -368,8 +368,8 @@ const ComplianceDashboardPage = () => {
         <div className="space-y-6">
           {/* Calendar */}
           <Card className="overflow-hidden">
-            <CardHeader className="border-b bg-muted/30 pb-3">
-              <CardTitle className="text-sm flex items-center gap-2">
+            <CardHeader className="border-b bg-muted/30 pb-3 px-4 sm:px-6 pt-4 sm:pt-6">
+              <CardTitle className="text-sm sm:text-base flex items-center gap-2">
                 <CalendarIcon className="h-4 w-4 text-primary" />
                 Compliance Calendar
               </CardTitle>
@@ -386,8 +386,8 @@ const ComplianceDashboardPage = () => {
 
           {/* Risk Distribution */}
           <Card className="overflow-hidden">
-            <CardHeader className="border-b bg-muted/30">
-              <CardTitle className="text-sm flex items-center gap-2">
+            <CardHeader className="border-b bg-muted/30 p-4 sm:p-6">
+              <CardTitle className="text-sm sm:text-base flex items-center gap-2">
                 <PieChartIcon className="h-4 w-4 text-primary" />
                 Risk Distribution
               </CardTitle>
@@ -434,8 +434,8 @@ const ComplianceDashboardPage = () => {
 
           {/* Quick Actions */}
           <Card className="overflow-hidden">
-            <CardHeader className="border-b bg-muted/30">
-              <CardTitle className="text-sm flex items-center gap-2">
+            <CardHeader className="border-b bg-muted/30 p-4 sm:p-6">
+              <CardTitle className="text-sm sm:text-base flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-primary" />
                 Quick Actions
               </CardTitle>

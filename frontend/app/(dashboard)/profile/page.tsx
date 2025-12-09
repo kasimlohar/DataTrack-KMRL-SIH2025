@@ -108,62 +108,64 @@ export default function UserProfilePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 lg:space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col gap-3 lg:gap-4">
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground">Profile Settings</h1>
-          <p className="text-lg text-muted-foreground">Manage your account settings and preferences</p>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">Profile Settings</h1>
+          <p className="text-sm sm:text-base lg:text-lg text-muted-foreground">Manage your account settings and preferences</p>
         </div>
         <div className="flex gap-2">
           {isEditingProfile ? (
             <>
-              <Button variant="govt-outline" onClick={() => setIsEditingProfile(false)}>
+              <Button variant="govt-outline" onClick={() => setIsEditingProfile(false)} size="sm" className="sm:size-default flex-1 sm:flex-none">
                 <X className="h-4 w-4" />
-                Cancel
+                <span className="hidden sm:inline ml-2">Cancel</span>
               </Button>
-              <Button variant="govt" onClick={handleSaveProfile}>
+              <Button variant="govt" onClick={handleSaveProfile} size="sm" className="sm:size-default flex-1 sm:flex-none">
                 <Save className="h-4 w-4" />
-                Save Changes
+                <span className="hidden sm:inline ml-2">Save Changes</span>
               </Button>
             </>
           ) : (
-            <Button variant="govt" onClick={() => setIsEditingProfile(true)}>
+            <Button variant="govt" onClick={() => setIsEditingProfile(true)} size="sm" className="sm:size-default w-full sm:w-auto">
               <Edit2 className="h-4 w-4" />
-              Edit Profile
+              <span className="ml-2">Edit Profile</span>
             </Button>
           )}
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid grid-cols-4 w-full max-w-md">
-          <TabsTrigger value="personal">Personal</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 lg:space-y-6">
+        <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full sm:max-w-md gap-1">
+          <TabsTrigger value="personal" className="text-xs sm:text-sm">Personal</TabsTrigger>
+          <TabsTrigger value="security" className="text-xs sm:text-sm">Security</TabsTrigger>
+          <TabsTrigger value="notifications" className="text-xs sm:text-sm">Notifications</TabsTrigger>
+          <TabsTrigger value="activity" className="text-xs sm:text-sm">Activity</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="personal" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-3">
+        <TabsContent value="personal" className="space-y-4 lg:space-y-6">
+          <div className="grid gap-4 lg:gap-6 lg:grid-cols-3">
             {/* Profile Card */}
             <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <User className="h-5 w-5" />
-                  Personal Information
-                </CardTitle>
-                <CardDescription>
-                  Update your personal details and job information
-                </CardDescription>
+              <CardHeader className="p-4 sm:p-6">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                    Personal Information
+                  </CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
+                    Update your personal details and job information
+                  </CardDescription>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
                 {/* Avatar Section */}
-                <div className="flex items-center gap-6">
-                  <div className="relative">
-                    <Avatar className="h-20 w-20">
+                <div className="flex items-center gap-4 sm:gap-6">
+                  <div className="relative flex-shrink-0">
+                    <Avatar className="h-16 w-16 sm:h-20 sm:w-20">
                       <AvatarImage src="/api/placeholder/80/80" alt={userData.name} />
-                      <AvatarFallback className="text-lg">
+                      <AvatarFallback className="text-base sm:text-lg">
                         {userData.name.split(' ').map(n => n[0]).join('')}
                       </AvatarFallback>
                     </Avatar>
@@ -171,16 +173,16 @@ export default function UserProfilePage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full p-0"
+                        className="absolute -bottom-2 -right-2 h-7 w-7 sm:h-8 sm:w-8 rounded-full p-0"
                       >
-                        <Camera className="h-4 w-4" />
+                        <Camera className="h-3 w-3 sm:h-4 sm:w-4" />
                       </Button>
                     )}
                   </div>
-                  <div>
-                    <h3 className="text-lg font-semibold">{userData.name}</h3>
-                    <p className="text-muted-foreground">{userData.title}</p>
-                    <Badge className={getRoleBadgeColor(userData.role)}>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base sm:text-lg font-semibold truncate">{userData.name}</h3>
+                    <p className="text-sm text-muted-foreground truncate">{userData.title}</p>
+                    <Badge className={`${getRoleBadgeColor(userData.role)} mt-1 text-xs`}>
                       {userData.role}
                     </Badge>
                   </div>
@@ -189,62 +191,65 @@ export default function UserProfilePage() {
                 <Separator />
 
                 {/* Form Fields */}
-                <div className="grid gap-4">
-                  <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-3 sm:gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <Label htmlFor="name">Full Name</Label>
+                      <Label htmlFor="name" className="text-sm">Full Name</Label>
                       <Input
                         id="name"
                         value={userData.name}
                         disabled={!isEditingProfile}
                         onChange={(e) => setUserData({ ...userData, name: e.target.value })}
+                        className="text-sm"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="employeeId">Employee ID</Label>
+                      <Label htmlFor="employeeId" className="text-sm">Employee ID</Label>
                       <Input
                         id="employeeId"
                         value={userData.employeeId}
                         disabled
-                        className="bg-muted"
+                        className="bg-muted text-sm"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <Label htmlFor="email">Email</Label>
+                      <Label htmlFor="email" className="text-sm">Email</Label>
                       <Input
                         id="email"
                         type="email"
                         value={userData.email}
                         disabled={!isEditingProfile}
                         onChange={(e) => setUserData({ ...userData, email: e.target.value })}
+                        className="text-sm"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="phone">Phone</Label>
+                      <Label htmlFor="phone" className="text-sm">Phone</Label>
                       <Input
                         id="phone"
                         value={userData.phone}
                         disabled={!isEditingProfile}
                         onChange={(e) => setUserData({ ...userData, phone: e.target.value })}
+                        className="text-sm"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
-                      <Label htmlFor="department">Department</Label>
+                      <Label htmlFor="department" className="text-sm">Department</Label>
                       <Input
                         id="department"
                         value={userData.department}
                         disabled
-                        className="bg-muted"
+                        className="bg-muted text-sm"
                       />
                     </div>
                     <div>
-                      <Label htmlFor="manager">Reporting Manager</Label>
+                      <Label htmlFor="manager" className="text-sm">Reporting Manager</Label>
                       <Input
                         id="manager"
                         value={userData.manager}
@@ -255,13 +260,14 @@ export default function UserProfilePage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="bio">Bio</Label>
+                    <Label htmlFor="bio" className="text-sm">Bio</Label>
                     <Textarea
                       id="bio"
                       value={userData.bio}
                       disabled={!isEditingProfile}
                       onChange={(e) => setUserData({ ...userData, bio: e.target.value })}
                       rows={3}
+                      className="text-sm"
                     />
                   </div>
                 </div>
@@ -269,10 +275,10 @@ export default function UserProfilePage() {
             </Card>
 
             {/* Quick Stats */}
-            <div className="space-y-6">
+            <div className="space-y-4 lg:space-y-6">
               <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Account Status</CardTitle>
+                <CardHeader className="pb-3 p-4 sm:p-6">
+                  <CardTitle className="text-sm sm:text-base">Account Status</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
@@ -293,8 +299,8 @@ export default function UserProfilePage() {
               </Card>
 
               <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Documents</CardTitle>
+                <CardHeader className="pb-3 p-4 sm:p-6">
+                  <CardTitle className="text-sm sm:text-base">Documents</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
@@ -317,18 +323,20 @@ export default function UserProfilePage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="security" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
+        <TabsContent value="security" className="space-y-4 lg:space-y-6">
+          <div className="grid gap-4 lg:gap-6 grid-cols-1 lg:grid-cols-2">
             {/* Password Settings */}
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Shield className="h-5 w-5" />
-                  Password & Security
-                </CardTitle>
-                <CardDescription>
-                  Update your password and security settings
-                </CardDescription>
+              <CardHeader className="p-4 sm:p-6">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <Shield className="h-4 w-4 sm:h-5 sm:w-5" />
+                    Password & Security
+                  </CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
+                    Update your password and security settings
+                  </CardDescription>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
@@ -384,14 +392,16 @@ export default function UserProfilePage() {
 
             {/* Two-Factor Authentication */}
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Smartphone className="h-5 w-5" />
-                  Two-Factor Authentication
-                </CardTitle>
-                <CardDescription>
-                  Add an extra layer of security to your account
-                </CardDescription>
+              <CardHeader className="p-4 sm:p-6">
+                <div className="space-y-1">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" />
+                    Two-Factor Authentication
+                  </CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
+                    Add an extra layer of security to your account
+                  </CardDescription>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">

@@ -2,6 +2,7 @@
 
 import { useLanguage } from '@/contexts/language-context';
 import { Button } from '@/components/ui/button';
+import { Languages } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export const LanguageToggle = () => {
@@ -27,12 +28,14 @@ export const LanguageToggle = () => {
       variant="ghost"
       size="icon"
       onClick={handleToggle}
-      className="relative h-9 w-auto px-3 rounded-xl hover:bg-muted/80 transition-all duration-200"
+      className="relative h-9 w-9 lg:w-auto lg:px-3 rounded-xl hover:bg-muted/80 transition-all duration-200"
       aria-label={`Current language: ${language === 'en' ? 'English' : 'Malayalam'}`}
       title={`Current language: ${language === 'en' ? 'English' : 'Malayalam'}`}
     >
+      {/* Icon for mobile, text for desktop */}
+      <Languages className="h-4 w-4 lg:hidden" />
       <span 
-        className={`text-sm font-medium transition-opacity duration-200 ${
+        className={`hidden lg:inline text-sm font-medium transition-opacity duration-200 ${
           isAnimating ? 'opacity-0' : 'opacity-100'
         }`}
       >

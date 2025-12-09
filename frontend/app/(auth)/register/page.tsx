@@ -234,17 +234,36 @@ export default function RegisterPage() {
 
       {/* Main content */}
       <main className="section-container py-8 md:py-12">
+        {/* Mobile-only title section at top */}
+        <div className="md:hidden mb-8 max-w-6xl mx-auto">
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-muted border border-border rounded text-sm text-muted-foreground mb-4">
+            <Building2 className="w-4 h-4" />
+            <span>Government of Kerala • New Account Registration</span>
+          </div>
+
+          {/* Title */}
+          <div>
+            <h1 className="text-3xl font-bold text-foreground leading-tight mb-3">
+              Create Account
+            </h1>
+            <p className="text-lg text-muted-foreground">
+              Register for access to the DataTrack document management system.
+            </p>
+          </div>
+        </div>
+
         <div className="flex flex-col-reverse md:grid md:grid-cols-2 gap-8 lg:gap-12 items-start max-w-6xl mx-auto">
           {/* Left Column - Details (appears below on mobile) */}
           <div className="space-y-6">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-muted border border-border rounded text-sm text-muted-foreground">
+            {/* Badge - Desktop only */}
+            <div className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 bg-muted border border-border rounded text-sm text-muted-foreground">
               <Building2 className="w-4 h-4" />
               <span>Government of Kerala • New Account Registration</span>
             </div>
 
-            {/* Title */}
-            <div>
+            {/* Title - Desktop only */}
+            <div className="hidden md:block">
               <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground leading-tight mb-3">
                 Create Account
               </h1>

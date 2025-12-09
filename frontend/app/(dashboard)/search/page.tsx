@@ -241,27 +241,27 @@ const DocumentSearchPage = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div className="space-y-4 lg:space-y-6">
+      <div className="flex flex-col gap-3 lg:gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground">{t('page.search.title')}</h1>
-          <p className="text-lg text-muted-foreground">{t('search.findDocuments')}</p>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">{t('page.search.title')}</h1>
+          <p className="text-sm sm:text-base lg:text-lg text-muted-foreground">{t('search.findDocuments')}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="govt-outline">
+          <Button variant="govt-outline" size="sm" className="lg:size-default">
             <Download className="h-4 w-4" />
-            {t('search.exportResults')}
+            <span className="hidden sm:inline ml-2">{t('search.exportResults')}</span>
           </Button>
-          <Button variant="govt">
+          <Button variant="govt" size="sm" className="lg:size-default lg:hidden">
             <Filter className="h-4 w-4" />
-            {t('search.advancedFilter')}
+            <span className="ml-2">Filters</span>
           </Button>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-4">
-        {/* Filters Sidebar */}
-        <div className="space-y-4">
+      <div className="grid gap-4 lg:gap-6 lg:grid-cols-4">
+        {/* Filters Sidebar - Hidden on mobile */}
+        <div className="hidden lg:block space-y-4">
 
           <Card>
             <CardHeader>
@@ -386,15 +386,15 @@ const DocumentSearchPage = () => {
         <div className="lg:col-span-3 space-y-4">
           {/* Search Bar */}
           <Card>
-            <CardContent className="p-4">
-              <div className="flex gap-2">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     placeholder={t('search.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => handleSearchChange(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 text-sm"
                   />
                 </div>
                 <Select value={sortBy} onValueChange={setSortBy}>
@@ -515,12 +515,12 @@ const DocumentSearchPage = () => {
                           className="flex-1 text-xs h-8"
                           onClick={() => router.push(`/document/${document.id}`)}
                         >
-                          <Eye className="h-3 w-3 mr-1" />
-                          View
+                          <Eye className="h-3 w-3 sm:mr-1" />
+                          <span className="hidden sm:inline">View</span>
                         </Button>
                         <Button variant="ghost" size="sm" className="flex-1 text-xs h-8">
-                          <Download className="h-3 w-3 mr-1" />
-                          Download
+                          <Download className="h-3 w-3 sm:mr-1" />
+                          <span className="hidden sm:inline">Download</span>
                         </Button>
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
                           <Share2 className="h-3 w-3" />
@@ -537,17 +537,17 @@ const DocumentSearchPage = () => {
                 <div className="space-y-0">
                   {filteredDocuments.map((document, index) => (
                     <div key={document.id}>
-                      <div className="flex items-center justify-between p-4 hover:bg-muted/50">
-                        <div className="flex items-center gap-4 flex-1">
-                          <FileText className="h-5 w-5 text-primary" />
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 sm:p-4 hover:bg-muted/50 gap-3">
+                        <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                          <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary flex-shrink-0" />
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-medium truncate">{document.title || document.filename || t('search.untitledDocument')}</h3>
-                            <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                              <span>{document.category || t('common.general')}</span>
-                              <span>•</span>
+                            <h3 className="font-medium text-sm sm:text-base truncate">{document.title || document.filename || t('search.untitledDocument')}</h3>
+                            <div className="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mt-1 flex-wrap">
+                              <span className="truncate">{document.category || t('common.general')}</span>
+                              <span className="hidden sm:inline">•</span>
                               <span>{document.language || 'EN'}</span>
-                              <span>•</span>
-                              <span>{formatDate(document.created_at)}</span>
+                              <span className="hidden sm:inline">•</span>
+                              <span className="hidden sm:inline">{formatDate(document.created_at)}</span>
                               <span>•</span>
                               <span>{formatFileSize(document.file_size)}</span>
                               {document.priority && document.priority > 7 && (

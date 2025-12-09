@@ -142,24 +142,24 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
 
   return (
     <Card className="transition-shadow hover:shadow-md">
-      <div className="relative p-4">
+      <div className="relative p-3 sm:p-4">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => onRemove(file.id)}
-          className="absolute top-2 right-2 h-6 w-6 p-0 opacity-60 hover:opacity-100"
+          className="absolute top-2 right-2 h-6 w-6 p-0 opacity-60 hover:opacity-100 z-10"
         >
           <X className="h-3 w-3" />
         </Button>
 
-        <div className="flex items-start gap-4 pr-8">
-          <div className="w-12 h-12 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
-            <FileIcon className="h-6 w-6 text-muted-foreground" />
+        <div className="flex items-start gap-3 sm:gap-4 pr-8">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-muted rounded-lg flex items-center justify-center flex-shrink-0">
+            <FileIcon className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
           </div>
 
-          <div className="flex-1 space-y-3">
+          <div className="flex-1 space-y-2 sm:space-y-3 min-w-0">
             <div>
-              <p className="text-sm font-medium">{file.name}</p>
+              <p className="text-sm font-medium truncate pr-1">{file.name}</p>
               <p className="text-xs text-muted-foreground">
                 {formatFileSize(file.size)} • {file.type.split('/')[1]?.toUpperCase() || 'FILE'}
               </p>
@@ -990,24 +990,33 @@ const DocumentUploadPage = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 lg:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground">{t('page.upload.title')}</h1>
-          <p className="text-lg text-muted-foreground">{t('page.upload.description')}</p>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">{t('page.upload.title')}</h1>
+          <p className="text-sm sm:text-base lg:text-lg text-muted-foreground">{t('page.upload.description')}</p>
         </div>
         {files.length > 0 && (
-          <Button variant="govt-outline" onClick={clearAllFiles}>
+          <Button variant="govt-outline" onClick={clearAllFiles} className="w-full sm:w-auto">
             {t('upload.clearAll')} ({files.length})
           </Button>
         )}
       </div>
 
       <Tabs defaultValue="upload" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="upload">{t('upload.uploadFiles')}</TabsTrigger>
-          <TabsTrigger value="batch">{t('upload.batchProcessing')}</TabsTrigger>
-          <TabsTrigger value="settings">{t('upload.uploadSettings')}</TabsTrigger>
+        <TabsList className="w-full grid grid-cols-3 sm:inline-flex sm:w-auto">
+          <TabsTrigger value="upload" className="text-xs sm:text-sm">
+            <span className="hidden sm:inline">{t('upload.uploadFiles')}</span>
+            <span className="sm:hidden">Upload</span>
+          </TabsTrigger>
+          <TabsTrigger value="batch" className="text-xs sm:text-sm">
+            <span className="hidden sm:inline">{t('upload.batchProcessing')}</span>
+            <span className="sm:hidden">Batch</span>
+          </TabsTrigger>
+          <TabsTrigger value="settings" className="text-xs sm:text-sm">
+            <span className="hidden sm:inline">{t('upload.uploadSettings')}</span>
+            <span className="sm:hidden">Settings</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="upload" className="space-y-6">
@@ -1145,7 +1154,7 @@ const DocumentUploadPage = () => {
                 <CardDescription>{t('upload.settings.description')}</CardDescription>
               </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid gap-4 sm:gap-6 grid-cols-1 md:grid-cols-2">
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label>Auto-processing Mode</Label>
