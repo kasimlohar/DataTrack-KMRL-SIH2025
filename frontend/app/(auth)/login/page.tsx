@@ -18,7 +18,6 @@ const LoginPage = () => {
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({ email: "", password: "" });
-  const [hasManualInput, setHasManualInput] = useState(false);
   const { signIn } = useAuth();
   const router = useRouter();
 
@@ -37,7 +36,6 @@ const LoginPage = () => {
 
   const handleInputChange = (field: 'email' | 'password', value: string) => {
     setCredentials(prev => ({ ...prev, [field]: value }));
-    setHasManualInput(true);
 
     // Clear errors on input
     if (errors[field]) {
