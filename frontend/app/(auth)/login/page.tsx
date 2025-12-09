@@ -10,8 +10,10 @@ import { AlertCircle, Eye, EyeOff, Shield } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/language-context";
 
 const LoginPage = () => {
+  const { t } = useLanguage();
   const [showPassword, setShowPassword] = useState(false);
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);

@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { documentUploadService } from "@/lib/upload-service";
+import { useLanguage } from "@/contexts/language-context";
 import {
   AlertCircle,
   AlertTriangle,
@@ -637,6 +638,7 @@ const DocumentUploadPage = () => {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();

@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDocumentUpdates } from "@/hooks/use-sse";
 import { analyticsAPI } from "@/lib/api-service";
+import { useLanguage } from "@/contexts/language-context";
 import {
   AlertCircle,
   AlertTriangle,
@@ -26,6 +27,7 @@ import { toast } from "sonner";
 
 // Health Status Component
 function HealthStatusBadge() {
+  const { t } = useLanguage();
   const [healthStatus, setHealthStatus] = useState<{
     status: 'healthy' | 'degraded' | 'down';
     message?: string;
@@ -115,14 +117,15 @@ function HealthStatusBadge() {
       title={`${healthStatus.message} • Last checked: ${healthStatus.lastChecked ? new Date(healthStatus.lastChecked).toLocaleTimeString() : 'Never'}`}
     >
       {getHealthIcon()}
-      {healthStatus.status === 'healthy' ? 'Online' :
-        healthStatus.status === 'degraded' ? 'Limited' : 'Offline'}
+      {healthStatus.status === 'healthy' ? t('dashboard.status.online') :
+        healthStatus.status === 'degraded' ? t('dashboard.status.limited') : t('dashboard.status.offline')}
     </Badge>
   );
 }
 
 const DashboardPage = () => {
   const router = useRouter();
+  const { t } = useLanguage();
 
   // Real-time state - initialize as null to show loading
   const [documents, setDocuments] = useState<any[] | null>(null);
@@ -248,8 +251,8 @@ const DashboardPage = () => {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center space-x-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Executive Dashboard</h1>
-            <p className="text-muted-foreground">Welcome to DataTrack Document Management System</p>
+            <h1 className="text-3xl font-bold text-foreground">{t('dashboard.title')}</h1>
+            <p className="text-muted-foreground">{t('dashboard.welcome')}</p>
           </div>
           <HealthStatusBadge />
         </div>
@@ -257,16 +260,16 @@ const DashboardPage = () => {
           {isConnected && (
             <Badge variant="outline" className="gap-1">
               <div className="h-2 w-2 bg-green-500 rounded-full animate-pulse"></div>
-              Live Updates
+              {t('dashboard.liveUpdates')}
             </Badge>
           )}
           <Button onClick={() => router.push("/upload")} className="bg-gradient-primary">
             <Upload className="h-4 w-4 mr-2" />
-            Upload Document
+            {t('dashboard.uploadDocument')}
           </Button>
           <Button variant="outline" onClick={() => router.push("/search")}>
             <Search className="h-4 w-4 mr-2" />
-            Search
+            {t('dashboard.search')}
           </Button>
         </div>
       </div>
@@ -275,7 +278,7 @@ const DashboardPage = () => {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Documents</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('dashboard.totalDocuments')}</CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -284,14 +287,14 @@ const DashboardPage = () => {
             </div>
             <p className="text-xs text-success flex items-center gap-1">
               <TrendingUp className="h-3 w-3" />
-              +{documents?.length ?? 0} recently processed
+              +{documents?.length ?? 0} {t('dashboard.recentlyProcessed')}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Processing Queue</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('dashboard.processingQueue')}</CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -299,34 +302,34 @@ const DashboardPage = () => {
               {loading ? '...' : stats.processing}
             </div>
             <p className="text-xs text-muted-foreground">
-              {stats.failed > 0 ? `${stats.failed} failed` : 'Documents pending'}
+              {stats.failed > 0 ? `${stats.failed} ${t('dashboard.failed')}` : t('dashboard.documentsPending')}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('dashboard.pendingApprovals')}</CardTitle>
             <AlertTriangle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {loading ? '...' : stats.pendingApprovals}
             </div>
-            <p className="text-xs text-muted-foreground">Requires attention</p>
+            <p className="text-xs text-muted-foreground">{t('dashboard.requiresAttention')}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completed Today</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('dashboard.completedToday')}</CardTitle>
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {loading ? '...' : stats.completedToday}
             </div>
-            <p className="text-xs text-muted-foreground">+8 from yesterday</p>
+            <p className="text-xs text-muted-foreground">+8 {t('dashboard.fromYesterday')}</p>
           </CardContent>
         </Card>
       </div>
@@ -334,17 +337,17 @@ const DashboardPage = () => {
       {/* Charts and Analytics */}
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="compliance">Compliance</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
+          <TabsTrigger value="overview">{t('dashboard.overview')}</TabsTrigger>
+          <TabsTrigger value="compliance">{t('dashboard.compliance')}</TabsTrigger>
+          <TabsTrigger value="activity">{t('dashboard.activity')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Document Upload Trends</CardTitle>
-                <CardDescription>Monthly document processing volume</CardDescription>
+                <CardTitle>{t('dashboard.uploadTrends')}</CardTitle>
+                <CardDescription>{t('dashboard.monthlyVolume')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -360,17 +363,17 @@ const DashboardPage = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>Category Distribution</CardTitle>
-                <CardDescription>Documents by category</CardDescription>
+                <CardTitle>{t('dashboard.categoryDistribution')}</CardTitle>
+                <CardDescription>{t('dashboard.documentsByCategory')}</CardDescription>
               </CardHeader>
               <CardContent>
                 {loading ? (
                   <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    Loading...
+                    {t('dashboard.loading')}
                   </div>
                 ) : complianceData.length === 0 ? (
                   <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    No category data available
+                    {t('dashboard.noCategoryData')}
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={300}>
@@ -400,26 +403,26 @@ const DashboardPage = () => {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Priority Alerts</CardTitle>
-                <CardDescription>High priority documents requiring attention</CardDescription>
+                <CardTitle>{t('dashboard.priorityAlerts')}</CardTitle>
+                <CardDescription>{t('dashboard.highPriorityDocs')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {loading ? (
-                  <div className="text-muted-foreground text-sm">Loading alerts...</div>
+                  <div className="text-muted-foreground text-sm">{t('dashboard.loadingAlerts')}</div>
                 ) : priorityAlerts.length === 0 ? (
-                  <div className="text-muted-foreground text-sm">No priority alerts</div>
+                  <div className="text-muted-foreground text-sm">{t('dashboard.noPriorityAlerts')}</div>
                 ) : (
                   priorityAlerts.slice(0, 3).map((alert, index) => (
                     <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
                       <div className="flex items-center gap-3">
                         <FolderOpen className="h-4 w-4 text-muted-foreground" />
                         <div>
-                          <span className="font-medium block">{alert.title || alert.filename || 'Untitled'}</span>
+                          <span className="font-medium block">{alert.title || alert.filename || t('dashboard.untitledDocument')}</span>
                           <span className="text-xs text-muted-foreground">Priority: {alert.priority_score}</span>
                         </div>
                       </div>
                       <Badge variant="destructive">
-                        Urgent
+                        {t('dashboard.urgent')}
                       </Badge>
                     </div>
                   ))
@@ -429,8 +432,8 @@ const DashboardPage = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>Recent Alerts</CardTitle>
-                <CardDescription>System notifications and warnings</CardDescription>
+                <CardTitle>{t('dashboard.recentAlerts')}</CardTitle>
+                <CardDescription>{t('dashboard.systemNotifications')}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {[
@@ -453,14 +456,14 @@ const DashboardPage = () => {
         <TabsContent value="activity">
           <Card>
             <CardHeader>
-              <CardTitle>Recent Documents</CardTitle>
-              <CardDescription>Latest documents processed by the system</CardDescription>
+              <CardTitle>{t('dashboard.recentDocuments')}</CardTitle>
+              <CardDescription>{t('dashboard.latestProcessed')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {loading ? (
-                <div className="text-muted-foreground text-sm">Loading recent documents...</div>
+                <div className="text-muted-foreground text-sm">{t('dashboard.loadingRecentDocs')}</div>
               ) : recentDocuments.length === 0 ? (
-                <div className="text-muted-foreground text-sm">No recent documents</div>
+                <div className="text-muted-foreground text-sm">{t('dashboard.noRecentDocs')}</div>
               ) : (
                 recentDocuments.map((doc, index) => (
                   <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted/70 transition-colors"
@@ -471,10 +474,10 @@ const DashboardPage = () => {
                       </div>
                       <div>
                         <p className="text-sm font-medium">
-                          {doc.title || doc.filename || 'Untitled Document'}
+                          {doc.title || doc.filename || t('dashboard.untitledDocument')}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {doc.category || 'Unknown'} • {new Date(doc.created_at).toLocaleString()}
+                          {doc.category || t('dashboard.unknown')} • {new Date(doc.created_at).toLocaleString()}
                         </p>
                       </div>
                     </div>
@@ -492,8 +495,8 @@ const DashboardPage = () => {
       {/* Temporary test component for notifications */}
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle>Test Notifications</CardTitle>
-          <CardDescription>Click the buttons below to test the notification system</CardDescription>
+          <CardTitle>{t('dashboard.testNotifications')}</CardTitle>
+          <CardDescription>{t('dashboard.testNotificationDesc')}</CardDescription>
         </CardHeader>
         <CardContent>
           {/* <TestToast /> */}

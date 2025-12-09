@@ -99,6 +99,538 @@
     "en": "View",
     "ml": "കാണുക"
   },
+  "dashboard.title": {
+    "en": "Executive Dashboard",
+    "ml": "എക്സിക്യൂട്ടീവ് ഡാഷ്‌ബോർഡ്"
+  },
+  "dashboard.welcome": {
+    "en": "Welcome to DataTrack Document Management System",
+    "ml": "ഡാറ്റാട്രാക്ക് ഡോക്യുമെന്റ് മാനേജ്‌മെന്റ് സിസ്റ്റത്തിലേക്ക് സ്വാഗതം"
+  },
+  "dashboard.status.online": {
+    "en": "Online",
+    "ml": "ഓൺലൈൻ"
+  },
+  "dashboard.status.limited": {
+    "en": "Limited",
+    "ml": "പരിമിതം"
+  },
+  "dashboard.status.offline": {
+    "en": "Offline",
+    "ml": "ഓഫ്‌ലൈൻ"
+  },
+  "dashboard.liveUpdates": {
+    "en": "Live Updates",
+    "ml": "തത്സമയ അപ്‌ഡേറ്റുകൾ"
+  },
+  "dashboard.uploadDocument": {
+    "en": "Upload Document",
+    "ml": "ഡോക്യുമെന്റ് അപ്‌ലോഡ് ചെയ്യുക"
+  },
+  "dashboard.search": {
+    "en": "Search",
+    "ml": "തിരയുക"
+  },
+  "dashboard.totalDocuments": {
+    "en": "Total Documents",
+    "ml": "മൊത്തം ഡോക്യുമെന്റുകൾ"
+  },
+  "dashboard.processingQueue": {
+    "en": "Processing Queue",
+    "ml": "പ്രോസസിംഗ് ക്യൂ"
+  },
+  "dashboard.pendingApprovals": {
+    "en": "Pending Approvals",
+    "ml": "തീർപ്പാക്കാത്ത അനുമതികൾ"
+  },
+  "dashboard.completedToday": {
+    "en": "Completed Today",
+    "ml": "ഇന്ന് പൂർത്തീകരിച്ചത്"
+  },
+  "dashboard.recentlyProcessed": {
+    "en": "recently processed",
+    "ml": "അടുത്തിടെ പ്രോസസ്സ് ചെയ്തത്"
+  },
+  "dashboard.failed": {
+    "en": "failed",
+    "ml": "പരാജയപ്പെട്ടത്"
+  },
+  "dashboard.documentsPending": {
+    "en": "Documents pending",
+    "ml": "ഡോക്യുമെന്റുകൾ തീർപ്പുകൽ"
+  },
+  "dashboard.requiresAttention": {
+    "en": "Requires attention",
+    "ml": "ശ്രദ്ധ ആവശ്യമാണ്"
+  },
+  "dashboard.fromYesterday": {
+    "en": "from yesterday",
+    "ml": "ഇന്നലെയുമായി താരതമ്യത്തിൽ"
+  },
+  "dashboard.overview": {
+    "en": "Overview",
+    "ml": "അവലോകനം"
+  },
+  "dashboard.compliance": {
+    "en": "Compliance",
+    "ml": "പാലിക്കൽ"
+  },
+  "dashboard.activity": {
+    "en": "Activity",
+    "ml": "പ്രവർത്തനം"
+  },
+  "dashboard.uploadTrends": {
+    "en": "Document Upload Trends",
+    "ml": "ഡോക്യുമെന്റ് അപ്‌ലോഡ് ട്രെൻഡുകൾ"
+  },
+  "dashboard.monthlyVolume": {
+    "en": "Monthly document processing volume",
+    "ml": "പ്രതിമാസ ഡോക്യുമെന്റ് പ്രോസസിംഗ് അളവ്"
+  },
+  "dashboard.categoryDistribution": {
+    "en": "Category Distribution",
+    "ml": "വിഭാഗ വിതരണം"
+  },
+  "dashboard.documentsByCategory": {
+    "en": "Documents by category",
+    "ml": "വിഭാഗമനുസരിച്ച് ഡോക്യുമെന്റുകൾ"
+  },
+  "dashboard.loading": {
+    "en": "Loading...",
+    "ml": "ലോഡിംഗ്..."
+  },
+  "dashboard.noCategoryData": {
+    "en": "No category data available",
+    "ml": "വിഭാഗ ഡാറ്റ ലഭ്യമല്ല"
+  },
+  "dashboard.priorityAlerts": {
+    "en": "Priority Alerts",
+    "ml": "മുൻഗണനാ അലേർട്ടുകൾ"
+  },
+  "dashboard.highPriorityDocs": {
+    "en": "High priority documents requiring attention",
+    "ml": "ശ്രദ്ധ ആവശ്യമുള്ള ഉയർന്ന മുൻഗണനാ ഡോക്യുമെന്റുകൾ"
+  },
+  "dashboard.loadingAlerts": {
+    "en": "Loading alerts...",
+    "ml": "അലേർട്ടുകൾ ലോഡിംഗ്..."
+  },
+  "dashboard.noPriorityAlerts": {
+    "en": "No priority alerts",
+    "ml": "മുൻഗണനാ അലേർട്ടുകൾ ഇല്ല"
+  },
+  "dashboard.urgent": {
+    "en": "Urgent",
+    "ml": "അടിയന്തിരം"
+  },
+  "dashboard.recentAlerts": {
+    "en": "Recent Alerts",
+    "ml": "സമീപകാല അലേർട്ടുകൾ"
+  },
+  "dashboard.systemNotifications": {
+    "en": "System notifications and warnings",
+    "ml": "സിസ്റ്റം അറിയിപ്പുകളും മുന്നറിയിപ്പുകളും"
+  },
+  "dashboard.recentDocuments": {
+    "en": "Recent Documents",
+    "ml": "സമീപകാല ഡോക്യുമെന്റുകൾ"
+  },
+  "dashboard.latestProcessed": {
+    "en": "Latest documents processed by the system",
+    "ml": "സിസ്റ്റം പ്രോസസ്സ് ചെയ്ത ഏറ്റവും പുതിയ ഡോക്യുമെന്റുകൾ"
+  },
+  "dashboard.loadingRecentDocs": {
+    "en": "Loading recent documents...",
+    "ml": "സമീപകാല ഡോക്യുമെന്റുകൾ ലോഡിംഗ്..."
+  },
+  "dashboard.noRecentDocs": {
+    "en": "No recent documents",
+    "ml": "സമീപകാല ഡോക്യുമെന്റുകൾ ഇല്ല"
+  },
+  "dashboard.untitledDocument": {
+    "en": "Untitled Document",
+    "ml": "പേരില്ലാത്ത ഡോക്യുമെന്റ്"
+  },
+  "dashboard.unknown": {
+    "en": "Unknown",
+    "ml": "അജ്ഞാതം"
+  },
+  "dashboard.testNotifications": {
+    "en": "Test Notifications",
+    "ml": "ടെസ്റ്റ് അറിയിപ്പുകൾ"
+  },
+  "dashboard.testNotificationDesc": {
+    "en": "Click the buttons below to test the notification system",
+    "ml": "അറിയിപ്പ് സിസ്റ്റം ടെസ്റ്റ് ചെയ്യാൻ താഴെയുള്ള ബട്ടണുകളിൽ ക്ലിക്ക് ചെയ്യുക"
+  },
+  "upload.title": {
+    "en": "Document Upload",
+    "ml": "ഡോക്യുമെന്റ് അപ്‌ലോഡ്"
+  },
+  "upload.subtitle": {
+    "en": "Upload documents for processing and analysis",
+    "ml": "പ്രോസസിംഗിനും വിശകലനത്തിനുമായി ഡോക്യുമെന്റുകൾ അപ്‌ലോഡ് ചെയ്യുക"
+  },
+  "upload.dropZone": {
+    "en": "Drop files here or click to browse",
+    "ml": "ഫയലുകൾ ഇവിടെ വലിച്ചിടുക അല്ലെങ്കിൽ ബ്രൗസ് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക"
+  },
+  "upload.browseFiles": {
+    "en": "Browse Files",
+    "ml": "ഫയലുകൾ ബ്രൗസ് ചെയ്യുക"
+  },
+  "upload.supportedFormats": {
+    "en": "Supported formats: PDF, PNG, JPG, DOCX (Max 10MB each)",
+    "ml": "പിന്തുണയുള്ള ഫോർമാറ്റുകൾ: PDF, PNG, JPG, DOCX (പരമാവധി 10MB വീതം)"
+  },
+  "upload.processing": {
+    "en": "Processing",
+    "ml": "പ്രോസസിംഗ്"
+  },
+  "upload.completed": {
+    "en": "Completed",
+    "ml": "പൂർത്തിയായി"
+  },
+  "upload.failed": {
+    "en": "Failed",
+    "ml": "പരാജയപ്പെട്ടു"
+  },
+  "upload.preparing": {
+    "en": "Preparing",
+    "ml": "തയ്യാറാക്കുന്നു"
+  },
+  "upload.uploading": {
+    "en": "Uploading",
+    "ml": "അപ്‌ലോഡ് ചെയ്യുന്നു"
+  },
+  "upload.remove": {
+    "en": "Remove",
+    "ml": "നീക്കം ചെയ്യുക"
+  },
+  "upload.showDetails": {
+    "en": "Show Details",
+    "ml": "വിശദാംശങ്ങൾ കാണിക്കുക"
+  },
+  "upload.hideDetails": {
+    "en": "Hide Details",
+    "ml": "വിശദാംശങ്ങൾ മറയ്ക്കുക"
+  },
+  "upload.ocrResults": {
+    "en": "OCR Results",
+    "ml": "OCR ഫലങ്ങൾ"
+  },
+  "upload.confidence": {
+    "en": "Confidence",
+    "ml": "ആത്മവിശ്വാസം"
+  },
+  "upload.language": {
+    "en": "Language",
+    "ml": "ഭാഷ"
+  },
+  "upload.classification": {
+    "en": "Classification",
+    "ml": "വർഗ്ഗീകരണം"
+  },
+  "upload.department": {
+    "en": "Department",
+    "ml": "വകുപ്പ്"
+  },
+  "upload.priority": {
+    "en": "Priority",
+    "ml": "മുൻഗണന"
+  },
+  "upload.extractedText": {
+    "en": "Extracted Text",
+    "ml": "എക്സ്ട്രാക്റ്റ് ചെയ്ത ടെക്സ്റ്റ്"
+  },
+  "upload.edit": {
+    "en": "Edit",
+    "ml": "എഡിറ്റ് ചെയ്യുക"
+  },
+  "upload.save": {
+    "en": "Save",
+    "ml": "സേവ് ചെയ്യുക"
+  },
+  "upload.cancel": {
+    "en": "Cancel",
+    "ml": "റദ്ദാക്കുക"
+  },
+  "upload.copy": {
+    "en": "Copy",
+    "ml": "കോപ്പി ചെയ്യുക"
+  },
+  "upload.copiedToClipboard": {
+    "en": "Text copied to clipboard",
+    "ml": "ടെക്സ്റ്റ് ക്ലിപ്പ്ബോർഡിലേക്ക് കോപ്പി ചെയ്തു"
+  },
+  "upload.summary": {
+    "en": "Summary",
+    "ml": "സംഗ്രഹം"
+  },
+  "upload.keyPoints": {
+    "en": "Key Points",
+    "ml": "പ്രധാന പോയിന്റുകൾ"
+  },
+  "upload.actionItems": {
+    "en": "Action Items",
+    "ml": "പ്രവർത്തന ഇനങ്ങൾ"
+  },
+  "upload.importantDates": {
+    "en": "Important Dates",
+    "ml": "പ്രധാന തീയതികൾ"
+  },
+  "upload.entities": {
+    "en": "Entities",
+    "ml": "എന്റിറ്റികൾ"
+  },
+  "upload.qualityIssues": {
+    "en": "Quality Issues",
+    "ml": "ഗുണനിലവാര പ്രശ്നങ്ങൾ"
+  },
+  "upload.noQualityIssues": {
+    "en": "No quality issues found",
+    "ml": "ഗുണനിലവാര പ്രശ്നങ്ങൾ കണ്ടെത്തിയില്ല"
+  },
+  "upload.bulkUpload": {
+    "en": "Bulk Upload",
+    "ml": "ബൾക്ക് അപ്‌ലോഡ്"
+  },
+  "upload.smartUpload": {
+    "en": "Smart Upload",
+    "ml": "സ്മാർട്ട് അപ്‌ലോഡ്"
+  },
+  "upload.documentDetails": {
+    "en": "Document Details",
+    "ml": "ഡോക്യുമെന്റ് വിശദാംശങ്ങൾ"
+  },
+  "upload.filename": {
+    "en": "Filename",
+    "ml": "ഫയലിന്റെ പേര്"
+  },
+  "upload.category": {
+    "en": "Category",
+    "ml": "വിഭാഗം"
+  },
+  "upload.tags": {
+    "en": "Tags",
+    "ml": "ടാഗുകൾ"
+  },
+  "upload.description": {
+    "en": "Description",
+    "ml": "വിവരണം"
+  },
+  "upload.optional": {
+    "en": "Optional",
+    "ml": "ഓപ്ഷണൽ"
+  },
+  "upload.selectCategory": {
+    "en": "Select category",
+    "ml": "വിഭാഗം തിരഞ്ഞെടുക്കുക"
+  },
+  "upload.addTags": {
+    "en": "Add tags (comma separated)",
+    "ml": "ടാഗുകൾ ചേർക്കുക (കോമയാൽ വേർതിരിച്ച്)"
+  },
+  "upload.addDescription": {
+    "en": "Add a description for this document",
+    "ml": "ഈ ഡോക്യുമെന്റിനായി ഒരു വിവരണം ചേർക്കുക"
+  },
+  "analytics.title": {
+    "en": "Analytics Dashboard",
+    "ml": "അനലിറ്റിക്സ് ഡാഷ്‌ബോർഡ്"
+  },
+  "analytics.overview": {
+    "en": "Analytics Overview",
+    "ml": "അനലിറ്റിക്സ് അവലോകനം"
+  },
+  "analytics.performance": {
+    "en": "Performance",
+    "ml": "പ്രകടനം"
+  },
+  "analytics.trends": {
+    "en": "Trends",
+    "ml": "ട്രെൻഡുകൾ"
+  },
+  "analytics.reports": {
+    "en": "Reports",
+    "ml": "റിപ്പോർട്ടുകൾ"
+  },
+  "analytics.timeRange": {
+    "en": "Time Range",
+    "ml": "സമയ പരിധി"
+  },
+  "analytics.last7days": {
+    "en": "Last 7 days",
+    "ml": "കഴിഞ്ഞ 7 ദിവസം"
+  },
+  "analytics.last30days": {
+    "en": "Last 30 days",
+    "ml": "കഴിഞ്ഞ 30 ദിവസം"
+  },
+  "analytics.last90days": {
+    "en": "Last 90 days",
+    "ml": "കഴിഞ്ഞ 90 ദിവസം"
+  },
+  "analytics.downloadReport": {
+    "en": "Download Report",
+    "ml": "റിപ്പോർട്ട് ഡൗൺലോഡ് ചെയ്യുക"
+  },
+  "chat.title": {
+    "en": "AI Assistant",
+    "ml": "AI അസിസ്റ്റന്റ്"
+  },
+  "chat.subtitle": {
+    "en": "Chat with your documents using AI",
+    "ml": "AI ഉപയോഗിച്ച് നിങ്ങളുടെ ഡോക്യുമെന്റുകളുമായി ചാറ്റ് ചെയ്യുക"
+  },
+  "chat.typeMessage": {
+    "en": "Type your message here...",
+    "ml": "നിങ്ങളുടെ സന്ദേശം ഇവിടെ ടൈപ്പ് ചെയ്യുക..."
+  },
+  "chat.send": {
+    "en": "Send",
+    "ml": "അയയ്ക്കുക"
+  },
+  "chat.newConversation": {
+    "en": "New Conversation",
+    "ml": "പുതിയ സംഭാഷണം"
+  },
+  "chat.conversationHistory": {
+    "en": "Conversation History",
+    "ml": "സംഭാഷണ ചരിത്രം"
+  },
+  "chat.clearHistory": {
+    "en": "Clear History",
+    "ml": "ചരിത്രം മായ്‌ക്കുക"
+  },
+  "chat.filters": {
+    "en": "Filters",
+    "ml": "ഫിൽട്ടറുകൾ"
+  },
+  "chat.sources": {
+    "en": "Sources",
+    "ml": "ഉറവിടങ്ങൾ"
+  },
+  "search.title": {
+    "en": "Document Search",
+    "ml": "ഡോക്യുമെന്റ് തിരയൽ"
+  },
+  "search.subtitle": {
+    "en": "Search and filter your documents",
+    "ml": "നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ തിരയുകയും ഫിൽട്ടർ ചെയ്യുകയും ചെയ്യുക"
+  },
+  "search.searchPlaceholder": {
+    "en": "Search documents...",
+    "ml": "ഡോക്യുമെന്റുകൾ തിരയുക..."
+  },
+  "search.searchButton": {
+    "en": "Search",
+    "ml": "തിരയുക"
+  },
+  "search.filters": {
+    "en": "Filters",
+    "ml": "ഫിൽട്ടറുകൾ"
+  },
+  "search.category": {
+    "en": "Category",
+    "ml": "വിഭാഗം"
+  },
+  "search.status": {
+    "en": "Status",
+    "ml": "നില"
+  },
+  "search.fileType": {
+    "en": "File Type",
+    "ml": "ഫയൽ തരം"
+  },
+  "search.dateRange": {
+    "en": "Date Range",
+    "ml": "തീയതി പരിധി"
+  },
+  "search.sortBy": {
+    "en": "Sort by",
+    "ml": "അനുസരിച്ച് അടുക്കുക"
+  },
+  "search.clearFilters": {
+    "en": "Clear Filters",
+    "ml": "ഫിൽട്ടറുകൾ മായ്‌ക്കുക"
+  },
+  "search.results": {
+    "en": "Search Results",
+    "ml": "തിരയൽ ഫലങ്ങൾ"
+  },
+  "search.noResults": {
+    "en": "No documents found",
+    "ml": "ഡോക്യുമെന്റുകൾ കണ്ടെത്തിയില്ല"
+  },
+  "search.loadingResults": {
+    "en": "Loading search results...",
+    "ml": "തിരയൽ ഫലങ്ങൾ ലോഡ് ചെയ്യുന്നു..."
+  },
+  "auth.login.title": {
+    "en": "Sign In",
+    "ml": "സൈൻ ഇൻ ചെയ്യുക"
+  },
+  "auth.login.subtitle": {
+    "en": "Sign in to your DataTrack account",
+    "ml": "നിങ്ങളുടെ DataTrack അക്കൌണ്ടിലേക്ക് സൈൻ ഇൻ ചെയ്യുക"
+  },
+  "auth.login.email": {
+    "en": "Email",
+    "ml": "ഇമെയിൽ"
+  },
+  "auth.login.password": {
+    "en": "Password",
+    "ml": "പാസ്‌വേഡ്"
+  },
+  "auth.login.signIn": {
+    "en": "Sign In",
+    "ml": "സൈൻ ഇൻ ചെയ്യുക"
+  },
+  "auth.login.dontHaveAccount": {
+    "en": "Don't have an account?",
+    "ml": "അക്കൌണ്ട് ഇല്ലേ?"
+  },
+  "auth.login.signUp": {
+    "en": "Sign Up",
+    "ml": "സൈൻ അപ്പ് ചെയ്യുക"
+  },
+  "auth.register.title": {
+    "en": "Create Account",
+    "ml": "അക്കൌണ്ട് സൃഷ്ടിക്കുക"
+  },
+  "auth.register.subtitle": {
+    "en": "Create your DataTrack account",
+    "ml": "നിങ്ങളുടെ DataTrack അക്കൌണ്ട് സൃഷ്ടിക്കുക"
+  },
+  "auth.register.fullName": {
+    "en": "Full Name",
+    "ml": "പൂർണ്ണ നാമം"
+  },
+  "auth.register.email": {
+    "en": "Email",
+    "ml": "ഇമെയിൽ"
+  },
+  "auth.register.password": {
+    "en": "Password",
+    "ml": "പാസ്‌വേഡ്"
+  },
+  "auth.register.confirmPassword": {
+    "en": "Confirm Password",
+    "ml": "പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക"
+  },
+  "auth.register.createAccount": {
+    "en": "Create Account",
+    "ml": "അക്കൌണ്ട് സൃഷ്ടിക്കുക"
+  },
+  "auth.register.haveAccount": {
+    "en": "Already have an account?",
+    "ml": "ഇതിനകം അക്കൌണ്ട് ഉണ്ടോ?"
+  },
+  "auth.register.signIn": {
+    "en": "Sign In",
+    "ml": "സൈൻ ഇൻ ചെയ്യുക"
+  },
   "common.download": {
     "en": "Download",
     "ml": "ഡൗൺലോഡ്"

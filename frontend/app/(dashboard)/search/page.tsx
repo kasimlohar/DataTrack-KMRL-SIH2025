@@ -25,6 +25,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/language-context";
 
 interface Document {
   id: string;
@@ -45,6 +46,7 @@ interface Document {
 }
 
 const DocumentSearchPage = () => {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);

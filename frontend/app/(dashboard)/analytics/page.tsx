@@ -37,11 +37,13 @@ import {
 import { useState, useEffect } from "react";
 import { analyticsAPI } from "@/lib/api-service";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/language-context";
 
 export default function AnalyticsPage() {
   const [timeRange, setTimeRange] = useState("30");
   const [loading, setLoading] = useState(true);
   const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const { t } = useLanguage();
 
   // Fetch analytics data when timeRange changes
   useEffect(() => {

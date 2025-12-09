@@ -29,9 +29,11 @@ import {
 import { toast } from "sonner";
 import { ChatAPI, ChatMessage, ChatRequest, ChatResponse, ConversationSummary, SourceDocument } from "@/lib/chat-api";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/language-context";
 
 const RAGChatbotPage = () => {
   const router = useRouter();
+  const { t } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
