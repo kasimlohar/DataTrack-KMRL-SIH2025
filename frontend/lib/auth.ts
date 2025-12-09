@@ -24,13 +24,15 @@ export class AuthService {
   /**
    * Sign up with email and password
    */
-  static async signUp(email: string, password: string, name?: string) {
+  static async signUp(email: string, password: string, name?: string, role?: string, department?: string) {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
-          name: name || email.split('@')[0]
+          name: name || email.split('@')[0],
+          role: role || 'viewer',
+          department: department || 'ADMINISTRATION'
         }
       }
     })

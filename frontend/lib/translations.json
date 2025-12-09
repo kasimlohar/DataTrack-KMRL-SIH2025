@@ -631,6 +631,78 @@
     "en": "Sign In",
     "ml": "സൈൻ ഇൻ ചെയ്യുക"
   },
+  "auth.register.role": {
+    "en": "Role",
+    "ml": "റോൾ"
+  },
+  "auth.register.selectRole": {
+    "en": "Select your role",
+    "ml": "നിങ്ങളുടെ റോൾ തിരഞ്ഞെടുക്കുക"
+  },
+  "auth.register.department": {
+    "en": "Department",
+    "ml": "വകുപ്പ്"
+  },
+  "auth.register.selectDepartment": {
+    "en": "Select your department",
+    "ml": "നിങ്ങളുടെ വകുപ്പ് തിരഞ്ഞെടുക്കുക"
+  },
+  "auth.roles.admin": {
+    "en": "Admin",
+    "ml": "അഡ്മിൻ"
+  },
+  "auth.roles.manager": {
+    "en": "Manager",
+    "ml": "മാനേജർ"
+  },
+  "auth.roles.officer": {
+    "en": "Officer",
+    "ml": "ഓഫീസർ"
+  },
+  "auth.roles.staff": {
+    "en": "Staff",
+    "ml": "സ്റ്റാഫ്"
+  },
+  "auth.roles.viewer": {
+    "en": "Viewer",
+    "ml": "വ്യൂവർ"
+  },
+  "auth.departments.operations": {
+    "en": "Operations",
+    "ml": "ഓപ്പറേഷൻസ്"
+  },
+  "auth.departments.engineering": {
+    "en": "Engineering",
+    "ml": "എൻജിനീയറിംഗ്"
+  },
+  "auth.departments.finance": {
+    "en": "Finance",
+    "ml": "ഫിനാൻസ്"
+  },
+  "auth.departments.safety": {
+    "en": "Safety",
+    "ml": "സുരക്ഷ"
+  },
+  "auth.departments.hr": {
+    "en": "Human Resources",
+    "ml": "ഹ്യൂമൻ റിസോഴ്സ്"
+  },
+  "auth.departments.it": {
+    "en": "Information Technology",
+    "ml": "ഇൻഫർമേഷൻ ടെക്നോളജി"
+  },
+  "auth.departments.legal": {
+    "en": "Legal",
+    "ml": "നിയമപരം"
+  },
+  "auth.departments.administration": {
+    "en": "Administration",
+    "ml": "അഡ്മിനിസ്ട്രേഷൻ"
+  },
+  "auth.departments.maintenance": {
+    "en": "Maintenance",
+    "ml": "മെയിന്റനൻസ്"
+  },
   "common.download": {
     "en": "Download",
     "ml": "ഡൗൺലോഡ്"

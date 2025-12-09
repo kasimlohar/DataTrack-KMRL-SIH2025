@@ -18,7 +18,7 @@ interface AuthContextType {
   loading: boolean
   error: string | null
   signIn: (email: string, password: string) => Promise<AuthResult>
-  signUp: (email: string, password: string, name?: string) => Promise<AuthResult>
+  signUp: (email: string, password: string, name?: string, role?: string, department?: string) => Promise<AuthResult>
   signOut: () => Promise<void>
   clearError: () => void
   refreshUser: () => Promise<void>
@@ -104,10 +104,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const signUp = async (email: string, password: string, name?: string): Promise<AuthResult> => {
+  const signUp = async (email: string, password: string, name?: string, role?: string, department?: string): Promise<AuthResult> => {
     try {
       setError(null)
-      const result = await AuthService.signUp(email, password, name)
+      const result = await AuthService.signUp(email, password, name, role, department)
 
       // ✅ Update role immediately after sign up
       const newUser = result.user

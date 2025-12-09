@@ -8,6 +8,7 @@ Notifications router (simplified).
 - Uses existing NotificationService for sending.
 """
 import logging
+from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, Body
 from pydantic import BaseModel
@@ -34,6 +35,28 @@ class SendNotificationRequest(BaseModel):
     """Request to send notification for a processed document."""
     document_id: str
     recipient_email: Optional[str] = None
+
+class AssignDocumentRequest(BaseModel):
+    """Request to assign a document to a user."""
+    document_id: str
+    assigned_to_email: str
+    document_title: str
+    threshold_minutes: int = 2
+
+class MarkViewedRequest(BaseModel):
+    """Request to mark a document as viewed."""
+    assignment_id: str
+
+class AssignDocumentRequest(BaseModel):
+    """Request to assign a document to a user."""
+    document_id: str
+    assigned_to_email: str
+    document_title: str
+    threshold_minutes: int = 2
+
+class MarkViewedRequest(BaseModel):
+    """Request to mark a document as viewed."""
+    assignment_id: str
 
 
 @router.get("/")

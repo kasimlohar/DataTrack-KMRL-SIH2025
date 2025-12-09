@@ -5,10 +5,11 @@ Handles multi-channel notifications based on priority and document type.
 
 import asyncio
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Any, Set
 from dataclasses import dataclass
 from enum import Enum
+from uuid import uuid4
 
 import resend
 from ..config.settings import get_settings
@@ -154,6 +155,281 @@ class NotificationService:
         except Exception as e:
             logger.error(f"❌ Failed to send notifications for document {document_id}: {e}")
             return False
+
+    async def assign_document_to_user(
+        self,
+        document_id: str,
+        assigned_to_email: str,
+        assigned_by_email: str,
+        document_title: str,
+        threshold_minutes: int = 2
+    ) -> bool:
+        """
+        Assign a document to a user and create notifications with threshold-based email alerts.
+        """
+        try:
+            from ..clients.supabase_client import get_supabase_admin
+            supabase = get_supabase_admin()
+            
+            # Get user IDs from emails
+            assigned_to_response = supabase.table('users').select('id, name').eq('email', assigned_to_email).execute()
+            assigned_by_response = supabase.table('users').select('id, name').eq('email', assigned_by_email).execute()
+            
+            if not assigned_to_response.data or not assigned_by_response.data:
+                logger.error(f"Users not found: {assigned_to_email} or {assigned_by_email}")
+                return False
+            
+            assigned_to_user = assigned_to_response.data[0]
+            assigned_by_user = assigned_by_response.data[0]
+            
+            # Create document assignment record
+            assignment_data = {
+                'id': str(uuid4()),
+                'document_id': document_id,
+                'assigned_to': assigned_to_user['id'],
+                'assigned_by': assigned_by_user['id'],
+                'status': 'pending',
+                'assigned_at': datetime.utcnow().isoformat(),
+                'threshold_minutes': threshold_minutes
+            }
+            
+            # Insert assignment (this will trigger notification via database trigger)
+            assignment_response = supabase.table('document_assignments').insert(assignment_data).execute()
+            
+            if assignment_response.data:
+                assignment_id = assignment_response.data[0]['id']
+                
+                # Send immediate notification to assigned user
+                await self._send_assignment_notification(
+                    assigned_to_user['id'],
+                    document_id,
+                    document_title,
+                    assigned_by_user['name'],
+                    assignment_id
+                )
+                
+                # Schedule threshold check
+                await self._schedule_threshold_check(assignment_id, threshold_minutes)
+                
+                logger.info(f"✅ Document {document_id} assigned to {assigned_to_email}")
+                return True
+            
+            return False
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to assign document {document_id}: {e}")
+            return False
+    
+    async def _send_assignment_notification(
+        self,
+        user_id: str,
+        document_id: str,
+        document_title: str,
+        assigned_by_name: str,
+        assignment_id: str
+    ):
+        """Send in-app notification for document assignment."""
+        notification_data = {
+            "id": str(uuid4()),
+            "type": "assignment",
+            "title": "New Document Assignment",
+            "message": f"You have been assigned to review '{document_title}' by {assigned_by_name}",
+            "priority": "high",
+            "document_id": document_id,
+            "assignment_id": assignment_id,
+            "action_url": f"/documents/{document_id}",
+            "created_at": datetime.utcnow().isoformat()
+        }
+        
+        # Send via SSE
+        await emit_notification(user_id, "document_assigned", notification_data)
+    
+    async def _schedule_threshold_check(self, assignment_id: str, threshold_minutes: int):
+        """Schedule a background task to check if document was viewed within threshold."""
+        async def check_threshold():
+            await asyncio.sleep(threshold_minutes * 60)  # Wait for threshold period
+            await self._check_and_send_threshold_alert(assignment_id)
+        
+        # Schedule the task
+        asyncio.create_task(check_threshold())
+    
+    async def _check_and_send_threshold_alert(self, assignment_id: str):
+        """Check if document was viewed and send email alerts if not."""
+        try:
+            from ..clients.supabase_client import get_supabase_admin
+            supabase = get_supabase_admin()
+            
+            # Get assignment details
+            assignment_response = supabase.table('document_assignments').select(
+                'id, document_id, assigned_to, assigned_by, viewed_at, email_sent, '
+                'documents(title, filename), '
+                'assigned_to_user:users!document_assignments_assigned_to_fkey(email, name), '
+                'assigned_by_user:users!document_assignments_assigned_by_fkey(email, name)'
+            ).eq('id', assignment_id).execute()
+            
+            if not assignment_response.data:
+                return
+            
+            assignment = assignment_response.data[0]
+            
+            # If document was viewed or email already sent, skip
+            if assignment['viewed_at'] or assignment['email_sent']:
+                return
+            
+            # Send threshold alert emails
+            await self._send_threshold_email_alerts(assignment)
+            
+            # Mark email as sent
+            supabase.table('document_assignments').update(
+                {'email_sent': True}
+            ).eq('id', assignment_id).execute()
+            
+            logger.info(f"✅ Threshold alert sent for assignment {assignment_id}")
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to send threshold alert: {e}")
+    
+    async def _send_threshold_email_alerts(self, assignment: Dict[str, Any]):
+        """Send email alerts to assigned user and admin when threshold is exceeded."""
+        if not self.resend_enabled:
+            logger.warning("⚠️ Email notifications disabled - RESEND_API_KEY not configured")
+            return
+        
+        document = assignment['documents']
+        assigned_to = assignment['assigned_to_user']
+        assigned_by = assignment['assigned_by_user']
+        
+        document_title = document['title'] or document['filename']
+        
+        # Email to assigned user (kasimlohar)
+        assigned_user_email = self._get_real_email(assigned_to['email'])
+        
+        # Email to admin (mankepriyanshu)
+        admin_email = self._get_real_email(assigned_by['email'])
+        
+        try:
+            # Send to assigned user
+            await self._send_threshold_email(
+                recipient_email=assigned_user_email,
+                recipient_name=assigned_to['name'],
+                document_title=document_title,
+                assignment_id=assignment['id'],
+                email_type="reminder"
+            )
+            
+            # Send to admin
+            await self._send_threshold_email(
+                recipient_email=admin_email,
+                recipient_name=assigned_by['name'],
+                document_title=document_title,
+                assignment_id=assignment['id'],
+                email_type="escalation",
+                assigned_user_name=assigned_to['name']
+            )
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to send threshold emails: {e}")
+    
+    async def _send_threshold_email(
+        self,
+        recipient_email: str,
+        recipient_name: str,
+        document_title: str,
+        assignment_id: str,
+        email_type: str,
+        assigned_user_name: str = None
+    ):
+        """Send individual threshold email."""
+        try:
+            if email_type == "reminder":
+                subject = f"⏰ Reminder: Document Review Required - {document_title}"
+                html_content = f"""
+                <html>
+                <body>
+                    <h2>Document Review Reminder</h2>
+                    <p>Dear {recipient_name},</p>
+                    <p>This is a reminder that you have been assigned to review the document:</p>
+                    <p><strong>{document_title}</strong></p>
+                    <p>The 2-minute threshold has been exceeded. Please review this document as soon as possible.</p>
+                    <p><a href="{self.settings.FRONTEND_URL}/documents/{assignment_id}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Review Document</a></p>
+                    <p>Best regards,<br>KMRL DataTrack System</p>
+                </body>
+                </html>
+                """
+            else:  # escalation
+                subject = f"🚨 Alert: Document Not Reviewed - {document_title}"
+                html_content = f"""
+                <html>
+                <body>
+                    <h2>Document Review Alert</h2>
+                    <p>Dear {recipient_name},</p>
+                    <p>The document <strong>{document_title}</strong> assigned to <strong>{assigned_user_name}</strong> has not been reviewed within the 2-minute threshold.</p>
+                    <p>Please follow up on this assignment or take necessary action.</p>
+                    <p><a href="{self.settings.FRONTEND_URL}/documents/{assignment_id}" style="background-color: #dc3545; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">View Assignment</a></p>
+                    <p>Best regards,<br>KMRL DataTrack System</p>
+                </body>
+                </html>
+                """
+            
+            # Send email via Resend
+            params = {
+                "from": self.settings.FROM_EMAIL,
+                "to": [recipient_email],
+                "subject": subject,
+                "html": html_content
+            }
+            
+            email_response = resend.Emails.send(params)
+            
+            # Log email notification
+            from ..clients.supabase_client import get_supabase_admin
+            supabase = get_supabase_admin()
+            
+            supabase.table('email_notifications').insert({
+                'id': str(uuid4()),
+                'assignment_id': assignment_id,
+                'recipient_email': recipient_email,
+                'email_type': 'threshold_alert' if email_type == 'reminder' else 'escalation_alert',
+                'subject': subject,
+                'body': html_content,
+                'status': 'sent',
+                'sent_at': datetime.utcnow().isoformat()
+            }).execute()
+            
+            logger.info(f"📧 {email_type.title()} email sent to {recipient_email}")
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to send {email_type} email to {recipient_email}: {e}")
+    
+    async def mark_document_viewed(self, assignment_id: str, user_id: str):
+        """Mark a document assignment as viewed to prevent email alerts."""
+        try:
+            from ..clients.supabase_client import get_supabase_admin
+            supabase = get_supabase_admin()
+            
+            # Update assignment with viewed timestamp
+            update_data = {
+                'viewed_at': datetime.utcnow().isoformat(),
+                'status': 'viewed'
+            }
+            
+            response = supabase.table('document_assignments').update(update_data).eq(
+                'id', assignment_id
+            ).eq('assigned_to', user_id).execute()
+            
+            if response.data:
+                logger.info(f"✅ Document assignment {assignment_id} marked as viewed")
+                return True
+            
+            return False
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to mark assignment as viewed: {e}")
+            return False
+    
+    def _get_real_email(self, email: str) -> str:
+        """Get real email from mapping or return original email."""
+        return self.email_mapping.get(email, email)
 
     def _get_notification_config(self, priority: int) -> Dict[str, Any]:
         """Get notification configuration based on priority level."""

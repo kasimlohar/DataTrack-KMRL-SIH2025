@@ -188,7 +188,7 @@ const LoginPage = () => {
                   disabled={loading}
                 >
                   <span>admin@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Admin</span>
+                  <span className="text-[10px] text-muted-foreground">{t('auth.roles.admin')}</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -198,7 +198,7 @@ const LoginPage = () => {
                   disabled={loading}
                 >
                   <span>safety@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Officer</span>
+                  <span className="text-[10px] text-muted-foreground">{t('auth.roles.officer')}</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -208,7 +208,7 @@ const LoginPage = () => {
                   disabled={loading}
                 >
                   <span>ops.staff@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Staff</span>
+                  <span className="text-[10px] text-muted-foreground">{t('auth.roles.staff')}</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -218,7 +218,7 @@ const LoginPage = () => {
                   disabled={loading}
                 >
                   <span>maint.staff@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Staff</span>
+                  <span className="text-[10px] text-muted-foreground">{t('auth.roles.staff')}</span>
                 </Button>
               </div>
             </div>

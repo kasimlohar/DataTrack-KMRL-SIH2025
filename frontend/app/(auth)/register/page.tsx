@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/ui/logo'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { supabase } from '@/lib/supabase'
 import { AlertCircle, CheckCircle, Eye, EyeOff, Loader2, Shield } from 'lucide-react'
 import Link from 'next/link'
@@ -19,12 +20,16 @@ export default function RegisterPage() {
     email: '',
     password: '',
     confirmPassword: '',
-    fullName: ''
+    fullName: '',
+    role: '',
+    department: ''
   })
   const [errors, setErrors] = useState({
     email: '',
     password: '',
     confirmPassword: '',
+    role: '',
+    department: '',
     general: ''
   })
   const [loading, setLoading] = useState(false)
@@ -55,6 +60,16 @@ export default function RegisterPage() {
     return ''
   }
 
+  const validateRole = (role: string): string => {
+    if (!role) return 'Please select a role'
+    return ''
+  }
+
+  const validateDepartment = (department: string): string => {
+    if (!department) return 'Please select a department'
+    return ''
+  }
+
   const handleInputChange = (field: keyof typeof formData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }))
 
@@ -73,15 +88,19 @@ export default function RegisterPage() {
     const emailError = validateEmail(formData.email)
     const passwordError = validatePassword(formData.password)
     const confirmPasswordError = validateConfirmPassword(formData.password, formData.confirmPassword)
+    const roleError = validateRole(formData.role)
+    const departmentError = validateDepartment(formData.department)
 
     setErrors({
       email: emailError,
       password: passwordError,
       confirmPassword: confirmPasswordError,
+      role: roleError,
+      department: departmentError,
       general: ''
     })
 
-    return !emailError && !passwordError && !confirmPasswordError
+    return !emailError && !passwordError && !confirmPasswordError && !roleError && !departmentError
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -100,7 +119,9 @@ export default function RegisterPage() {
         options: {
           data: {
             name: formData.fullName || formData.email.split('@')[0],
-            full_name: formData.fullName
+            full_name: formData.fullName,
+            role: formData.role,
+            department: formData.department
           }
         }
       })
@@ -310,6 +331,54 @@ export default function RegisterPage() {
                 <div className="flex items-center gap-1 text-sm text-red-600">
                   <AlertCircle className="h-4 w-4" />
                   {errors.confirmPassword}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="role">{t('auth.register.role')}</Label>
+              <Select value={formData.role} onValueChange={(value) => handleInputChange('role', value)} disabled={loading}>
+                <SelectTrigger className={errors.role ? "border-red-500 focus:border-red-500" : ""}>
+                  <SelectValue placeholder={t('auth.register.selectRole')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="admin">{t('auth.roles.admin')}</SelectItem>
+                  <SelectItem value="manager">{t('auth.roles.manager')}</SelectItem>
+                  <SelectItem value="officer">{t('auth.roles.officer')}</SelectItem>
+                  <SelectItem value="staff">{t('auth.roles.staff')}</SelectItem>
+                  <SelectItem value="viewer">{t('auth.roles.viewer')}</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.role && (
+                <div className="flex items-center gap-1 text-sm text-red-600">
+                  <AlertCircle className="h-4 w-4" />
+                  {errors.role}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="department">{t('auth.register.department')}</Label>
+              <Select value={formData.department} onValueChange={(value) => handleInputChange('department', value)} disabled={loading}>
+                <SelectTrigger className={errors.department ? "border-red-500 focus:border-red-500" : ""}>
+                  <SelectValue placeholder={t('auth.register.selectDepartment')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="OPERATIONS">{t('auth.departments.operations')}</SelectItem>
+                  <SelectItem value="ENGINEERING">{t('auth.departments.engineering')}</SelectItem>
+                  <SelectItem value="FINANCE">{t('auth.departments.finance')}</SelectItem>
+                  <SelectItem value="SAFETY">{t('auth.departments.safety')}</SelectItem>
+                  <SelectItem value="HR">{t('auth.departments.hr')}</SelectItem>
+                  <SelectItem value="IT">{t('auth.departments.it')}</SelectItem>
+                  <SelectItem value="LEGAL">{t('auth.departments.legal')}</SelectItem>
+                  <SelectItem value="ADMINISTRATION">{t('auth.departments.administration')}</SelectItem>
+                  <SelectItem value="MAINTENANCE">{t('auth.departments.maintenance')}</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.department && (
+                <div className="flex items-center gap-1 text-sm text-red-600">
+                  <AlertCircle className="h-4 w-4" />
+                  {errors.department}
                 </div>
               )}
             </div>
