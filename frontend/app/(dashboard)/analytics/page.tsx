@@ -37,8 +37,10 @@ import {
 import { useState, useEffect } from "react";
 import { analyticsAPI } from "@/lib/api-service";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/language-context";
 
 export default function AnalyticsPage() {
+  const { t } = useLanguage();
   const [timeRange, setTimeRange] = useState("30");
   const [loading, setLoading] = useState(true);
   const [analyticsData, setAnalyticsData] = useState<any>(null);
@@ -52,7 +54,7 @@ export default function AnalyticsPage() {
         setAnalyticsData(data);
       } catch (error) {
         console.error('Failed to fetch analytics:', error);
-        toast.error('Failed to load analytics', {
+        toast.error(t('analytics.loadFailed'), {
           description: error instanceof Error ? error.message : 'Unknown error'
         });
       } finally {
@@ -71,28 +73,28 @@ export default function AnalyticsPage() {
   // KPI data from API
   const kpiData = analyticsData ? [
     {
-      title: "Avg Processing Time",
+      title: t('analytics.avgProcessingTime'),
       value: `${analyticsData.avg_processing_time || 0}s`,
       change: "N/A",
       icon: Clock,
       trend: "neutral"
     },
     {
-      title: "Success Rate",
+      title: t('analytics.successRate'),
       value: `${analyticsData.success_rate || 0}%`,
       change: "N/A",
       icon: Target,
       trend: analyticsData.success_rate >= 95 ? "up" : "down"
     },
     {
-      title: "Total Documents",
+      title: t('analytics.totalDocuments'),
       value: analyticsData.processing_volume?.reduce((sum: number, v: any) => sum + (v.count || 0), 0) || 0,
       change: "N/A",
       icon: TrendingUp,
       trend: "neutral"
     },
     {
-      title: "Active Categories",
+      title: t('analytics.activeCategories'),
       value: analyticsData.category_distribution?.length || 0,
       change: "N/A",
       icon: Activity,
@@ -143,8 +145,8 @@ export default function AnalyticsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Analytics Dashboard</h1>
-          <p className="text-muted-foreground">Comprehensive insights into document processing performance</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">{t('page.analytics.title')}</h1>
+          <p className="text-lg text-muted-foreground">{t('page.analytics.processingStats')}</p>
         </div>
         <div className="flex gap-2">
           <Select value={timeRange} onValueChange={setTimeRange}>
@@ -158,12 +160,12 @@ export default function AnalyticsPage() {
               <SelectItem value="365">Last 1 year</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={() => exportData("pdf")}>
-            <Download className="h-4 w-4 mr-2" />
+          <Button variant="govt-outline" onClick={() => exportData("pdf")}>
+            <Download className="h-4 w-4" />
             Export PDF
           </Button>
-          <Button variant="outline" onClick={() => exportData("excel")}>
-            <Download className="h-4 w-4 mr-2" />
+          <Button variant="govt-outline" onClick={() => exportData("excel")}>
+            <Download className="h-4 w-4" />
             Export Excel
           </Button>
         </div>
@@ -209,11 +211,11 @@ export default function AnalyticsPage() {
       {/* Tabs */}
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-          <TabsTrigger value="departments">Departments</TabsTrigger>
-          <TabsTrigger value="users">Users</TabsTrigger>
-          <TabsTrigger value="predictions">Predictions</TabsTrigger>
+          <TabsTrigger value="overview">{t('tab.overview')}</TabsTrigger>
+          <TabsTrigger value="performance">{t('tab.performance')}</TabsTrigger>
+          <TabsTrigger value="departments">{t('tab.departments')}</TabsTrigger>
+          <TabsTrigger value="users">{t('tab.users')}</TabsTrigger>
+          <TabsTrigger value="predictions">{t('tab.predictions')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">

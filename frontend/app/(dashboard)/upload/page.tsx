@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { documentUploadService } from "@/lib/upload-service";
+import { useLanguage } from "@/contexts/language-context";
 import {
   AlertCircle,
   AlertTriangle,
@@ -34,7 +35,7 @@ import {
   Users,
   X
 } from "lucide-react";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useRef } from "react";
 
 interface UploadedFile {
   id: string;
@@ -351,14 +352,14 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                     <TabsContent value="text" className="space-y-3">
                       {/* Show translation status if applicable */}
                       {file.ocrResults.wasTranslated && (
-                        <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mb-3">
+                        <div className="bg-accent/10 border border-accent/20 rounded-lg p-3 mb-3">
                           <div className="flex items-center gap-2 mb-1">
-                            <Languages className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                            <span className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                            <Languages className="h-4 w-4 text-accent" />
+                            <span className="text-sm font-medium text-foreground">
                               Translation Applied
                             </span>
                           </div>
-                          <p className="text-xs text-blue-700 dark:text-blue-300">
+                          <p className="text-xs text-muted-foreground">
                             Original language detected: <strong>{file.ocrResults.detectedLanguage?.toUpperCase() || 'Unknown'}</strong>
                             {' '}&rarr; Translated to <strong>English</strong>
                           </p>
@@ -405,7 +406,7 @@ const FileProcessingCard = ({ file, onRemove }: { file: UploadedFile; onRemove: 
                               Copy
                             </Button>
                           </div>
-                          <div className="bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 p-3 rounded text-xs font-mono max-h-40 overflow-y-auto">
+                          <div className="bg-primary/5 border border-primary/20 p-3 rounded text-xs font-mono max-h-40 overflow-y-auto">
                             {file.ocrResults.translatedText}
                           </div>
                           <div className="text-xs text-muted-foreground">
@@ -634,8 +635,15 @@ const getFileIcon = (type: string) => {
 };
 
 const DocumentUploadPage = () => {
+  const { t } = useLanguage();
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [dragActive, setDragActive] = useState(false);
+  const [defaultBatchSettings, setDefaultBatchSettings] = useState({
+    category: "",
+    department: "",
+    priority: ""
+  });
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -674,8 +682,8 @@ const DocumentUploadPage = () => {
     setFiles(prev => [...prev, ...newFiles]);
 
     toast({
-      title: "Files uploading",
-      description: `${fileList.length} file(s) added to upload queue.`,
+      title: t('upload.filesUploading'),
+      description: `${fileList.length} ${t('common.upload').toLowerCase()} ${t('upload.filesAdded')}`,
     });
 
     // Upload each file using real backend service
@@ -711,7 +719,7 @@ const DocumentUploadPage = () => {
                 : f
             ));
             toast({
-              title: "Upload failed",
+              title: t('upload.uploadFailed'),
               description: error,
               variant: "destructive"
             });
@@ -902,16 +910,16 @@ const DocumentUploadPage = () => {
   const removeFile = (fileId: string) => {
     setFiles(prev => prev.filter(file => file.id !== fileId));
     toast({
-      title: "File removed",
-      description: "File has been removed from the upload queue.",
+      title: t('upload.fileRemoved'),
+      description: t('upload.fileRemovedDesc'),
     });
   };
 
   const clearAllFiles = () => {
     setFiles([]);
     toast({
-      title: "All files cleared",
-      description: "Upload queue has been cleared.",
+      title: t('upload.allFilesCleared'),
+      description: t('upload.queueCleared'),
     });
   };
 
@@ -985,21 +993,21 @@ const DocumentUploadPage = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Document Upload</h1>
-          <p className="text-muted-foreground">Upload and process documents for the DataTrack system</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">{t('page.upload.title')}</h1>
+          <p className="text-lg text-muted-foreground">{t('page.upload.description')}</p>
         </div>
         {files.length > 0 && (
-          <Button variant="outline" onClick={clearAllFiles}>
-            Clear All ({files.length})
+          <Button variant="govt-outline" onClick={clearAllFiles}>
+            {t('upload.clearAll')} ({files.length})
           </Button>
         )}
       </div>
 
       <Tabs defaultValue="upload" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="upload">Upload Files</TabsTrigger>
-          <TabsTrigger value="batch">Batch Processing</TabsTrigger>
-          <TabsTrigger value="settings">Upload Settings</TabsTrigger>
+          <TabsTrigger value="upload">{t('upload.uploadFiles')}</TabsTrigger>
+          <TabsTrigger value="batch">{t('upload.batchProcessing')}</TabsTrigger>
+          <TabsTrigger value="settings">{t('upload.uploadSettings')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="upload" className="space-y-6">
@@ -1018,19 +1026,19 @@ const DocumentUploadPage = () => {
               >
                 <Upload className={`h-12 w-12 mx-auto mb-4 transition-colors ${dragActive ? "text-primary" : "text-muted-foreground"
                   }`} />
-                <h3 className="text-lg font-semibold mb-2">Drag and drop files here</h3>
+                <h3 className="text-lg font-semibold mb-2">{t('page.upload.dragDrop')}</h3>
                 <p className="text-muted-foreground mb-4">
-                  or click to browse and select files
+                  {t('page.upload.orBrowse')}
                 </p>
                 <Button
                   onClick={handleUploadButtonClick}
                 >
                   <Plus className="h-4 w-4 mr-2" />
-                  Select Files
+                  {t('page.upload.selectFiles')}
                 </Button>
                 <p className="text-xs text-muted-foreground mt-4">
-                  <strong>Supported formats:</strong> PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, JPG, PNG<br />
-                  <strong>Maximum file size:</strong> 50 MB per file
+                  <strong>{t('upload.supportedFormats')}:</strong> PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, TXT, JPG, PNG<br />
+                  <strong>{t('upload.maxFileSize')}:</strong> 50 MB {t('common.per')} {t('common.upload').toLowerCase()}
                 </p>
               </div>
             </CardContent>
@@ -1042,9 +1050,9 @@ const DocumentUploadPage = () => {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle>Processing Queue</CardTitle>
+                    <CardTitle>{t('upload.processingQueue')}</CardTitle>
                     <CardDescription>
-                      {files.filter(f => f.status === "completed").length} of {files.length} files processed
+                      {files.filter(f => f.status === "completed").length} {t('common.of')} {files.length} {t('upload.filesProcessed')}
                     </CardDescription>
                   </div>
                   <div className="flex gap-2">
@@ -1052,11 +1060,11 @@ const DocumentUploadPage = () => {
                       {files.filter(f => f.status !== "completed" && f.status !== "error").length} processing
                     </Badge>
                     <Badge variant="outline" className="bg-success/10 text-success">
-                      {files.filter(f => f.status === "completed").length} completed
+                      {files.filter(f => f.status === "completed").length} {t('upload.completed')}
                     </Badge>
                     {files.filter(f => f.status === "error").length > 0 && (
                       <Badge variant="destructive">
-                        {files.filter(f => f.status === "error").length} errors
+                        {files.filter(f => f.status === "error").length} {t('upload.errors')}
                       </Badge>
                     )}
                   </div>
@@ -1073,10 +1081,10 @@ const DocumentUploadPage = () => {
 
         <TabsContent value="batch" className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle>Batch Processing Configuration</CardTitle>
-              <CardDescription>Set default properties for batch document uploads</CardDescription>
-            </CardHeader>
+              <CardHeader>
+                <CardTitle>{t('upload.batch.title')}</CardTitle>
+                <CardDescription>{t('upload.batch.description')}</CardDescription>
+              </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
@@ -1124,7 +1132,7 @@ const DocumentUploadPage = () => {
                 />
               </div>
               <Button className="w-full">
-                Apply Batch Settings
+                {t('upload.applyBatchSettings')}
               </Button>
             </CardContent>
           </Card>
@@ -1132,10 +1140,10 @@ const DocumentUploadPage = () => {
 
         <TabsContent value="settings" className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle>Upload & Processing Settings</CardTitle>
-              <CardDescription>Configure system-wide document processing preferences</CardDescription>
-            </CardHeader>
+              <CardHeader>
+                <CardTitle>{t('upload.settings.title')}</CardTitle>
+                <CardDescription>{t('upload.settings.description')}</CardDescription>
+              </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-4">
@@ -1193,7 +1201,7 @@ const DocumentUploadPage = () => {
                 </Select>
               </div>
               <Button className="w-full">
-                Save Settings
+                {t('common.saveSettings')}
               </Button>
             </CardContent>
           </Card>

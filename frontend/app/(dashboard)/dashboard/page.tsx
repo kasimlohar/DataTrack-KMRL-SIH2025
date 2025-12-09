@@ -6,22 +6,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDocumentUpdates } from "@/hooks/use-sse";
 import { analyticsAPI } from "@/lib/api-service";
+import { useLanguage } from "@/contexts/language-context";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
   CheckCircle,
   Clock,
   FileText,
   FolderOpen,
+  Layers,
   Search,
+  Sparkles,
   TrendingUp,
   Upload,
   Wifi,
-  WifiOff
+  WifiOff,
+  Zap
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from "recharts";
 import { toast } from "sonner";
 
 // Health Status Component
@@ -111,18 +117,21 @@ function HealthStatusBadge() {
   return (
     <Badge
       variant={getHealthVariant()}
-      className="gap-1 text-xs"
+      className="gap-1.5 text-xs px-3 py-1 rounded-full shadow-sm"
       title={`${healthStatus.message} • Last checked: ${healthStatus.lastChecked ? new Date(healthStatus.lastChecked).toLocaleTimeString() : 'Never'}`}
     >
       {getHealthIcon()}
-      {healthStatus.status === 'healthy' ? 'Online' :
-        healthStatus.status === 'degraded' ? 'Limited' : 'Offline'}
+      <span className="font-medium">
+        {healthStatus.status === 'healthy' ? 'Online' :
+          healthStatus.status === 'degraded' ? 'Limited' : 'Offline'}
+      </span>
     </Badge>
   );
 }
 
 const DashboardPage = () => {
   const router = useRouter();
+  const { t } = useLanguage();
 
   // Real-time state - initialize as null to show loading
   const [documents, setDocuments] = useState<any[] | null>(null);
@@ -204,17 +213,8 @@ const DashboardPage = () => {
         console.error('Failed to fetch dashboard data:', err);
         const errorMessage = err instanceof Error ? err.message : 'Failed to load dashboard data';
         setError(errorMessage);
-
-        // Use default/mock data on error
-        setStats({
-          totalDocuments: 0,
-          pendingApprovals: 0,
-          processing: 0,
-          completedToday: 0,
-        });
-
-        toast.error('Unable to load dashboard data', {
-          description: 'Using default view. Please check your connection.'
+        toast.error(t('dashboard.loadFailed'), {
+          description: errorMessage
         });
       } finally {
         setLoading(false);
@@ -242,134 +242,235 @@ const DashboardPage = () => {
   }, [documents, processingDocuments]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center space-x-4">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Executive Dashboard</h1>
-            <p className="text-muted-foreground">Welcome to DataTrack Document Management System</p>
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+            <HealthStatusBadge />
+            {isConnected && (
+              <Badge variant="outline" className="gap-1.5 bg-background/50 backdrop-blur-sm">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                </span>
+                {t('dashboard.liveUpdates')}
+              </Badge>
+            )}
           </div>
-          <HealthStatusBadge />
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight">
+            {t('page.dashboard.title')}
+          </h1>
+          <p className="text-muted-foreground">
+            {t('page.dashboard.overview')}
+          </p>
         </div>
-        <div className="flex gap-2">
-          {isConnected && (
-            <Badge variant="outline" className="gap-1">
-              <div className="h-2 w-2 bg-green-500 rounded-full animate-pulse"></div>
-              Live Updates
-            </Badge>
-          )}
-          <Button onClick={() => router.push("/upload")} className="bg-gradient-primary">
-            <Upload className="h-4 w-4 mr-2" />
-            Upload Document
+
+        <div className="flex gap-3">
+          <Button onClick={() => router.push("/upload")} size="lg" className="gap-2 shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 transition-all">
+            <Upload className="h-4 w-4" />
+            {t('page.upload.title')}
           </Button>
-          <Button variant="outline" onClick={() => router.push("/search")}>
-            <Search className="h-4 w-4 mr-2" />
-            Search
+          <Button variant="outline" size="lg" onClick={() => router.push("/search")} className="gap-2">
+            <Search className="h-4 w-4" />
+            {t('common.search')}
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="relative overflow-hidden group hover:shadow-lg transition-all duration-300 border-l-4 border-l-primary">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Documents</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('page.dashboard.totalDocuments')}</CardTitle>
+            <div className="p-2 rounded-lg bg-primary/10">
+              <FileText className="h-4 w-4 text-primary" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {loading ? '...' : stats.totalDocuments.toLocaleString()}
+            <div className="text-3xl font-bold tracking-tight">
+              {loading ? (
+                <div className="h-9 w-20 bg-muted animate-pulse rounded" />
+              ) : (
+                stats.totalDocuments.toLocaleString()
+              )}
             </div>
-            <p className="text-xs text-success flex items-center gap-1">
-              <TrendingUp className="h-3 w-3" />
-              +{documents?.length ?? 0} recently processed
+            <div className="flex items-center gap-1 mt-2">
+              <div className="flex items-center text-xs text-green-600 dark:text-green-400 font-medium">
+                <ArrowUpRight className="h-3 w-3" />
+                +{documents?.length ?? 0}
+              </div>
+              <span className="text-xs text-muted-foreground">{t('dashboard.recentlyProcessed')}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="relative overflow-hidden group hover:shadow-lg transition-all duration-300 border-l-4 border-l-amber-500">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-amber-500/5 rounded-full blur-2xl group-hover:bg-amber-500/10 transition-colors" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('status.processing')}</CardTitle>
+            <div className="p-2 rounded-lg bg-amber-500/10">
+              <Clock className="h-4 w-4 text-amber-500" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold tracking-tight">
+              {loading ? (
+                <div className="h-9 w-12 bg-muted animate-pulse rounded" />
+              ) : (
+                stats.processing
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              {stats.failed > 0 ? (
+                <span className="text-red-500 font-medium">{stats.failed} {t('status.failed').toLowerCase()}</span>
+              ) : (
+                t('dashboard.documentsPending')
+              )}
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden group hover:shadow-lg transition-all duration-300 border-l-4 border-l-orange-500">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-orange-500/5 rounded-full blur-2xl group-hover:bg-orange-500/10 transition-colors" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Processing Queue</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('page.dashboard.pendingReview')}</CardTitle>
+            <div className="p-2 rounded-lg bg-orange-500/10">
+              <AlertTriangle className="h-4 w-4 text-orange-500" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {loading ? '...' : stats.processing}
+            <div className="text-3xl font-bold tracking-tight">
+              {loading ? (
+                <div className="h-9 w-12 bg-muted animate-pulse rounded" />
+              ) : (
+                stats.pendingApprovals
+              )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {stats.failed > 0 ? `${stats.failed} failed` : 'Documents pending'}
-            </p>
+            <p className="text-xs text-muted-foreground mt-2">{t('dashboard.requiresAttention')}</p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden group hover:shadow-lg transition-all duration-300 border-l-4 border-l-green-500">
+          <div className="absolute top-0 right-0 w-20 h-20 bg-green-500/5 rounded-full blur-2xl group-hover:bg-green-500/10 transition-colors" />
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t('status.completed')}</CardTitle>
+            <div className="p-2 rounded-lg bg-green-500/10">
+              <CheckCircle className="h-4 w-4 text-green-500" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {loading ? '...' : stats.pendingApprovals}
+            <div className="text-3xl font-bold tracking-tight">
+              {loading ? (
+                <div className="h-9 w-12 bg-muted animate-pulse rounded" />
+              ) : (
+                stats.completedToday
+              )}
             </div>
-            <p className="text-xs text-muted-foreground">Requires attention</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completed Today</CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {loading ? '...' : stats.completedToday}
+            <div className="flex items-center gap-1 mt-2">
+              <div className="flex items-center text-xs text-green-600 dark:text-green-400 font-medium">
+                <TrendingUp className="h-3 w-3" />
+                +8
+              </div>
+              <span className="text-xs text-muted-foreground">{t('dashboard.fromYesterday')}</span>
             </div>
-            <p className="text-xs text-muted-foreground">+8 from yesterday</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Charts and Analytics */}
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="compliance">Compliance</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="bg-muted/50 p-1 rounded-xl">
+          <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+            <Layers className="h-4 w-4 mr-2" />
+            {t('tab.overview')}
+          </TabsTrigger>
+          <TabsTrigger value="compliance" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+            <AlertCircle className="h-4 w-4 mr-2" />
+            {t('tab.compliance')}
+          </TabsTrigger>
+          <TabsTrigger value="activity" className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">
+            <Zap className="h-4 w-4 mr-2" />
+            {t('tab.activity')}
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Document Upload Trends</CardTitle>
-                <CardDescription>Monthly document processing volume</CardDescription>
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <TrendingUp className="h-5 w-5 text-primary" />
+                      {t('dashboard.uploadTrends')}
+                    </CardTitle>
+                    <CardDescription>{t('dashboard.processingVolume')}</CardDescription>
+                  </div>
+                  <Badge variant="outline" className="font-normal">{t('dashboard.last6Months')}</Badge>
+                </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pt-6">
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={documentStats}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Bar dataKey="value" fill="hsl(var(--primary))" />
-                  </BarChart>
+                  <AreaChart data={documentStats}>
+                    <defs>
+                      <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                    <XAxis dataKey="name" className="text-xs" />
+                    <YAxis className="text-xs" />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--background))',
+                        border: '1px solid hsl(var(--border))',
+                        borderRadius: '8px',
+                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="value"
+                      stroke="hsl(var(--primary))"
+                      strokeWidth={2}
+                      fill="url(#colorValue)"
+                      dot={{ fill: 'hsl(var(--primary))', strokeWidth: 2, r: 4 }}
+                      activeDot={{ r: 6, strokeWidth: 0 }}
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Category Distribution</CardTitle>
-                <CardDescription>Documents by category</CardDescription>
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <FolderOpen className="h-5 w-5 text-primary" />
+                      {t('dashboard.categoryDistribution')}
+                    </CardTitle>
+                    <CardDescription>{t('dashboard.documentsByCategory')}</CardDescription>
+                  </div>
+                </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="pt-6">
                 {loading ? (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    Loading...
+                  <div className="h-[300px] flex items-center justify-center">
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="w-12 h-12 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+                      <span className="text-sm text-muted-foreground">Loading data...</span>
+                    </div>
                   </div>
                 ) : complianceData.length === 0 ? (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    No category data available
+                  <div className="h-[300px] flex items-center justify-center">
+                    <div className="text-center">
+                      <FolderOpen className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
+                      <p className="text-muted-foreground">No category data available</p>
+                    </div>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={300}>
@@ -380,13 +481,26 @@ const DashboardPage = () => {
                         nameKey="name"
                         cx="50%"
                         cy="50%"
-                        outerRadius={80}
-                        label
+                        innerRadius={70}
+                        outerRadius={110}
+                        paddingAngle={2}
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        labelLine={{ stroke: 'hsl(var(--muted-foreground))', strokeWidth: 1 }}
+                        animationBegin={0}
+                        animationDuration={800}
+                        animationEasing="ease-out"
                       >
                         {complianceData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
+                          <Cell key={`cell-${index}`} fill={entry.color} className="stroke-background stroke-2" />
                         ))}
                       </Pie>
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'hsl(var(--background))',
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px'
+                        }}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 )}
@@ -395,109 +509,177 @@ const DashboardPage = () => {
           </div>
         </TabsContent>
 
-        <TabsContent value="compliance">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Priority Alerts</CardTitle>
-                <CardDescription>High priority documents requiring attention</CardDescription>
+        <TabsContent value="compliance" className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <AlertTriangle className="h-5 w-5 text-orange-500" />
+                      {t('dashboard.priorityAlerts')}
+                    </CardTitle>
+                    <CardDescription>{t('dashboard.highPriorityDocs')}</CardDescription>
+                  </div>
+                  <Button variant="ghost" size="sm" className="text-primary">
+                    {t('dashboard.viewAll')} <ArrowRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="p-0">
                 {loading ? (
-                  <div className="text-muted-foreground text-sm">Loading alerts...</div>
+                  <div className="p-6 space-y-3">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
+                    ))}
+                  </div>
                 ) : priorityAlerts.length === 0 ? (
-                  <div className="text-muted-foreground text-sm">No priority alerts</div>
+                  <div className="p-8 text-center">
+                    <CheckCircle className="h-12 w-12 text-green-500/50 mx-auto mb-3" />
+                    <p className="text-muted-foreground">No priority alerts</p>
+                    <p className="text-xs text-muted-foreground mt-1">All documents are up to date</p>
+                  </div>
                 ) : (
-                  priorityAlerts.slice(0, 3).map((alert, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        <FolderOpen className="h-4 w-4 text-muted-foreground" />
-                        <div>
-                          <span className="font-medium block">{alert.title || alert.filename || 'Untitled'}</span>
-                          <span className="text-xs text-muted-foreground">Priority: {alert.priority_score}</span>
+                  <div className="divide-y">
+                    {priorityAlerts.slice(0, 3).map((alert, index) => (
+                      <div key={index} className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors cursor-pointer">
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center">
+                            <FolderOpen className="h-5 w-5 text-orange-500" />
+                          </div>
+                          <div>
+                            <p className="font-medium">{alert.title || alert.filename || t('dashboard.unknown')}</p>
+                            <p className="text-xs text-muted-foreground">{t('dashboard.priorityScore')}: {alert.priority_score}/10</p>
+                          </div>
                         </div>
+                        <Badge className="bg-red-500/10 text-red-600 hover:bg-red-500/20 border-red-500/20">
+                          {t('dashboard.urgent')}
+                        </Badge>
                       </div>
-                      <Badge variant="destructive">
-                        Urgent
-                      </Badge>
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 )}
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Alerts</CardTitle>
-                <CardDescription>System notifications and warnings</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[
-                  { icon: AlertTriangle, message: "3 documents require immediate review", type: "warning" },
-                  { icon: CheckCircle, message: "Backup completed successfully", type: "success" },
-                  { icon: Clock, message: "Scheduled maintenance in 2 hours", type: "info" },
-                ].map((alert, index) => (
-                  <div key={index} className="flex items-center gap-3 p-3 rounded-lg border">
-                    <alert.icon className={`h-4 w-4 ${alert.type === "warning" ? "text-warning" :
-                      alert.type === "success" ? "text-success" : "text-info"
-                      }`} />
-                    <span className="text-sm">{alert.message}</span>
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <AlertCircle className="h-5 w-5 text-blue-500" />
+                      {t('dashboard.recentAlerts')}
+                    </CardTitle>
+                    <CardDescription>{t('dashboard.systemNotifications')}</CardDescription>
                   </div>
-                ))}
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="divide-y">
+                  {[
+                    { icon: AlertTriangle, message: `3 ${t('dashboard.requireReview')}`, type: "warning", time: `2 ${t('dashboard.minAgo')}` },
+                    { icon: CheckCircle, message: t('dashboard.backupCompleted'), type: "success", time: `15 ${t('dashboard.minAgo')}` },
+                    { icon: Clock, message: `${t('dashboard.scheduledMaintenance')} 2 ${t('dashboard.hours')}`, type: "info", time: `1 ${t('dashboard.hourAgo')}` },
+                  ].map((alert, index) => (
+                    <div key={index} className="flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors cursor-pointer">
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${alert.type === "warning" ? "bg-amber-500/10" :
+                          alert.type === "success" ? "bg-green-500/10" : "bg-blue-500/10"
+                        }`}>
+                        <alert.icon className={`h-5 w-5 ${alert.type === "warning" ? "text-amber-500" :
+                            alert.type === "success" ? "text-green-500" : "text-blue-500"
+                          }`} />
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{alert.message}</p>
+                        <p className="text-xs text-muted-foreground">{alert.time}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
 
-        <TabsContent value="activity">
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Documents</CardTitle>
-              <CardDescription>Latest documents processed by the system</CardDescription>
+        <TabsContent value="activity" className="space-y-6">
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b bg-muted/30">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-primary" />
+                    {t('dashboard.recentDocuments')}
+                  </CardTitle>
+                  <CardDescription>{t('dashboard.latestDocuments')}</CardDescription>
+                </div>
+                <Button variant="ghost" size="sm" className="text-primary" onClick={() => router.push("/search")}>
+                  {t('dashboard.viewAll')} <ArrowRight className="h-4 w-4 ml-1" />
+                </Button>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="p-0">
               {loading ? (
-                <div className="text-muted-foreground text-sm">Loading recent documents...</div>
+                <div className="p-6 space-y-3">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div key={i} className="h-16 bg-muted animate-pulse rounded-lg" />
+                  ))}
+                </div>
               ) : recentDocuments.length === 0 ? (
-                <div className="text-muted-foreground text-sm">No recent documents</div>
+                <div className="p-12 text-center">
+                  <FileText className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
+                  <p className="text-lg font-medium text-muted-foreground">No recent documents</p>
+                  <p className="text-sm text-muted-foreground mt-1">Upload your first document to get started</p>
+                  <Button className="mt-4" onClick={() => router.push("/upload")}>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Document
+                  </Button>
+                </div>
               ) : (
-                recentDocuments.map((doc, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 cursor-pointer hover:bg-muted/70 transition-colors"
-                    onClick={() => router.push(`/documents/${doc.id}`)}>
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-medium">
-                        {doc.category?.[0] || 'D'}
+                <div className="divide-y">
+                  {recentDocuments.map((doc, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between p-4 hover:bg-muted/50 cursor-pointer transition-colors group"
+                      onClick={() => router.push(`/documents/${doc.id}`)}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center text-primary font-semibold text-lg">
+                          {doc.category?.[0] || 'D'}
+                        </div>
+                        <div>
+                          <p className="font-medium group-hover:text-primary transition-colors">
+                            {doc.title || doc.filename || 'Untitled Document'}
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                            <Badge variant="outline" className="font-normal text-xs py-0">
+                              {doc.category || 'Unknown'}
+                            </Badge>
+                            <span>•</span>
+                            <span>{new Date(doc.created_at).toLocaleString()}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">
-                          {doc.title || doc.filename || 'Untitled Document'}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {doc.category || 'Unknown'} • {new Date(doc.created_at).toLocaleString()}
-                        </p>
+                      <div className="flex items-center gap-3">
+                        <Badge
+                          className={`${doc.status === 'COMPLETED'
+                              ? 'bg-green-500/10 text-green-600 border-green-500/20'
+                              : doc.status === 'PROCESSING'
+                                ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
+                                : 'bg-muted text-muted-foreground'
+                            }`}
+                        >
+                          {doc.status}
+                        </Badge>
+                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                       </div>
                     </div>
-                    <Badge variant={doc.status === 'COMPLETED' ? 'default' : 'secondary'}>
-                      {doc.status}
-                    </Badge>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-
-      {/* Temporary test component for notifications */}
-      <Card className="mt-4">
-        <CardHeader>
-          <CardTitle>Test Notifications</CardTitle>
-          <CardDescription>Click the buttons below to test the notification system</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {/* <TestToast /> */}
-        </CardContent>
-      </Card>
     </div>
   );
 };

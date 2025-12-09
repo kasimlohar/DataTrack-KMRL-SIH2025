@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/contexts/language-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +46,7 @@ interface Document {
 }
 
 const DocumentSearchPage = () => {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(false);
@@ -103,8 +105,8 @@ const DocumentSearchPage = () => {
           setTotalCount(docs.length);
           setCurrentPage(page);
 
-          toast.success(`Semantic search completed`, {
-            description: `Found ${docs.length} relevant documents`
+          toast.success(t('search.semanticCompleted'), {
+            description: t('search.foundDocuments').replace('{count}', docs.length.toString())
           });
         }
       } else {
@@ -135,8 +137,10 @@ const DocumentSearchPage = () => {
 
     } catch (error) {
       console.error('Error loading documents:', error);
-      toast.error('Search failed', {
-        description: 'Please check your connection and try again'
+      toast({
+        title: t('search.searchFailed'),
+        description: t('search.checkConnection'),
+        variant: "destructive",
       });
 
       // Fallback to empty state for clean UX
@@ -204,13 +208,13 @@ const DocumentSearchPage = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "COMPLETED":
-        return <Badge className="bg-success/10 text-success border-success/20 text-xs">Completed</Badge>;
+        return <Badge className="bg-success/10 text-success border-success/20 text-xs">{t('status.completed')}</Badge>;
       case "PROCESSING":
-        return <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">Processing</Badge>;
+        return <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">{t('status.processing')}</Badge>;
       case "UPLOADING":
-        return <Badge variant="secondary" className="text-xs">Uploading</Badge>;
+        return <Badge variant="secondary" className="text-xs">{t('status.uploading')}</Badge>;
       case "FAILED":
-        return <Badge variant="destructive" className="text-xs">Failed</Badge>;
+        return <Badge variant="destructive" className="text-xs">{t('status.failed')}</Badge>;
       default:
         return <Badge variant="secondary" className="text-xs">{status}</Badge>;
     }
@@ -240,17 +244,17 @@ const DocumentSearchPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Document Search & Browse</h1>
-          <p className="text-muted-foreground">Find and manage your documents efficiently</p>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground">{t('page.search.title')}</h1>
+          <p className="text-lg text-muted-foreground">{t('search.findDocuments')}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
-            <Download className="h-4 w-4 mr-2" />
-            Export Results
+          <Button variant="govt-outline">
+            <Download className="h-4 w-4" />
+            {t('search.exportResults')}
           </Button>
-          <Button>
-            <Filter className="h-4 w-4 mr-2" />
-            Advanced Filter
+          <Button variant="govt">
+            <Filter className="h-4 w-4" />
+            {t('search.advancedFilter')}
           </Button>
         </div>
       </div>
@@ -261,12 +265,12 @@ const DocumentSearchPage = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Filters</CardTitle>
+              <CardTitle className="text-sm">{t('common.filter')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Category Filter */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Category</Label>
+                <Label className="text-sm font-medium">{t('search.category')}</Label>
                 <div className="space-y-2">
                   {["SAFETY", "ENGINEERING", "FINANCIAL", "REGULATORY", "HR", "OPERATIONAL", "MAINTENANCE"].map((category) => (
                     <div key={category} className="flex items-center space-x-2">
@@ -291,7 +295,7 @@ const DocumentSearchPage = () => {
 
               {/* File Type Filter */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">File Type</Label>
+                <Label className="text-sm font-medium">{t('search.fileType')}</Label>
                 <div className="space-y-2">
                   {["PDF", "DOCX", "XLSX", "PPTX", "TXT"].map((type) => (
                     <div key={type} className="flex items-center space-x-2">
@@ -306,7 +310,7 @@ const DocumentSearchPage = () => {
 
               {/* Status Filter */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Status</Label>
+                <Label className="text-sm font-medium">{t('page.users.status')}</Label>
                 <div className="space-y-2">
                   {["COMPLETED", "PROCESSING", "UPLOADING", "FAILED"].map((status) => (
                     <div key={status} className="flex items-center space-x-2">
@@ -331,17 +335,17 @@ const DocumentSearchPage = () => {
 
               {/* Date Range */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium">Upload Date</Label>
+                <Label className="text-sm font-medium">{t('search.uploadDate')}</Label>
                 <Select value={selectedDateRange} onValueChange={setSelectedDateRange}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select range" />
+                    <SelectValue placeholder={t('search.selectRange')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="today">Today</SelectItem>
-                    <SelectItem value="week">This Week</SelectItem>
-                    <SelectItem value="month">This Month</SelectItem>
-                    <SelectItem value="quarter">This Quarter</SelectItem>
-                    <SelectItem value="year">This Year</SelectItem>
+                    <SelectItem value="today">{t('search.today')}</SelectItem>
+                    <SelectItem value="week">{t('search.thisWeek')}</SelectItem>
+                    <SelectItem value="month">{t('search.thisMonth')}</SelectItem>
+                    <SelectItem value="quarter">{t('search.thisQuarter')}</SelectItem>
+                    <SelectItem value="year">{t('search.thisYear')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -351,25 +355,25 @@ const DocumentSearchPage = () => {
           {/* Quick Stats */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Quick Stats</CardTitle>
+              <CardTitle className="text-sm">{t('search.quickStats')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Total Documents</span>
+                <span className="text-sm text-muted-foreground">{t('search.totalDocuments')}</span>
                 <span className="text-sm font-medium">{totalCount}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Current Results</span>
+                <span className="text-sm text-muted-foreground">{t('search.currentResults')}</span>
                 <span className="text-sm font-medium">{filteredDocuments.length}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Completed</span>
+                <span className="text-sm text-muted-foreground">{t('status.completed')}</span>
                 <span className="text-sm font-medium text-success">
                   {documents.filter(d => d.status === 'COMPLETED').length}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">Processing</span>
+                <span className="text-sm text-muted-foreground">{t('status.processing')}</span>
                 <span className="text-sm font-medium text-primary">
                   {documents.filter(d => d.status === 'PROCESSING').length}
                 </span>
@@ -387,7 +391,7 @@ const DocumentSearchPage = () => {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Search documents by title, category, or content..."
+                    placeholder={t('search.searchPlaceholder')}
                     value={searchQuery}
                     onChange={(e) => handleSearchChange(e.target.value)}
                     className="pl-10"
@@ -395,14 +399,14 @@ const DocumentSearchPage = () => {
                 </div>
                 <Select value={sortBy} onValueChange={setSortBy}>
                   <SelectTrigger className="w-32">
-                    <SelectValue placeholder="Sort by" />
+                    <SelectValue placeholder={t('search.sortBy')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="date">Date</SelectItem>
-                    <SelectItem value="title">Title</SelectItem>
-                    <SelectItem value="category">Category</SelectItem>
-                    <SelectItem value="priority">Priority</SelectItem>
-                    <SelectItem value="status">Status</SelectItem>
+                    <SelectItem value="date">{t('page.search.date')}</SelectItem>
+                    <SelectItem value="title">{t('common.view')}</SelectItem>
+                    <SelectItem value="category">{t('search.category')}</SelectItem>
+                    <SelectItem value="priority">{t('page.upload.priority')}</SelectItem>
+                    <SelectItem value="status">{t('page.users.status')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -413,13 +417,13 @@ const DocumentSearchPage = () => {
           <Tabs defaultValue="grid" className="space-y-4">
             <div className="flex justify-between items-center">
               <TabsList>
-                <TabsTrigger value="grid">Grid View</TabsTrigger>
-                <TabsTrigger value="list">List View</TabsTrigger>
+                <TabsTrigger value="grid">{t('search.gridView')}</TabsTrigger>
+                <TabsTrigger value="list">{t('search.listView')}</TabsTrigger>
               </TabsList>
               <div className="flex items-center gap-2">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 <p className="text-sm text-muted-foreground">
-                  {loading ? 'Loading...' : `Showing ${filteredDocuments.length} of ${totalCount} documents`}
+                  {loading ? t('common.loading') : `${t('search.showing')} ${filteredDocuments.length} ${t('common.of')} ${totalCount} ${t('search.documents')}`}
                 </p>
               </div>
             </div>
@@ -427,8 +431,8 @@ const DocumentSearchPage = () => {
             <TabsContent value="grid">
               {filteredDocuments.length === 0 && !loading && (
                 <div className="text-center py-8">
-                  <p className="text-muted-foreground mb-2">No documents found{searchQuery ? ` for "${searchQuery}"` : ''}</p>
-                  <p className="text-sm text-muted-foreground">{searchQuery ? 'Try different keywords or check your spelling' : 'Upload some documents to get started'}</p>
+                  <p className="text-muted-foreground mb-2">{t('search.noDocuments')}{searchQuery ? ` for "${searchQuery}"` : ''}</p>
+                  <p className="text-sm text-muted-foreground">{searchQuery ? t('search.tryDifferent') : t('search.uploadToStart')}</p>
                 </div>
               )}
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -452,7 +456,7 @@ const DocumentSearchPage = () => {
 
                       {/* Document Title */}
                       <CardTitle className="text-sm font-medium line-clamp-2 leading-snug">
-                        {document.title || document.filename || 'Untitled Document'}
+                        {document.title || document.filename || t('search.untitledDocument')}
                       </CardTitle>
 
                       {/* Document Description */}
@@ -469,7 +473,7 @@ const DocumentSearchPage = () => {
                         <div className="space-y-1 text-xs text-muted-foreground">
                           <div className="flex items-center gap-2">
                             <FolderOpen className="h-3 w-3" />
-                            <span className="truncate">{document.category || 'General'}</span>
+                            <span className="truncate">{document.category || t('common.general')}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <User className="h-3 w-3" />
@@ -481,7 +485,7 @@ const DocumentSearchPage = () => {
                         <div className="flex flex-wrap gap-1 min-h-[20px]">
                           {document.priority && document.priority > 7 && (
                             <Badge variant="outline" className="text-xs border-warning/30 text-warning">
-                              High Priority
+                              {t('search.highPriority')}
                             </Badge>
                           )}
                         </div>
@@ -537,9 +541,9 @@ const DocumentSearchPage = () => {
                         <div className="flex items-center gap-4 flex-1">
                           <FileText className="h-5 w-5 text-primary" />
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-medium truncate">{document.title || document.filename || 'Untitled Document'}</h3>
+                            <h3 className="font-medium truncate">{document.title || document.filename || t('search.untitledDocument')}</h3>
                             <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                              <span>{document.category || 'General'}</span>
+                              <span>{document.category || t('common.general')}</span>
                               <span>•</span>
                               <span>{document.language || 'EN'}</span>
                               <span>•</span>
@@ -549,7 +553,7 @@ const DocumentSearchPage = () => {
                               {document.priority && document.priority > 7 && (
                                 <>
                                   <span>•</span>
-                                  <span className="text-warning">High Priority</span>
+                                  <span className="text-warning">{t('search.highPriority')}</span>
                                 </>
                               )}
                             </div>
@@ -588,7 +592,7 @@ const DocumentSearchPage = () => {
           {/* Pagination */}
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
-              Page {currentPage} of {Math.ceil(totalCount / pageSize) || 1}
+              {t('search.page')} {currentPage} {t('common.of')} {Math.ceil(totalCount / pageSize) || 1}
             </p>
             <div className="flex gap-2">
               <Button
@@ -601,7 +605,7 @@ const DocumentSearchPage = () => {
                   loadDocuments(searchQuery.length > 0 ? searchQuery : undefined, newPage);
                 }}
               >
-                Previous
+                {t('common.previous')}
               </Button>
               <Button
                 variant="outline"
@@ -613,7 +617,7 @@ const DocumentSearchPage = () => {
                   loadDocuments(searchQuery.length > 0 ? searchQuery : undefined, newPage);
                 }}
               >
-                Next
+                {t('common.next')}
               </Button>
             </div>
           </div>

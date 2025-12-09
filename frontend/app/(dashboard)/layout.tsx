@@ -46,18 +46,27 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [queryClient] = useState(() => new QueryClient());
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   return (
     <AuthGuard>
       <QueryClientProvider client={queryClient}>
         <NotificationProvider>
           <SSEProvider>
-            <div className="min-h-screen bg-background">
-              <Navbar />
+            <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 dark:from-black dark:via-neutral-950 dark:to-black">
+              <Navbar onMobileMenuToggle={() => setIsMobileSidebarOpen(true)} />
               <div className="flex">
-                <Sidebar />
-                <main className="flex-1 p-6">
-                  {children}
+                <Sidebar 
+                  isCollapsed={isSidebarCollapsed}
+                  onToggle={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                  isMobileOpen={isMobileSidebarOpen}
+                  onMobileClose={() => setIsMobileSidebarOpen(false)}
+                />
+                <main className="flex-1 p-8 overflow-auto bg-background/30 dark:bg-black/20">
+                  <div className="max-w-7xl mx-auto">
+                    {children}
+                  </div>
                 </main>
               </div>
             </div>

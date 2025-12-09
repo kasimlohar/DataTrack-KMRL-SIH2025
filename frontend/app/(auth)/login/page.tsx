@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/ui/logo";
 import { useAuth } from "@/contexts/auth-context";
-import { AlertCircle, Eye, EyeOff, Shield } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Shield, Building2, ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -91,141 +92,217 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-primary flex items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-elevated">
-        <CardHeader className="text-center space-y-4">
-          <div className="flex flex-col items-center justify-center gap-2">
-            <Logo
-              variant="icon"
-              size="proportional"
-              clickable={false}
-              showText={true}
-              textLayout="vertical"
-              textAlign="center"
-            />
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email address"
-                value={credentials.email}
-                onChange={(e) => handleInputChange('email', e.target.value)}
-                required
-                className={errors.email ? "border-red-500 focus:border-red-500" : ""}
-                disabled={loading}
+    <div className="min-h-screen bg-background">
+      {/* Header matching landing page */}
+      <header className="border-b border-border bg-background">
+        <div className="section-container">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-3">
+              <img
+                src="https://s3-ap-south-1.amazonaws.com/kmrldata/wp-content/uploads/2022/08/12105259/KMRL-logo-300x165.gif"
+                alt="Kochi Metro Rail Limited"
+                className="h-12 w-auto"
               />
-              {errors.email && (
-                <div className="flex items-center gap-1 text-sm text-red-600">
-                  <AlertCircle className="h-4 w-4" />
-                  {errors.email}
-                </div>
-              )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
-                  value={credentials.password}
-                  onChange={(e) => handleInputChange('password', e.target.value)}
-                  required
-                  className={errors.password ? "border-red-500 focus:border-red-500" : ""}
-                  disabled={loading}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                  onClick={() => setShowPassword(!showPassword)}
-                  disabled={loading}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
-              </div>
-              {errors.password && (
-                <div className="flex items-center gap-1 text-sm text-red-600">
-                  <AlertCircle className="h-4 w-4" />
-                  {errors.password}
-                </div>
-              )}
-            </div>
-            <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90" disabled={loading}>
-              <Shield className="h-4 w-4 mr-2" />
-              {loading ? 'Signing In...' : 'Sign In'}
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/">
+                <ArrowLeft className="w-4 h-4" />
+                Back to Home
+              </Link>
             </Button>
-            <div className="text-center mt-2">
-  <button
-    type="button"
-    onClick={() => router.push("/register")}
-    className="text-sm text-blue-600 hover:underline"
-  >
-    Create a New Account
-  </button>
-</div>
-          </form>
+          </div>
+        </div>
+      </header>
 
-          {!hasManualInput && (
-            <div className="mt-6">
-              <div className="text-center text-sm font-medium text-muted-foreground mb-3">
-                Quick Login (Demo)
+      {/* Main content */}
+      <main className="section-container py-8 md:py-12">
+        <div className="flex flex-col-reverse md:grid md:grid-cols-2 gap-8 lg:gap-12 items-start max-w-6xl mx-auto">
+          {/* Left Column - Details (appears below on mobile) */}
+          <div className="space-y-6">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-muted border border-border rounded text-sm text-muted-foreground">
+              <Building2 className="w-4 h-4" />
+              <span>Government of Kerala • Secure Portal</span>
+            </div>
+
+            {/* Title */}
+            <div>
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-foreground leading-tight mb-3">
+                Internal Portal Login
+              </h1>
+              <p className="text-lg text-muted-foreground">
+                Sign in to access the DataTrack document management system.
+              </p>
+            </div>
+
+            {/* Features/Benefits */}
+            <div className="space-y-4 pt-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Shield className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-foreground mb-1">Secure Access</h3>
+                  <p className="text-sm text-muted-foreground">Enterprise-grade security with encrypted connections and multi-factor authentication support.</p>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("admin@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>admin@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Admin</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("safety@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>safety@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Officer</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("ops.staff@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>ops.staff@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Staff</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs justify-between"
-                  onClick={() => quickLogin("maint.staff@kmrl.gov.in", "Demo@123")}
-                  disabled={loading}
-                >
-                  <span>maint.staff@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Staff</span>
-                </Button>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded bg-secondary/10 flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-5 h-5 text-secondary" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-foreground mb-1">Centralized System</h3>
+                  <p className="text-sm text-muted-foreground">Access all department documents and workflows from a single, unified platform.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded bg-accent/10 flex items-center justify-center flex-shrink-0">
+                  <AlertCircle className="w-5 h-5 text-accent" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-foreground mb-1">24/7 Availability</h3>
+                  <p className="text-sm text-muted-foreground">Access your documents anytime, anywhere with 99.9% uptime guarantee.</p>
+                </div>
               </div>
             </div>
-          )}
-          <div className="mt-6 text-center text-xs text-muted-foreground">
-            Kochi Metro Rail Limited - Secure Document Management
           </div>
-        </CardContent>
-      </Card>
+
+          {/* Right Column - Login Card (appears first on mobile) */}
+          <div>
+            <Card className="govt-card border-2">
+              <CardContent className="pt-6">
+                <form onSubmit={handleLogin} className="space-y-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-sm font-medium">Email Address</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="Enter your email address"
+                      value={credentials.email}
+                      onChange={(e) => handleInputChange('email', e.target.value)}
+                      required
+                      className={errors.email ? "border-destructive focus:border-destructive" : ""}
+                      disabled={loading}
+                    />
+                    {errors.email && (
+                      <div className="flex items-center gap-1 text-sm text-destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        {errors.email}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-sm font-medium">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Enter your password"
+                        value={credentials.password}
+                        onChange={(e) => handleInputChange('password', e.target.value)}
+                        required
+                        className={errors.password ? "border-destructive focus:border-destructive" : ""}
+                        disabled={loading}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                        onClick={() => setShowPassword(!showPassword)}
+                        disabled={loading}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                    {errors.password && (
+                      <div className="flex items-center gap-1 text-sm text-destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        {errors.password}
+                      </div>
+                    )}
+                  </div>
+
+                  <Button
+                    type="submit"
+                    variant="govt"
+                    size="lg"
+                    className="w-full"
+                    disabled={loading}
+                  >
+                    <Shield className="h-4 w-4" />
+                    {loading ? 'Signing In...' : 'Sign In to Portal'}
+                  </Button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => router.push("/register")}
+                      className="text-sm text-primary hover:underline font-medium"
+                    >
+                      Create a New Account
+                    </button>
+                  </div>
+                </form>
+
+                {!hasManualInput && (
+                  <>
+                    <div className="govt-divider my-6"></div>
+                    <div>
+                      <div className="text-center text-sm font-medium text-muted-foreground mb-3">
+                        Quick Login (Demo Accounts)
+                      </div>
+                      <div className="space-y-2">
+                        <Button
+                          variant="govt-outline"
+                          size="sm"
+                          className="w-full text-xs justify-start"
+                          onClick={() => quickLogin("admin@kmrl.gov.in", "admin123")}
+                          disabled={loading}
+                        >
+                          <Shield className="h-3 w-3" />
+                          Admin: admin@kmrl.gov.in
+                        </Button>
+                        <Button
+                          variant="govt-outline"
+                          size="sm"
+                          className="w-full text-xs justify-start"
+                          onClick={() => quickLogin("test@kmrl.co.in", "password123")}
+                          disabled={loading}
+                        >
+                          <Shield className="h-3 w-3" />
+                          Test User: test@kmrl.co.in
+                        </Button>
+                        <Button
+                          variant="govt-outline"
+                          size="sm"
+                          className="w-full text-xs justify-start"
+                          onClick={() => quickLogin("safety@kmrl.gov.in", "safety123")}
+                          disabled={loading}
+                        >
+                          <Shield className="h-3 w-3" />
+                          Safety Dept: safety@kmrl.gov.in
+                        </Button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Footer text */}
+        <div className="mt-12 text-center max-w-6xl mx-auto">
+          <p className="text-sm text-muted-foreground">
+            Kochi Metro Rail Limited • Secure Document Management System
+          </p>
+          <p className="text-xs text-muted-foreground mt-2">
+            Protected by enterprise-grade security and encryption
+          </p>
+        </div>
+      </main>
     </div>
   );
 };

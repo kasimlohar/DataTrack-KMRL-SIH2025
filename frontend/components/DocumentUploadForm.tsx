@@ -140,7 +140,7 @@ export default function DocumentUploadForm({
         disabled={!file || uploading}
         className={`w-full py-2 px-4 rounded-lg font-medium text-white ${!file || uploading
           ? 'bg-gray-400 cursor-not-allowed'
-          : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800'
+          : 'bg-primary hover:bg-primary/90'
           }`}
       >
         {uploading ? 'Uploading...' : 'Upload Document'}
@@ -150,12 +150,12 @@ export default function DocumentUploadForm({
       {uploading && (
         <div className="mt-4">
           <div className="flex justify-between mb-1">
-            <span className="text-sm font-medium text-blue-700">Uploading...</span>
-            <span className="text-sm font-medium text-blue-700">{progress}%</span>
+            <span className="text-sm font-medium text-primary">Uploading...</span>
+            <span className="text-sm font-medium text-primary">{progress}%</span>
           </div>
-          <div className="w-full bg-gray-200 rounded-full h-2.5">
+          <div className="w-full bg-muted rounded-full h-2.5">
             <div
-              className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
+              className="bg-primary h-2.5 rounded-full transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -164,14 +164,14 @@ export default function DocumentUploadForm({
 
       {/* Success Message */}
       {uploadedDoc && (
-        <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-          <h3 className="text-lg font-semibold text-green-800 mb-2">
+        <div className="mt-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
+          <h3 className="text-lg font-semibold text-primary mb-2">
             ✅ Upload Successful!
           </h3>
-          <div className="text-sm text-gray-700 space-y-1">
+          <div className="text-sm text-foreground space-y-1">
             <p><strong>Document ID:</strong> {uploadedDoc.id}</p>
             <p><strong>Filename:</strong> {uploadedDoc.filename}</p>
-            <p><strong>Status:</strong> <span className="font-medium text-blue-600">{uploadedDoc.status}</span></p>
+            <p><strong>Status:</strong> <span className="font-medium text-primary">{uploadedDoc.status}</span></p>
             <p><strong>Category:</strong> {uploadedDoc.category}</p>
             <p><strong>Size:</strong> {(uploadedDoc.file_size / 1024).toFixed(2)} KB</p>
             <p><strong>Uploaded:</strong> {new Date(uploadedDoc.created_at).toLocaleString()}</p>
@@ -183,17 +183,17 @@ export default function DocumentUploadForm({
                 href={uploadedDoc.download_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+                className="inline-block px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90 text-sm"
               >
                 📥 Download Document
               </a>
             </div>
           )}
 
-          <div className="mt-3 p-3 bg-blue-50 rounded border border-blue-200">
-            <p className="text-sm text-blue-800">
+          <div className="mt-3 p-3 bg-accent/10 rounded border border-accent/20">
+            <p className="text-sm text-foreground">
               🚀 <strong>Processing started!</strong> The document is being analyzed with AI.
-              Check the status at <code className="bg-blue-100 px-1 rounded">/api/documents/{uploadedDoc.id}</code>
+              Check the status at <code className="bg-muted px-1 rounded">/api/documents/{uploadedDoc.id}</code>
             </p>
           </div>
         </div>
