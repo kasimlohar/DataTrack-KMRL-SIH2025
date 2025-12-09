@@ -26,6 +26,11 @@ export const ROUTE_PERMISSIONS: RoutePermission[] = [
   // AI Assistant (all authenticated users)
   { path: '/rag', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'AI Assistant' },
 
+  // Task Workflow Inboxes (role-specific)
+  { path: '/manager/inbox', roles: ['admin', 'manager'], title: 'Manager Inbox' },
+  { path: '/staff/inbox', roles: ['admin', 'manager', 'officer', 'staff'], title: 'My Tasks' },
+  { path: '/head/inbox', roles: ['admin', 'manager', 'officer'], title: 'Review Queue' },
+
   // Management Pages (higher roles)
   { path: '/compliance', roles: ['admin', 'manager', 'officer'], title: 'Compliance' },
   { path: '/analytics', roles: ['admin', 'manager'], title: 'Analytics' },

@@ -1,26 +1,27 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/auth-context";
 import { useLanguage } from "@/contexts/language-context";
 import { getAllowedRoutes } from "@/lib/rbac";
-import { 
-  LayoutDashboard, 
-  Upload, 
-  Search, 
-  FileText, 
-  Shield, 
-  Settings,
-  Users,
+import { cn } from "@/lib/utils";
+import {
   BarChart3,
-  MessageSquare,
+  CheckSquare,
   ChevronRight,
-  X
+  FileText,
+  Inbox,
+  LayoutDashboard,
+  ListTodo,
+  MessageSquare,
+  Search,
+  Settings,
+  Shield,
+  Upload,
+  Users
 } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 interface SidebarProps {
   isCollapsed?: boolean;
@@ -35,17 +36,20 @@ const allNavigationItems = [
   { titleKey: "sidebar.uploadDocuments", href: "/upload", icon: Upload, color: "text-green-500", bgColor: "bg-green-500/10" },
   { titleKey: "sidebar.searchBrowse", href: "/search", icon: Search, color: "text-purple-500", bgColor: "bg-purple-500/10" },
   { titleKey: "sidebar.aiAssistant", href: "/rag", icon: MessageSquare, color: "text-orange-500", bgColor: "bg-orange-500/10" },
+  { titleKey: "Manager Inbox", href: "/manager/inbox", icon: Inbox, color: "text-indigo-500", bgColor: "bg-indigo-500/10" },
+  { titleKey: "My Tasks", href: "/staff/inbox", icon: CheckSquare, color: "text-teal-500", bgColor: "bg-teal-500/10" },
+  { titleKey: "Review Queue", href: "/head/inbox", icon: ListTodo, color: "text-rose-500", bgColor: "bg-rose-500/10" },
   { titleKey: "nav.compliance", href: "/compliance", icon: Shield, color: "text-amber-500", bgColor: "bg-amber-500/10" },
   { titleKey: "nav.analytics", href: "/analytics", icon: BarChart3, color: "text-cyan-500", bgColor: "bg-cyan-500/10" },
   { titleKey: "sidebar.userManagement", href: "/users", icon: Users, color: "text-pink-500", bgColor: "bg-pink-500/10" },
   { titleKey: "nav.settings", href: "/settings", icon: Settings, color: "text-gray-500", bgColor: "bg-gray-500/10" },
 ];
 
-export const Sidebar = ({ 
-  isCollapsed = false, 
-  onToggle, 
-  isMobileOpen = false, 
-  onMobileClose 
+export const Sidebar = ({
+  isCollapsed = false,
+  onToggle,
+  isMobileOpen = false,
+  onMobileClose
 }: SidebarProps) => {
   const pathname = usePathname();
   const { role, loading } = useAuth();
@@ -119,8 +123,8 @@ export const Sidebar = ({
       <p className="text-xs text-muted-foreground mb-3">
         {t('sidebar.helpDescription') || 'Check our documentation for guides and tutorials.'}
       </p>
-      <Link 
-        href="/docs" 
+      <Link
+        href="/docs"
         className="text-xs text-primary font-medium hover:underline"
       >
         {t('sidebar.viewDocumentation') || 'View Documentation'} →
@@ -135,7 +139,7 @@ export const Sidebar = ({
         <div className="p-4">
           <NavigationContent />
         </div>
-        
+
         {/* Bottom section - Desktop */}
         <div className="absolute bottom-4 left-4 right-4">
           <HelpSection />
@@ -160,7 +164,7 @@ export const Sidebar = ({
               </div>
             </div>
           </SheetHeader>
-          
+
           <div className="px-4 py-4 overflow-y-auto h-[calc(100vh-8rem)]">
             <NavigationContent onItemClick={onMobileClose} />
           </div>
