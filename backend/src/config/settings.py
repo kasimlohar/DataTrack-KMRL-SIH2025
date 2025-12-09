@@ -138,8 +138,11 @@ class Settings(BaseSettings):
 
     # Email Notifications (Resend)
     RESEND_API_KEY: Optional[str] = Field(default=None)
-    FROM_EMAIL: str = Field(default="noreply@datatrack.onrender.com")
+    FROM_EMAIL: str = Field(default="alert@lohokane.in")
     ADMIN_EMAIL: str = Field(default="kasimlohar1@gmail.com")
+
+    # Email Testing Mapping (mock emails -> real emails for testing)
+    EMAIL_TEST_MAPPING: Optional[str] = Field(default=None, description="Comma-separated pairs of mock:real emails")
 
     # Email Rate Limiting
     EMAIL_RATE_LIMIT: int = Field(default=1)

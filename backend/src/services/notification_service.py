@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Any, Set
 from dataclasses import dataclass
 from enum import Enum
 
-import httpx
+import resend
 from ..config.settings import get_settings
 from .sse_service import emit_notification
 
@@ -59,19 +59,26 @@ class NotificationService:
 
     def __init__(self):
         self.settings = get_settings()
-        self.resend_client = None
+        self.resend_enabled = False
 
-        # Initialize Resend client if API key available
+        # Parse email test mapping for development
+        self.email_mapping = {}
+        if self.settings.EMAIL_TEST_MAPPING:
+            try:
+                pairs = self.settings.EMAIL_TEST_MAPPING.split(',')
+                for pair in pairs:
+                    if ':' in pair:
+                        mock_email, real_email = pair.split(':', 1)
+                        self.email_mapping[mock_email.strip()] = real_email.strip()
+                logger.info(f"📧 Email mapping loaded: {len(self.email_mapping)} mappings")
+            except Exception as e:
+                logger.warning(f"⚠️ Failed to parse EMAIL_TEST_MAPPING: {e}")
+
+        # Initialize Resend API key if available
         if self.settings.RESEND_API_KEY:
-            self.resend_client = httpx.AsyncClient(
-                base_url="https://api.resend.com",
-                headers={
-                    "Authorization": f"Bearer {self.settings.RESEND_API_KEY}",
-                    "Content-Type": "application/json"
-                },
-                timeout=30.0
-            )
-            logger.info("✅ Resend email client initialized")
+            resend.api_key = self.settings.RESEND_API_KEY
+            self.resend_enabled = True
+            logger.info("✅ Resend API initialized")
         else:
             logger.warning("⚠️ RESEND_API_KEY not configured - email notifications disabled")
 
@@ -134,7 +141,7 @@ class NotificationService:
             # Send email notifications for high priority documents
             if (notification_config["send_email"] and
                 self.settings.ENABLE_EMAIL_NOTIFICATIONS and
-                self.resend_client):
+                self.resend_enabled):
 
                 email_success = await self._send_email_notifications(
                     recipients, notification_data, notification_config
@@ -178,98 +185,93 @@ class NotificationService:
     def _get_recipients_for_document(self, category: str, priority: int) -> List[NotificationRecipient]:
         """
         Get notification recipients based on document category and KMRL routing rules.
-
-        For demo purposes, returns mock recipients.
-        In production, this would query the user database.
+        Queries real users from database.
         """
         recipients = []
 
-        # KMRL routing rules
-        if category == "SAFETY":
-            recipients.extend([
-                NotificationRecipient(
-                    user_id="safety-officer-001",
-                    email="safety.officer@kmrl.gov.in",
-                    name="Safety Officer",
-                    department="SAFETY",
-                    role="OFFICER"
-                ),
-                NotificationRecipient(
-                    user_id="ops-manager-001",
-                    email="operations.manager@kmrl.gov.in",
-                    name="Operations Manager",
-                    department="OPERATIONS",
-                    role="MANAGER"
-                )
-            ])
+        try:
+            from ..clients.supabase_client import get_supabase_admin
+            supabase = get_supabase_admin()
 
-            # Critical safety issues go to MD
+            # Map document category to department
+            department_map = {
+                "SAFETY": ["SAFETY", "OPERATIONS"],
+                "ENGINEERING": ["ENGINEERING"],
+                "FINANCIAL": ["FINANCE"],
+                "MAINTENANCE": ["MAINTENANCE"],
+                "HR": ["HR"],
+                "LEGAL": ["LEGAL"],
+                "OPERATIONAL": ["OPERATIONS"],
+            }
+
+            # Get departments for this category
+            target_departments = department_map.get(category, [])
+
+            if target_departments:
+                # Query users from these departments
+                response = supabase.table("users").select(
+                    "id, email, name, employee_id, department, designation, role"
+                ).in_("department", target_departments).eq("status", "active").execute()
+
+                if response.data:
+                    for user in response.data:
+                        recipients.append(NotificationRecipient(
+                            user_id=user["id"],
+                            email=user["email"],
+                            name=user.get("name", "Unknown"),
+                            department=user.get("department", "UNKNOWN"),
+                            role=user.get("role", "user")
+                        ))
+                    logger.info(f"📧 Found {len(recipients)} recipients in departments: {target_departments}")
+
+            # Critical priority - add MD and all managers
             if priority >= 9:
-                recipients.append(NotificationRecipient(
-                    user_id="md-kmrl",
-                    email="md@kmrl.gov.in",
-                    name="Managing Director",
-                    department="EXECUTIVE",
-                    role="MD"
-                ))
+                md_response = supabase.table("users").select(
+                    "id, email, name, employee_id, department, designation, role"
+                ).or_("designation.ilike.%Managing Director%,designation.ilike.%MD%").eq("status", "active").execute()
 
-        elif category == "ENGINEERING":
-            recipients.extend([
-                NotificationRecipient(
-                    user_id="eng-manager-001",
-                    email="engineering.manager@kmrl.gov.in",
-                    name="Engineering Manager",
-                    department="ENGINEERING",
-                    role="MANAGER"
-                ),
-                NotificationRecipient(
-                    user_id="tech-lead-001",
-                    email="technical.lead@kmrl.gov.in",
-                    name="Technical Lead",
-                    department="ENGINEERING",
-                    role="LEAD"
-                )
-            ])
+                if md_response.data:
+                    for user in md_response.data:
+                        # Avoid duplicates
+                        if not any(r.user_id == user["id"] for r in recipients):
+                            recipients.append(NotificationRecipient(
+                                user_id=user["id"],
+                                email=user["email"],
+                                name=user.get("name", "Unknown"),
+                                department=user.get("department", "UNKNOWN"),
+                                role=user.get("role", "manager")
+                            ))
 
-        elif category == "FINANCIAL":
-            recipients.extend([
-                NotificationRecipient(
-                    user_id="finance-officer-001",
-                    email="finance.officer@kmrl.gov.in",
-                    name="Finance Officer",
-                    department="FINANCE",
-                    role="OFFICER"
-                ),
-                NotificationRecipient(
-                    user_id="accounts-manager-001",
-                    email="accounts.manager@kmrl.gov.in",
-                    name="Accounts Manager",
-                    department="FINANCE",
-                    role="MANAGER"
-                )
-            ])
+            # Always include admin for high priority documents
+            if priority >= self.settings.HIGH_PRIORITY_THRESHOLD:
+                admin_response = supabase.table("users").select(
+                    "id, email, name, employee_id, department, designation, role"
+                ).eq("role", "admin").eq("status", "active").execute()
 
-        elif category == "MAINTENANCE":
-            recipients.extend([
-                NotificationRecipient(
-                    user_id="maint-supervisor-001",
-                    email="maintenance.supervisor@kmrl.gov.in",
-                    name="Maintenance Supervisor",
-                    department="MAINTENANCE",
-                    role="SUPERVISOR"
-                )
-            ])
+                if admin_response.data:
+                    for user in admin_response.data:
+                        # Avoid duplicates
+                        if not any(r.user_id == user["id"] for r in recipients):
+                            recipients.append(NotificationRecipient(
+                                user_id=user["id"],
+                                email=user["email"],
+                                name=user.get("name", "Admin"),
+                                department=user.get("department", "IT"),
+                                role="admin"
+                            ))
 
-        # Always include admin for high priority documents
-        if priority >= self.settings.HIGH_PRIORITY_THRESHOLD:
-            recipients.append(NotificationRecipient(
-                user_id="admin-001",
+        except Exception as e:
+            logger.error(f"❌ Failed to fetch recipients from database: {e}")
+            # Fallback to admin only
+            recipients = [NotificationRecipient(
+                user_id="admin-fallback",
                 email=self.settings.ADMIN_EMAIL,
                 name="System Administrator",
                 department="IT",
                 role="ADMIN"
-            ))
+            )]
 
+        logger.info(f"📧 Total recipients for {category} (priority {priority}): {len(recipients)}")
         return recipients
 
     async def _send_in_app_notification(
@@ -303,16 +305,16 @@ class NotificationService:
         notification_data: Dict[str, Any],
         config: Dict[str, Any]
     ) -> bool:
-        """Send email notifications to all recipients with rate limiting."""
-        if not self.resend_client:
-            logger.warning("⚠️ Email client not available - skipping email notifications")
+        """Send email notifications to all recipients using Resend SDK."""
+        if not self.resend_enabled:
+            logger.warning("⚠️ Resend not configured - skipping email notifications")
             return False
 
         try:
             # Generate email template
             template = self._generate_email_template(notification_data, config)
 
-            # Send emails with rate limiting (sequential to avoid 429 errors)
+            # Send emails (Resend SDK handles this synchronously)
             results = []
             for i, recipient in enumerate(recipients):
                 if i > 0:  # Add delay between emails to respect rate limits
@@ -340,11 +342,18 @@ class NotificationService:
         template: NotificationTemplate,
         notification_data: Dict[str, Any]
     ) -> bool:
-        """Send email to a single recipient with improved error handling."""
+        """Send email to a single recipient using Resend SDK."""
+        # Map mock email to real email for testing (declare at function scope)
+        actual_email = self.email_mapping.get(recipient.email, recipient.email)
+
         try:
-            email_data = {
+            if actual_email != recipient.email:
+                logger.info(f"📧 Email mapping: {recipient.email} → {actual_email}")
+
+            # Use official Resend SDK
+            params: resend.Emails.SendParams = {
                 "from": f"DataTrack Notifications <{self.settings.FROM_EMAIL}>",
-                "to": [recipient.email],
+                "to": [actual_email],
                 "subject": template.subject,
                 "html": template.html_content,
                 "text": template.text_content,
@@ -355,23 +364,21 @@ class NotificationService:
                 ]
             }
 
-            response = await self.resend_client.post("/emails", json=email_data)
+            # Send email using Resend SDK (runs in thread pool to avoid blocking)
+            email = await asyncio.to_thread(resend.Emails.send, params)
 
-            if response.status_code == 200:
-                logger.info(f"✅ Email sent to {recipient.email}")
-                return True
-            elif response.status_code == 429:
-                logger.warning(f"⚠️ Rate limit exceeded for {recipient.email} - will retry later")
-                # In production, this could be queued for retry
-                return False
-            elif response.status_code == 403:
-                logger.warning(f"⚠️ Domain not verified for {recipient.email} - email skipped")
-                # This is expected in demo mode with unverified domains
-                return False
+            logger.info(f"✅ Email sent to {actual_email} (ID: {email.get('id', 'N/A')})")
+            return True
+
+        except resend.exceptions.ResendError as e:
+            error_msg = str(e)
+            if "domain" in error_msg.lower() or "403" in error_msg:
+                logger.warning(f"⚠️ Domain not verified for {actual_email} - email skipped")
+            elif "rate" in error_msg.lower() or "429" in error_msg:
+                logger.warning(f"⚠️ Rate limit exceeded for {actual_email} - will retry later")
             else:
-                logger.error(f"❌ Email failed to {recipient.email}: {response.status_code} - {response.text}")
-                return False
-
+                logger.error(f"❌ Resend error for {actual_email}: {error_msg}")
+            return False
         except Exception as e:
             logger.error(f"❌ Exception sending email to {recipient.email}: {e}")
             return False
@@ -554,11 +561,11 @@ Document ID: {notification_data['document_id']}
         document_type: str = "TEST",
         priority: int = 8
     ) -> bool:
-        """Send a simple test email directly."""
+        """Send a simple test email directly using Resend SDK."""
         logger.info(f"📧 Sending test email to {recipient_email}")
 
-        if not self.resend_client:
-            logger.warning("⚠️ Email client not available")
+        if not self.resend_enabled:
+            logger.warning("⚠️ Resend not configured")
             return False
 
         try:
@@ -593,11 +600,6 @@ Document ID: {notification_data['document_id']}
         except Exception as e:
             logger.error(f"❌ Failed to send test email: {e}")
             return False
-
-    async def close(self):
-        """Clean up resources."""
-        if self.resend_client:
-            await self.resend_client.aclose()
 
 
 # Singleton instance
