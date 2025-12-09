@@ -13,7 +13,7 @@ from ..services.document_service import DocumentService, DocumentStatus
 from ..services.sse_service import emit_document_processed, emit_notification, emit_processing_progress
 from ..services.classifier import ClassifierService
 from ..services.unified_ai_pipeline import get_unified_pipeline  # ⚡ NEW: Single LLM call for all AI tasks
-from ..services.notification_service import get_notification_service  # Keep email notifications
+from ..services.notification_service import get_notification_service
 from ..models.vision_ocr import VisionOCRService
 from ..clients.s3client import make_s3_client
 
@@ -172,7 +172,7 @@ async def process_document_pipeline(
             "translation_meta": translate_meta
         }
 
-        # Do RAG indexing to get chunks  
+        # Do RAG indexing to get chunks
         rag_start = time.time()
         rag_chunks = []
         rag_indexed = False
@@ -245,7 +245,7 @@ async def process_document_pipeline(
             "action_url": f"/documents/{document_id}"
         })
 
-        # Send email notification (priority-based routing) 
+        # Send email notification (priority-based routing)
         try:
             notification_service = get_notification_service()
             await notification_service.notify_document_processed(
