@@ -7,7 +7,9 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { documentAPI, tasksAPI } from "@/lib/api-service";
 import {
+  AlertCircle,
   Calendar,
+  CheckCircle,
   Clock,
   Download,
   Edit,
@@ -21,9 +23,7 @@ import {
   Star,
   Tag,
   User,
-  CheckCircle,
-  XCircle,
-  AlertCircle
+  XCircle
 } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -54,7 +54,7 @@ const DocumentViewerPage = () => {
   // ✅ FIX: Add real entities state with proper type
   const [entities, setEntities] = useState<ExtractedEntity[]>([]);
   const [loadingEntities, setLoadingEntities] = useState(false);
-  
+
   // Task timeline state
   const [taskTimeline, setTaskTimeline] = useState<any>(null);
   const [loadingTimeline, setLoadingTimeline] = useState(false);
@@ -76,7 +76,7 @@ const DocumentViewerPage = () => {
 
           // ✅ FIX: Fetch entities separately
           fetchEntities();
-          
+
           // Fetch task timeline
           fetchTaskTimeline();
         } else {
@@ -513,8 +513,8 @@ const DocumentViewerPage = () => {
                             <h4 className="font-semibold">{taskTimeline.task.title}</h4>
                             <Badge variant={
                               taskTimeline.task.status === 'approved' ? 'default' :
-                              taskTimeline.task.status === 'rejected' ? 'destructive' :
-                              'secondary'
+                                taskTimeline.task.status === 'rejected' ? 'destructive' :
+                                  'secondary'
                             }>
                               {taskTimeline.task.status.replace('_', ' ')}
                             </Badge>
@@ -543,12 +543,12 @@ const DocumentViewerPage = () => {
                           <div className="space-y-4 relative before:absolute before:left-4 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
                             {taskTimeline.events.map((event: any, index: number) => {
                               const isLast = index === taskTimeline.events.length - 1;
-                              const icon = 
+                              const icon =
                                 event.event_type === 'status_change' && event.new_status === 'approved' ? <CheckCircle className="h-5 w-5 text-success" /> :
-                                event.event_type === 'status_change' && event.new_status === 'rejected' ? <XCircle className="h-5 w-5 text-destructive" /> :
-                                event.event_type === 'assignment' ? <User className="h-5 w-5 text-primary" /> :
-                                event.event_type === 'comment' ? <FileText className="h-5 w-5 text-muted-foreground" /> :
-                                <AlertCircle className="h-5 w-5 text-muted-foreground" />;
+                                  event.event_type === 'status_change' && event.new_status === 'rejected' ? <XCircle className="h-5 w-5 text-destructive" /> :
+                                    event.event_type === 'assignment' ? <User className="h-5 w-5 text-primary" /> :
+                                      event.event_type === 'comment' ? <FileText className="h-5 w-5 text-muted-foreground" /> :
+                                        <AlertCircle className="h-5 w-5 text-muted-foreground" />;
 
                               return (
                                 <div key={event.id} className="flex gap-3 relative">
@@ -558,13 +558,13 @@ const DocumentViewerPage = () => {
                                   <div className="flex-1 pb-6">
                                     <div className="flex items-start justify-between mb-1">
                                       <p className="font-medium text-sm">
-                                        {event.event_type === 'status_change' ? 
+                                        {event.event_type === 'status_change' ?
                                           `Status changed to ${event.new_status?.replace('_', ' ')}` :
                                           event.event_type === 'assignment' ?
-                                          `Assigned to ${event.payload?.assignee_email || 'user'}` :
-                                          event.event_type === 'comment' ?
-                                          'Comment added' :
-                                          event.event_type
+                                            `Assigned to ${event.payload?.assignee_email || 'user'}` :
+                                            event.event_type === 'comment' ?
+                                              'Comment added' :
+                                              event.event_type
                                         }
                                       </p>
                                       <span className="text-xs text-muted-foreground">
