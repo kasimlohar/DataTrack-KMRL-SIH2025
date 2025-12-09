@@ -21,7 +21,7 @@ export default function AuthTestPage() {
     setLoading('api');
     try {
       const response = await apiClient('/documents/router-test');
-      const data = await response.json();
+      const data = response.data;
 
       setTestResults(prev => ({
         ...prev,
@@ -49,7 +49,7 @@ export default function AuthTestPage() {
     setLoading('documents');
     try {
       const response = await apiClient('/documents/user');
-      const data = await response.json();
+      const data = response.data;
 
       setTestResults(prev => ({
         ...prev,

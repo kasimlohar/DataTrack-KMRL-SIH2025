@@ -271,7 +271,7 @@ export default function AnalyticsPage() {
                         paddingAngle={5}
                         dataKey="value"
                       >
-                        {categoryData.map((entry, index) => (
+                        {categoryData.map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -334,7 +334,7 @@ export default function AnalyticsPage() {
                         dataKey="value"
                         label
                       >
-                        {languageData.map((entry, index) => (
+                        {languageData.map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
@@ -428,7 +428,7 @@ export default function AnalyticsPage() {
                 ) : categoryData.length === 0 ? (
                   <div className="text-muted-foreground text-sm">No category data</div>
                 ) : (
-                  categoryData.map((cat, idx) => (
+                  categoryData.map((cat: any, idx: number) => (
                     <div key={idx} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className="w-3 h-3 rounded" style={{ backgroundColor: cat.color }} />
@@ -458,7 +458,7 @@ export default function AnalyticsPage() {
                 ) : languageData.length === 0 ? (
                   <div className="text-muted-foreground text-sm">No language data</div>
                 ) : (
-                  languageData.map((lang, idx) => (
+                  languageData.map((lang: any, idx: number) => (
                     <div key={idx} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className="w-3 h-3 rounded" style={{ backgroundColor: lang.color }} />
@@ -478,7 +478,7 @@ export default function AnalyticsPage() {
                 ) : priorityData.length === 0 ? (
                   <div className="text-muted-foreground text-sm">No priority data</div>
                 ) : (
-                  priorityData.map((pri, idx) => (
+                  priorityData.map((pri: any, idx: number) => (
                     <div key={idx} className="flex items-center justify-between p-3 border rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className="w-3 h-3 rounded" style={{ backgroundColor: pri.color }} />

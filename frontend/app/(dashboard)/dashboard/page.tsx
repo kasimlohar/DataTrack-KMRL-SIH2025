@@ -211,6 +211,7 @@ const DashboardPage = () => {
           pendingApprovals: 0,
           processing: 0,
           completedToday: 0,
+          failed: 0,
         });
 
         toast.error('Unable to load dashboard data', {
