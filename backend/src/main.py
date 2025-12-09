@@ -40,6 +40,7 @@ from .models.gemini_client import get_gemini_client
 from .models.vision_ocr import VisionOCRService
 from .utils.cache import get_cache, CacheService
 from .utils.monitoring import MetricsCollector, get_metrics_collector
+from .utils.background_tasks import get_task_manager
 
 # Configure logging
 logging.basicConfig(
@@ -64,13 +65,27 @@ async def lifespan(app: FastAPI):
         app.state.metrics = get_metrics_collector()
         logger.info("Metrics collector initialized")
         await app.state.metrics.update_service_health("ai_service", "healthy", 0.0, 0.0)
+
+        # Start background tasks (deadline reminders, etc.)
+        task_manager = get_task_manager()
+        await task_manager.start()
+        logger.info("Background tasks started")
+
     except Exception as e:
         logger.error("Startup initialization failed", exc_info=True)
         raise
 
     logger.info(f"Service started (host={settings.HOST} port={settings.PORT})")
     yield
+
+    # Shutdown: stop background tasks
     logger.info("Shutting down DataTrack AI Service...")
+    try:
+        task_manager = get_task_manager()
+        await task_manager.stop()
+        logger.info("Background tasks stopped")
+    except Exception as e:
+        logger.error(f"Error stopping background tasks: {e}")
 
 
 app = FastAPI(

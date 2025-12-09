@@ -24,7 +24,8 @@ from ..clients.s3client import make_s3_client, generate_presign_get
 from ..config.settings import get_settings
 from ..schemas.documents import (
     DocumentMetadata, DocumentStatus, DocumentMetadataResponse,
-    DocumentListAPIResponse, DocumentDownloadAPIResponse
+    DocumentListAPIResponse, DocumentDownloadAPIResponse,
+    DocumentDeadlineRequest, DocumentDeadlineResponse
 )
 from ..services.document_service import get_document_service, DocumentService
 from ..services.document_processor import process_document_pipeline
@@ -393,7 +394,7 @@ async def download_document_stream(
 ):
     """
     Stream download a document directly (bypasses presigned URL).
-    
+
     This endpoint streams the file content directly from S3 through the API,
     which is useful for authenticated downloads without exposing presigned URLs.
     """
@@ -408,14 +409,14 @@ async def download_document_stream(
 
         # Stream file from S3
         s3_client = make_s3_client()
-        
+
         try:
             # Get object from S3
             response = s3_client.get_object(
                 Bucket=settings.S3_BUCKET,
                 Key=document.s3_key
             )
-            
+
             # Create streaming response
             def iter_file():
                 try:
@@ -423,7 +424,7 @@ async def download_document_stream(
                         yield chunk
                 finally:
                     response['Body'].close()
-            
+
             # Return streaming response with proper headers
             return StreamingResponse(
                 iter_file(),
@@ -433,11 +434,11 @@ async def download_document_stream(
                     "Content-Length": str(document.file_size or 0)
                 }
             )
-            
+
         except Exception as s3_error:
             logger.error(f"S3 download error for document {document_id}: {s3_error}")
             raise HTTPException(status_code=500, detail="Failed to download file from storage")
-            
+
     except HTTPException:
         raise
     except Exception as e:
@@ -571,3 +572,203 @@ async def sse_subscribe(request: Request, current_user: Dict = Depends(require_r
             logger.info("SSE client disconnected for user %s", user_id)
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+# -------------------------
+# Deadline Management Endpoints
+# -------------------------
+
+@router.put("/{document_id}/deadline")
+async def set_document_deadline(
+    document_id: str,
+    deadline_request: "DocumentDeadlineRequest",
+    current_user: Dict = Depends(get_current_user),
+    doc_service: DocumentService = Depends(get_document_service_dep)
+):
+    """
+    Set or update deadline for a document.
+    Deadline reminders will be sent automatically based on reminder_days_before setting.
+    """
+    try:
+        from ..schemas.documents import DocumentDeadlineRequest, DocumentDeadlineResponse
+        from datetime import timedelta
+
+        # Validate deadline is in the future
+        if deadline_request.deadline <= datetime.utcnow():
+            raise HTTPException(
+                status_code=400,
+                detail="Deadline must be in the future"
+            )
+
+        # Update document with deadline
+        update_data = {
+            "deadline": deadline_request.deadline.isoformat(),
+            "reminder_days_before": deadline_request.reminder_days_before,
+            "reminder_sent": False,  # Reset reminder flag
+            "updated_at": datetime.utcnow().isoformat()
+        }
+
+        response = doc_service.supabase.table("documents").update(
+            update_data
+        ).eq("id", document_id).execute()
+
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        # Calculate reminder date
+        reminder_date = deadline_request.deadline - timedelta(
+            days=deadline_request.reminder_days_before
+        )
+
+        result = DocumentDeadlineResponse(
+            document_id=document_id,
+            deadline=deadline_request.deadline,
+            reminder_days_before=deadline_request.reminder_days_before,
+            reminder_date=reminder_date
+        )
+
+        logger.info(f"✅ Set deadline for document {document_id}: {deadline_request.deadline}")
+
+        return make_success(
+            result.dict(),
+            f"Deadline set successfully. Reminder will be sent on {reminder_date.strftime('%Y-%m-%d')}"
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to set deadline: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to set deadline: {str(e)}")
+
+
+@router.get("/{document_id}/deadline")
+async def get_document_deadline(
+    document_id: str,
+    current_user: Dict = Depends(get_current_user),
+    doc_service: DocumentService = Depends(get_document_service_dep)
+):
+    """Get deadline information for a document."""
+    try:
+        response = doc_service.supabase.table("documents").select(
+            "id, deadline, reminder_days_before, reminder_sent"
+        ).eq("id", document_id).execute()
+
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        doc = response.data[0]
+
+        if not doc.get("deadline"):
+            return make_success(
+                {"document_id": document_id, "has_deadline": False},
+                "No deadline set for this document"
+            )
+
+        deadline = datetime.fromisoformat(doc["deadline"].replace("Z", "+00:00"))
+        reminder_days = doc.get("reminder_days_before", 3)
+        reminder_date = deadline - timedelta(days=reminder_days)
+        days_until_deadline = (deadline - datetime.utcnow()).days
+
+        result = {
+            "document_id": document_id,
+            "has_deadline": True,
+            "deadline": deadline.isoformat(),
+            "reminder_days_before": reminder_days,
+            "reminder_date": reminder_date.isoformat(),
+            "reminder_sent": doc.get("reminder_sent", False),
+            "days_until_deadline": days_until_deadline,
+            "is_overdue": days_until_deadline < 0
+        }
+
+        return make_success(result)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to get deadline: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get deadline: {str(e)}")
+
+
+@router.delete("/{document_id}/deadline")
+async def remove_document_deadline(
+    document_id: str,
+    current_user: Dict = Depends(get_current_user),
+    doc_service: DocumentService = Depends(get_document_service_dep)
+):
+    """Remove deadline from a document."""
+    try:
+        response = doc_service.supabase.table("documents").update({
+            "deadline": None,
+            "reminder_sent": False,
+            "reminder_days_before": 3,
+            "updated_at": datetime.utcnow().isoformat()
+        }).eq("id", document_id).execute()
+
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Document not found")
+
+        logger.info(f"✅ Removed deadline from document {document_id}")
+
+        return make_success(
+            {"document_id": document_id},
+            "Deadline removed successfully"
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to remove deadline: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to remove deadline: {str(e)}")
+
+
+@router.get("/deadlines/upcoming")
+async def get_upcoming_deadlines(
+    days_ahead: int = Query(7, ge=1, le=30, description="Days to look ahead"),
+    current_user: Dict = Depends(get_current_user),
+    doc_service: DocumentService = Depends(get_document_service_dep)
+):
+    """Get all documents with upcoming deadlines."""
+    try:
+        from ..services.deadline_reminder_service import DeadlineReminderService
+
+        deadline_service = DeadlineReminderService()
+
+        # Get upcoming deadlines for current user
+        upcoming = await deadline_service.get_upcoming_deadlines(
+            days_ahead=days_ahead,
+            user_id=current_user.get("id")
+        )
+
+        return make_success({
+            "upcoming_deadlines": upcoming,
+            "total": len(upcoming),
+            "days_ahead": days_ahead
+        })
+
+    except Exception as e:
+        logger.error(f"Failed to get upcoming deadlines: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get upcoming deadlines: {str(e)}")
+
+
+@router.post("/deadlines/check-reminders")
+async def manual_deadline_check(
+    current_user: Dict = Depends(require_role(["admin", "manager"]))
+):
+    """
+    Manually trigger deadline reminder check (admin/manager only).
+    Useful for testing or immediate processing.
+    """
+    try:
+        from ..utils.background_tasks import get_task_manager
+
+        task_manager = get_task_manager()
+        await task_manager.run_deadline_check_now()
+
+        return make_success(
+            {"status": "completed"},
+            "Deadline reminder check triggered successfully"
+        )
+
+    except Exception as e:
+        logger.error(f"Failed to run deadline check: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to run deadline check: {str(e)}")

@@ -98,7 +98,12 @@ class DocumentMetadata(BaseModel):
     confidence: Optional[float] = Field(None, ge=0.0, le=1.0, description="Classification confidence")
     summary: Optional[str] = None  # Executive summary extracted from AI
     current_version_id: Optional[str] = None  # Current version reference
-    
+
+    # Deadline and reminder settings
+    deadline: Optional[datetime] = Field(None, description="Document deadline/due date")
+    reminder_sent: Optional[bool] = Field(False, description="Whether deadline reminder has been sent")
+    reminder_days_before: Optional[int] = Field(3, description="Days before deadline to send reminder")
+
     # RAG indexing status
     is_rag_indexed: Optional[bool] = Field(False, description="Whether document is indexed for RAG search")
     chunk_count: Optional[int] = Field(0, description="Number of chunks created for RAG")
@@ -156,6 +161,30 @@ class DocumentProcessingStart(BaseModel):
     include_extraction: bool = Field(True, description="Include entity extraction")
     include_priority: bool = Field(True, description="Include priority scoring")
     include_summary: bool = Field(True, description="Include summarization")
+
+
+class DocumentDeadlineRequest(BaseModel):
+    """Request to set/update document deadline."""
+    deadline: datetime = Field(..., description="Deadline date and time")
+    reminder_days_before: Optional[int] = Field(3, ge=1, le=30, description="Days before deadline to send reminder (1-30)")
+
+    class Config:
+        json_encoders = {
+            datetime: lambda v: v.isoformat()
+        }
+
+
+class DocumentDeadlineResponse(BaseModel):
+    """Response for deadline update."""
+    document_id: str
+    deadline: datetime
+    reminder_days_before: int
+    reminder_date: datetime
+
+    class Config:
+        json_encoders = {
+            datetime: lambda v: v.isoformat()
+        }
 
 
 class DocumentProcessingStatus(BaseModel):

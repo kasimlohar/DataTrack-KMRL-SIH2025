@@ -601,6 +601,240 @@ Document ID: {notification_data['document_id']}
             logger.error(f"❌ Failed to send test email: {e}")
             return False
 
+    async def send_deadline_reminder_email(
+        self,
+        recipients: List[NotificationRecipient],
+        document_id: str,
+        document_title: str,
+        category: str,
+        priority: int,
+        deadline: datetime,
+        days_until_deadline: int,
+        summary: Optional[str] = None
+    ) -> bool:
+        """
+        Send deadline reminder emails to recipients.
+
+        Args:
+            recipients: List of email recipients
+            document_id: Document ID
+            document_title: Document title/filename
+            category: Document category
+            priority: Priority score
+            deadline: Deadline date
+            days_until_deadline: Days until deadline
+            summary: Document summary
+
+        Returns:
+            True if emails sent successfully
+        """
+        if not self.resend_enabled:
+            logger.warning("⚠️ Resend not configured - skipping deadline reminder emails")
+            return False
+
+        try:
+            logger.info(f"📧 Sending deadline reminder for document {document_id} to {len(recipients)} recipients")
+
+            # Generate deadline reminder template
+            template = self._generate_deadline_email_template(
+                document_id=document_id,
+                document_title=document_title,
+                category=category,
+                priority=priority,
+                deadline=deadline,
+                days_until_deadline=days_until_deadline,
+                summary=summary
+            )
+
+            # Create notification data for logging
+            notification_data = {
+                "document_id": document_id,
+                "title": document_title,
+                "category": category,
+                "priority": priority
+            }
+
+            # Send emails to all recipients
+            results = []
+            for i, recipient in enumerate(recipients):
+                if i > 0:
+                    await asyncio.sleep(self.settings.EMAIL_BATCH_DELAY)
+
+                result = await self._send_single_email(recipient, template, notification_data)
+                results.append(result)
+
+            # Check results
+            success_count = sum(1 for result in results if result is True)
+            total_count = len(results)
+
+            logger.info(f"📧 Deadline reminders: {success_count}/{total_count} sent successfully")
+
+            return success_count > 0
+
+        except Exception as e:
+            logger.error(f"❌ Failed to send deadline reminder emails: {e}")
+            return False
+
+    def _generate_deadline_email_template(
+        self,
+        document_id: str,
+        document_title: str,
+        category: str,
+        priority: int,
+        deadline: datetime,
+        days_until_deadline: int,
+        summary: Optional[str] = None
+    ) -> NotificationTemplate:
+        """Generate email template for deadline reminder."""
+
+        # Determine urgency level
+        if days_until_deadline <= 1:
+            urgency_label = "URGENT"
+            urgency_color = "#DC2626"  # Red
+        elif days_until_deadline <= 3:
+            urgency_label = "HIGH PRIORITY"
+            urgency_color = "#F59E0B"  # Orange
+        else:
+            urgency_label = "REMINDER"
+            urgency_color = "#3B82F6"  # Blue
+
+        # Format deadline
+        deadline_str = deadline.strftime("%B %d, %Y at %I:%M %p")
+
+        # Subject line
+        subject = f"[KMRL DataTrack] {urgency_label}: Document Deadline Approaching - {document_title}"
+
+        # HTML email template
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Deadline Reminder</title>
+        </head>
+        <body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f3f4f6; padding: 20px;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+
+                            <!-- Header -->
+                            <tr>
+                                <td style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center;">
+                                    <h1 style="color: #ffffff; margin: 0; font-size: 24px;">⏰ Document Deadline Reminder</h1>
+                                    <p style="color: #e0e7ff; margin: 10px 0 0 0;">Kochi Metro Rail Limited - DataTrack</p>
+                                </td>
+                            </tr>
+
+                            <!-- Urgency Banner -->
+                            <tr>
+                                <td style="background-color: {urgency_color}; padding: 15px; text-align: center;">
+                                    <h2 style="color: #ffffff; margin: 0; font-size: 18px;">{urgency_label}: {days_until_deadline} {'day' if days_until_deadline == 1 else 'days'} until deadline</h2>
+                                </td>
+                            </tr>
+
+                            <!-- Content -->
+                            <tr>
+                                <td style="padding: 30px;">
+
+                                    <div style="margin-bottom: 25px;">
+                                        <h3 style="color: #1f2937; margin: 0 0 15px 0; font-size: 18px;">Document Details</h3>
+
+                                        <table width="100%" cellpadding="8" style="border-collapse: collapse;">
+                                            <tr style="border-bottom: 1px solid #e5e7eb;">
+                                                <td style="color: #6b7280; font-weight: 500; width: 30%;">Document:</td>
+                                                <td style="color: #1f2937;"><strong>{document_title}</strong></td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #e5e7eb;">
+                                                <td style="color: #6b7280; font-weight: 500;">Category:</td>
+                                                <td style="color: #1f2937;">{category}</td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #e5e7eb;">
+                                                <td style="color: #6b7280; font-weight: 500;">Priority:</td>
+                                                <td style="color: #1f2937;">{priority}/10</td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #e5e7eb;">
+                                                <td style="color: #6b7280; font-weight: 500;">Deadline:</td>
+                                                <td style="color: #DC2626; font-weight: bold;">{deadline_str}</td>
+                                            </tr>
+                                        </table>
+                                    </div>
+
+                                    {f'''
+                                    <div style="background-color: #f9fafb; border-left: 4px solid #667eea; padding: 15px; margin-bottom: 25px;">
+                                        <h4 style="color: #374151; margin: 0 0 10px 0; font-size: 14px;">Summary:</h4>
+                                        <p style="color: #4b5563; margin: 0; line-height: 1.6;">{summary}</p>
+                                    </div>
+                                    ''' if summary else ''}
+
+                                    <div style="background-color: #fef3c7; border: 1px solid #fbbf24; border-radius: 6px; padding: 15px; margin-bottom: 25px;">
+                                        <p style="color: #92400e; margin: 0; font-size: 14px;">
+                                            <strong>⚠️ Action Required:</strong> This document has an approaching deadline.
+                                            Please review and take necessary action before the deadline expires.
+                                        </p>
+                                    </div>
+
+                                    <div style="text-align: center; margin-top: 30px;">
+                                        <a href="{self.settings.FRONTEND_URL}/documents/{document_id}"
+                                           style="display: inline-block; background-color: #667eea; color: #ffffff;
+                                                  padding: 12px 30px; text-decoration: none; border-radius: 6px;
+                                                  font-weight: 600; font-size: 16px;">
+                                            View Document
+                                        </a>
+                                    </div>
+
+                                </td>
+                            </tr>
+
+                            <!-- Footer -->
+                            <tr>
+                                <td style="background-color: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #e5e7eb;">
+                                    <p style="color: #6b7280; font-size: 12px; margin: 0;">
+                                        This is an automated reminder from DataTrack AI Document Processing System
+                                    </p>
+                                    <p style="color: #9ca3af; font-size: 11px; margin: 10px 0 0 0;">
+                                        Kochi Metro Rail Limited | JLN Stadium, Kaloor, Kochi - 682017
+                                    </p>
+                                </td>
+                            </tr>
+
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+        """
+
+        # Plain text version
+        text_content = f"""
+DEADLINE REMINDER - {urgency_label}
+
+Document: {document_title}
+Category: {category}
+Priority: {priority}/10
+Deadline: {deadline_str}
+
+Days Until Deadline: {days_until_deadline}
+
+{f'Summary: {summary}' if summary else ''}
+
+ACTION REQUIRED: This document has an approaching deadline. Please review and take necessary action.
+
+View Document: {self.settings.FRONTEND_URL}/documents/{document_id}
+
+---
+This is an automated reminder from DataTrack AI Document Processing System
+Kochi Metro Rail Limited
+        """
+
+        return NotificationTemplate(
+            subject=subject,
+            html_content=html_content,
+            text_content=text_content
+        )
+
 
 # Singleton instance
 _notification_service: Optional[NotificationService] = None
