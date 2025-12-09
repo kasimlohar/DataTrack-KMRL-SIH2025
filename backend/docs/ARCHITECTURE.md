@@ -320,6 +320,66 @@ Configuration via env:
   - Indexing returns `success: false`
   - Search/similar endpoints return empty results but do not crash
 
+### 4.4 Task Management System
+
+#### Task State Machine
+
+DataTrack implements a simple state machine for task workflow management:
+
+```text
+┌──────┐
+│ todo │ ──assign(manager)──> ┌──────────┐
+└──────┘                       │ assigned │
+                               └─────┬────┘
+                                     │
+                           start_work(assignee)
+                                     │
+                                     ▼
+                        ┌────────────────────┐
+                        │   in_progress      │<──┐
+                        └────────┬───────────┘   │
+                                 │                │
+                        submit(assignee)          │
+                                 │           reject(head)
+                                 ▼                │
+                          ┌────────────┐          │
+                          │ submitted  │──────────┘
+                          └──────┬─────┘
+                                 │
+                          approve(head)
+                                 │
+                                 ▼
+                           ┌──────────┐
+                           │ approved │
+                           └──────────┘
+```
+
+**State Transitions:**
+- `todo` → `assigned`: Manager assigns task to staff member
+- `assigned` → `in_progress`: Assignee starts working
+- `in_progress` → `submitted`: Assignee completes work
+- `submitted` → `approved`: Department head approves
+- `submitted` → `rejected`: Department head rejects (returns to `in_progress`)
+
+**Role-Based Permissions:**
+- **Create tasks**: Any authenticated user
+- **Assign tasks**: Managers only (`md@kmrl.gov.in`)
+- **Work on tasks**: Assigned user only
+- **Approve/Reject**: Department heads only
+
+**Implementation Details:**
+- Tasks are stored in `tasks` table with email-based references (`creator_email`, `assignee_email`)
+- Each state transition creates an event in `task_events` table for audit trail
+- Document creation automatically generates initial `todo` task for review
+- Task service (`task_service.py`) enforces state machine rules and role permissions
+- Invalid transitions return HTTP 400 with error message
+- Unauthorized role actions return HTTP 403
+
+**Key Tables:**
+- `tasks`: Main task records with status, emails, priority, due_date
+- `task_events`: Audit log of all task state changes and actions
+- Migration 008 defines the schema with email-based user references
+
 ## 5. Non-Functional Considerations
 
 ### 5.1 Performance & Scalability

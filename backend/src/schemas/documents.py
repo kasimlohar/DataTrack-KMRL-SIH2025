@@ -88,7 +88,7 @@ class DocumentMetadata(BaseModel):
     status: DocumentStatus
     category: Optional[DocumentCategory] = None
     subcategory: Optional[str] = None  # ✅ FIX: Extracted from classification
-    created_by: str
+    created_by: Optional[str] = None  # ✅ FIX: Allow NULL for demo users
     created_at: datetime
     updated_at: datetime
 
@@ -98,7 +98,7 @@ class DocumentMetadata(BaseModel):
     confidence: Optional[float] = Field(None, ge=0.0, le=1.0, description="Classification confidence")
     summary: Optional[str] = None  # Executive summary extracted from AI
     current_version_id: Optional[str] = None  # Current version reference
-    
+
     # RAG indexing status
     is_rag_indexed: Optional[bool] = Field(False, description="Whether document is indexed for RAG search")
     chunk_count: Optional[int] = Field(0, description="Number of chunks created for RAG")

@@ -166,6 +166,11 @@ class TestRunner:
         self.log(f"POST {url}")
         response = requests.post(url, json=payload, headers=headers)
 
+        # Debug: print response details if error
+        if response.status_code != 200:
+            self.log(f"Response status: {response.status_code}", 'ERROR')
+            self.log(f"Response body: {response.text}", 'ERROR')
+
         self.assert_equal(
             response.status_code, 200,
             "Document creation returns 200"

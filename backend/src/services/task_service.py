@@ -230,7 +230,7 @@ class TaskService:
                 )
             except Exception as e:
                 logger.warning(f"Failed to send SSE notification: {e}")
-            
+
             # Send email notification (async, non-blocking)
             if NOTIFICATION_SERVICE_AVAILABLE:
                 try:
@@ -376,7 +376,7 @@ class TaskService:
                                 "task_id": task_id
                             }
                         )
-                        
+
                         # Email notification for submission (always send to creator/manager)
                         if NOTIFICATION_SERVICE_AVAILABLE:
                             try:
@@ -406,7 +406,7 @@ class TaskService:
                                 "task_id": task_id
                             }
                         )
-                        
+
                         # Email notification for approval (positive feedback)
                         if NOTIFICATION_SERVICE_AVAILABLE:
                             try:
@@ -436,7 +436,7 @@ class TaskService:
                                 "task_id": task_id
                             }
                         )
-                        
+
                         # Email notification for rejection (important - needs action)
                         if NOTIFICATION_SERVICE_AVAILABLE:
                             try:

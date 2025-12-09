@@ -107,6 +107,124 @@ MAX_UPLOAD_SIZE_BYTES = 25 * 1024 * 1024  # 25 MB default (configurable)
 # -------------------------
 # Routes
 # -------------------------
+@router.post("", response_model=DocumentMetadataResponse, summary="Create document record (JSON, for testing/admin)")
+async def create_document_record(
+    request: Request,
+    payload: Dict[str, Any],
+    doc_service: DocumentService = Depends(get_document_service_dep),
+    current_user: Dict = Depends(get_current_user)
+):
+    """
+    Create a document record directly (without file upload).
+    Useful for testing, admin operations, or webhook receivers.
+
+    This endpoint creates the document record and auto-creates an initial task.
+
+    Required fields:
+        - filename: str
+
+    Optional fields:
+        - title: str
+        - category: str
+        - content_type: str (default: application/pdf)
+        - file_size: int (default: 0)
+        - priority: int
+        - s3_key: str
+        - status: str
+    """
+    try:
+        user_id = current_user.get("id", "unknown")
+
+        # Extract required fields
+        filename = payload.get("filename")
+        if not filename:
+            raise HTTPException(status_code=400, detail="filename is required")
+
+        # Extract optional fields with defaults
+        content_type = payload.get("content_type", "application/pdf")
+        file_size = payload.get("file_size", 0)
+        category_str = payload.get("category")
+        title = payload.get("title", filename)
+        priority = payload.get("priority")
+        s3_key = payload.get("s3_key")
+        status = payload.get("status")
+
+        # Convert category string to enum if provided
+        category = None
+        if category_str:
+            try:
+                # Import DocumentCategory from schemas
+                from ..schemas.requests import DocumentCategory
+                category = DocumentCategory(category_str)
+            except (ValueError, KeyError):
+                logger.warning(f"Invalid category '{category_str}', using None")
+                category = None
+
+        # Handle created_by: database expects UUID, but demo tokens use string IDs
+        # Check if user_id is a valid UUID, otherwise set to None and store in metadata
+        created_by_uuid = None
+        creator_email = None  # For task creation
+        try:
+            from uuid import UUID
+            UUID(user_id)  # Validate UUID format
+            created_by_uuid = user_id
+            # For real UUID users, use the user_id as email (temporary)
+            creator_email = user_id
+        except (ValueError, AttributeError):
+            logger.info(f"User ID '{user_id}' is not a UUID, using demo user format")
+            # For demo users, construct email from user_id
+            # Demo format: "admin-001" -> "admin-001@kmrl.gov.in" or use test mapping
+            demo_email_map = {
+                'admin-001': 'admin@kmrl.gov.in',
+                'manager-001': 'md@kmrl.gov.in',
+                'staff-001': 'ops.staff@kmrl.gov.in',
+                'officer-001': 'safety@kmrl.gov.in'
+            }
+            creator_email = demo_email_map.get(user_id, f"{user_id}@kmrl.gov.in")
+
+        # Create document record
+        document_id = await doc_service.create_document(
+            filename=filename,
+            content_type=content_type,
+            file_size=file_size,
+            created_by=created_by_uuid,  # May be None for demo users
+            category=category,
+            metadata={
+                "title": title,
+                "priority": priority,
+                "s3_key": s3_key,
+                "created_via": "api",
+                "created_by_identifier": user_id,  # Store original identifier
+                "creator_email": creator_email  # Store email for task creation
+            }
+        )
+
+        # Update additional fields if provided
+        if s3_key:
+            await doc_service.update_document_s3_key(document_id, s3_key)
+
+        if status:
+            await doc_service.update_document_status(document_id, status)
+
+        # Fetch and return the created document (no user_id filter for admin query)
+        logger.info(f"Fetching created document {document_id}")
+        doc = await doc_service.get_document(document_id, user_id=None)
+        logger.info(f"Fetched document: {doc}")
+        if not doc:
+            logger.error(f"Document {document_id} was created but not found in database")
+            raise HTTPException(status_code=500, detail="Document created but not found")
+
+        # Convert Pydantic model to dict for JSON response (with serialization mode for dates)
+        doc_dict = doc.model_dump(mode='json') if hasattr(doc, 'model_dump') else doc.dict()
+        return make_success(doc_dict, "Document record created successfully")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating document record: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to create document: {str(e)}")
+
+
 @router.post("/upload", response_model=DocumentMetadataResponse, summary="Upload a document (direct upload, synchronous processing)")
 async def upload_document(
     request: Request,
@@ -392,7 +510,7 @@ async def download_document_stream(
 ):
     """
     Stream download a document directly (bypasses presigned URL).
-    
+
     This endpoint streams the file content directly from S3 through the API,
     which is useful for authenticated downloads without exposing presigned URLs.
     """
@@ -407,14 +525,14 @@ async def download_document_stream(
 
         # Stream file from S3
         s3_client = make_s3_client()
-        
+
         try:
             # Get object from S3
             response = s3_client.get_object(
                 Bucket=settings.S3_BUCKET,
                 Key=document.s3_key
             )
-            
+
             # Create streaming response
             def iter_file():
                 try:
@@ -422,7 +540,7 @@ async def download_document_stream(
                         yield chunk
                 finally:
                     response['Body'].close()
-            
+
             # Return streaming response with proper headers
             return StreamingResponse(
                 iter_file(),
@@ -432,11 +550,11 @@ async def download_document_stream(
                     "Content-Length": str(document.file_size or 0)
                 }
             )
-            
+
         except Exception as s3_error:
             logger.error(f"S3 download error for document {document_id}: {s3_error}")
             raise HTTPException(status_code=500, detail="Failed to download file from storage")
-            
+
     except HTTPException:
         raise
     except Exception as e:
