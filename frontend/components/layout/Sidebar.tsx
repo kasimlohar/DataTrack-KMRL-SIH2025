@@ -118,7 +118,7 @@ export const Sidebar = ({
         <div className="p-2 rounded-lg bg-primary/10">
           <FileText className="h-4 w-4 text-primary" />
         </div>
-        <span className="text-sm font-medium">{t('sidebar.needHelp') || 'Need Help?'}</span>
+        {/* <span className="text-sm font-medium">{t('sidebar.needHelp') || 'Need Help?'}</span> */}
       </div>
       <p className="text-xs text-muted-foreground mb-3">
         {t('sidebar.helpDescription') || 'Check our documentation for guides and tutorials.'}

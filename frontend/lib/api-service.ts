@@ -529,13 +529,26 @@ export const tasksAPI = {
     // Build query params
     const params = new URLSearchParams();
     if (filters) {
+      // Map friendly frontend filter keys -> backend expected query params
       Object.entries(filters).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
+        if (value === undefined || value === null) return;
+
+        // Translate common keys:
+        if (key === 'assignee') {
+          params.append('assignee_email', String(value));
+        } else if (key === 'creator') {
+          params.append('creator_email', String(value));
+        } else if (key === 'page_size') {
+          // backend may expect page_size or limit — keep both safe
+          params.append('page_size', String(value));
+          params.append('limit', String(value));
+        } else if (key === 'page') {
+          params.append('page', String(value));
+        } else {
           params.append(key, String(value));
         }
       });
     }
-
     const url = `${API_BASE_URL}/api/tasks${params.toString() ? `?${params.toString()}` : ''}`;
     console.log('📋 Fetching tasks:', url);
 
