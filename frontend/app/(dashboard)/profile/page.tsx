@@ -71,7 +71,7 @@ export default function UserProfilePage() {
       Admin: "bg-destructive text-destructive-foreground",
       Manager: "bg-primary text-primary-foreground",
       Engineer: "bg-warning text-warning-foreground",
-      Officer: "bg-info text-info-foreground",
+      Executive: "bg-info text-info-foreground",
       Clerk: "bg-secondary text-secondary-foreground"
     };
     return colors[role as keyof typeof colors] || "bg-muted text-muted-foreground";

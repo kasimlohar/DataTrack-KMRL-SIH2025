@@ -3,7 +3,7 @@
  * Simple role -> allowed pages mapping
  */
 
-export type UserRole = 'admin' | 'manager' | 'officer' | 'staff' | 'viewer';
+export type UserRole = 'admin' | 'manager' | 'executive' | 'staff' | 'viewer';
 
 export interface RoutePermission {
   path: string;
@@ -15,19 +15,19 @@ export interface RoutePermission {
 // ✅ FIX: Use actual route paths from your app
 export const ROUTE_PERMISSIONS: RoutePermission[] = [
   // Everyone can access (use /dashboard prefix)
-  { path: '/dashboard', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Dashboard' },
-  { path: '/profile', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Profile' },
+  { path: '/dashboard', roles: ['admin', 'manager', 'executive', 'staff', 'viewer'], title: 'Dashboard' },
+  { path: '/profile', roles: ['admin', 'manager', 'executive', 'staff', 'viewer'], title: 'Profile' },
 
   // Upload & Search (staff and above)
-  { path: '/upload', roles: ['admin', 'manager', 'officer', 'staff'], title: 'Upload Documents' },
-  { path: '/search', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Search & Browse' },
-  { path: '/document', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'Documents' },
+  { path: '/upload', roles: ['admin', 'manager', 'executive', 'staff'], title: 'Upload Documents' },
+  { path: '/search', roles: ['admin', 'manager', 'executive', 'staff', 'viewer'], title: 'Search & Browse' },
+  { path: '/document', roles: ['admin', 'manager', 'executive', 'staff', 'viewer'], title: 'Documents' },
 
   // AI Assistant (all authenticated users)
-  { path: '/rag', roles: ['admin', 'manager', 'officer', 'staff', 'viewer'], title: 'AI Assistant' },
+  { path: '/rag', roles: ['admin', 'manager', 'executive', 'staff', 'viewer'], title: 'AI Assistant' },
 
   // Management Pages (higher roles)
-  { path: '/compliance', roles: ['admin', 'manager', 'officer'], title: 'Compliance' },
+  { path: '/compliance', roles: ['admin', 'manager', 'executive'], title: 'Compliance' },
   { path: '/analytics', roles: ['admin', 'manager'], title: 'Analytics' },
   { path: '/users', roles: ['admin'], title: 'User Management' },
   { path: '/settings', roles: ['admin', 'manager'], title: 'Settings' },
@@ -73,7 +73,7 @@ export function getRoleDisplayName(role: UserRole): string {
   const roleNames: Record<UserRole, string> = {
     admin: 'Administrator',
     manager: 'Manager',
-    officer: 'Officer',
+    executive: 'Executive',
     staff: 'Staff',
     viewer: 'Viewer'
   };
@@ -87,7 +87,7 @@ export function getRoleBadgeColor(role: UserRole): string {
   const colors: Record<UserRole, string> = {
     admin: 'destructive',
     manager: 'default',
-    officer: 'secondary',
+    executive: 'secondary',
     staff: 'outline',
     viewer: 'outline'
   };

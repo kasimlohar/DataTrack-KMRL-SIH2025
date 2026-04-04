@@ -196,7 +196,7 @@ const LoginPage = () => {
                   disabled={loading}
                 >
                   <span>safety@kmrl.gov.in</span>
-                  <span className="text-[10px] text-muted-foreground">Officer</span>
+                  <span className="text-[10px] text-muted-foreground">Executive</span>
                 </Button>
                 <Button
                   variant="outline"
