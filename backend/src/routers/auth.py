@@ -3,7 +3,7 @@ Authentication router for DataTrack backend (updated).
 - Keeps Supabase JWT validation as primary method.
 - Adds a simple "demo" token fallback for hackathon/demo use:
     Authorization: Bearer demo:{user_id}:{role}
-  Example: "Bearer demo:alice:admin" or "Bearer demo:alice:user"
+  Example: "Bearer demo:alice:admin" or "Bearer demo:bob:viewer"
 - Exposes get_current_user dependency for use across routers.
 - Provides /auth/me, /auth/validate and /auth/health endpoints.
 """
@@ -148,7 +148,7 @@ def require_role(allowed_roles):
         else:
             # try app_metadata or user_metadata
             role = (current_user.get("app_metadata") or {}).get("role") or (current_user.get("user_metadata") or {}).get("role")
-        role = role or "user"
+        role = role or "viewer"  # Default to viewer role for RBAC consistency
         if role not in allowed_roles:
             raise HTTPException(status_code=403, detail="Forbidden: insufficient role")
         return current_user

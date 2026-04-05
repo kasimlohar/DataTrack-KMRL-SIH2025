@@ -57,8 +57,8 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8001
     SECRET_KEY: str = Field(
-        default="datatrack-secret-key-change-in-production",
-        description="Secret key for JWT signing (SSE tokens, etc.)"
+        ...,
+        description="Secret key for JWT signing (SSE tokens, etc.) - REQUIRED in production"
     )
     SSE_TOKEN_EXPIRY: int = Field(
         default=300,
@@ -129,6 +129,12 @@ class Settings(BaseSettings):
     SUPABASE_URL: Optional[str] = None
     SUPABASE_ANON_KEY: Optional[str] = None
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
+    
+    # JWT Configuration
+    JWT_SECRET: str = Field(
+        ...,
+        description="JWT secret for token verification - REQUIRED. Use Supabase JWT secret or custom secret."
+    )
 
     # Database (SQLAlchemy connection string)
     DATABASE_URL: Optional[str] = Field(
@@ -206,11 +212,9 @@ class Settings(BaseSettings):
     @classmethod
     def validate_gemini_api_key(cls, v: str) -> str:
         """Validate Gemini API key - warn if missing but don't raise to allow running with AI disabled."""
-        # Try to get from environment directly as fallback
         if not v or v == "":
             v = os.environ.get("GEMINI_API_KEY", "")
 
-        # FIX: Warn instead of raise to allow running without AI features
         if not v or v.strip() == "":
             print(
                 "\n" + "="*60 + "\n"
@@ -223,8 +227,32 @@ class Settings(BaseSettings):
                 "  3. Get key from: https://aistudio.google.com/app/apikey\n"
                 "="*60 + "\n"
             )
-            return ""  # Return empty string instead of raising
+            return ""
 
+        return v.strip()
+    
+    @field_validator("SECRET_KEY", "JWT_SECRET", mode="before")
+    @classmethod
+    def validate_secrets(cls, v: str, info) -> str:
+        """Validate that required secrets are set and not using weak defaults."""
+        field_name = info.field_name
+        
+        if not v or v.strip() == "":
+            raise ValueError(
+                f"\n{field_name} is REQUIRED but not configured!\n"
+                f"Add {field_name}=your_secret_here to backend/.env file.\n"
+                f"Generate a strong secret with: python -c 'import secrets; print(secrets.token_urlsafe(32))'"
+            )
+        
+        # Check for weak/default values
+        weak_patterns = ["change", "default", "secret", "password", "example", "your-"]
+        if any(pattern in v.lower() for pattern in weak_patterns) or len(v) < 32:
+            raise ValueError(
+                f"\n{field_name} appears to be using a weak or default value!\n"
+                f"Please use a strong randomly generated secret (min 32 characters).\n"
+                f"Generate one with: python -c 'import secrets; print(secrets.token_urlsafe(32))'"
+            )
+        
         return v.strip()
 
     # Add AWS credential helper methods

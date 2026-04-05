@@ -174,7 +174,7 @@ async def internal_test_event(
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required")
     # require admin role
-    role = getattr(user, "role", None) or getattr(user, "app_role", None) or "user"
+    role = getattr(user, "role", None) or getattr(user, "app_role", None) or "viewer"
     if role != "admin":
         raise HTTPException(status_code=403, detail="Admin role required for internal test endpoint")
 

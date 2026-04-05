@@ -170,7 +170,7 @@ async def internal_test_notification(
     # In development mode, allow testing without strict auth
     # In production, uncomment the admin check below
     # role = user.role if hasattr(user, "role") else getattr(user, "app_role", None) or getattr(user, "role", None)
-    # role = role or "user"
+    # role = role or "viewer"
     # if role != "admin":
     #     raise HTTPException(status_code=403, detail="Admin role required for internal test endpoints")
     logger.info(f"📧 Test notification requested: type={payload.test_type}")

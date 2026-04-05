@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // ✅ Extract role from user
+  // ✅ Extract and validate role from user
   const extractRole = (user: User | null): UserRole | null => {
     if (!user) return null
 
@@ -41,8 +41,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user.user_metadata?.role ||
       user.app_metadata?.role ||
       'viewer' // Default fallback
+    
+    // Validate role against allowed roles
+    const allowedRoles: UserRole[] = ['admin', 'manager', 'executive', 'staff', 'viewer']
+    const roleLower = String(roleFromMetadata).toLowerCase()
+    
+    if (!allowedRoles.includes(roleLower as UserRole)) {
+      console.warn(`Invalid role '${roleFromMetadata}', defaulting to 'viewer'`)
+      return 'viewer'
+    }
 
-    return roleFromMetadata as UserRole
+    return roleLower as UserRole
   }
 
   const loadUser = async () => {

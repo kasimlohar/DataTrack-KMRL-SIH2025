@@ -220,7 +220,7 @@ class NotificationService:
                             email=user["email"],
                             name=user.get("name", "Unknown"),
                             department=user.get("department", "UNKNOWN"),
-                            role=user.get("role", "user")
+                            role=user.get("role", "viewer")
                         ))
                     logger.info(f"📧 Found {len(recipients)} recipients in departments: {target_departments}")
 

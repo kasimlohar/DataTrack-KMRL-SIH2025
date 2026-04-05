@@ -4,13 +4,27 @@ import { AuthService } from './auth';
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001'
 
 /**
- * Enhanced fetch wrapper that automatically includes auth headers and parses JSON.
- * Returns a normalized object { ok, status, data, error, raw }.
+ * Standard API response structure
  */
-export async function apiClient(
+export interface APIResponse<T = unknown> {
+  ok: boolean;
+  status: number;
+  data?: T;
+  error?: {
+    code: string;
+    message: string;
+  };
+  raw?: Response;
+}
+
+/**
+ * Enhanced fetch wrapper that automatically includes auth headers and parses JSON.
+ * Returns a normalized typed object { ok, status, data, error, raw }.
+ */
+export async function apiClient<T = unknown>(
   url: string,
   options: RequestInit = {}
-): Promise<{ ok: boolean; status: number; data?: any; error?: any; raw?: Response }> {
+): Promise<APIResponse<T>> {
   // Always try to get token
   const token = await AuthService.getToken()
 
@@ -58,9 +72,9 @@ export async function apiClient(
     const res = await fetch(fullUrl, config)
 
     const contentType = res.headers.get('content-type') || ''
-    let parsed: any = null
+    let parsed: T | string | null = null
     if (contentType.includes('application/json')) {
-      parsed = await res.json()
+      parsed = await res.json() as T
     } else {
       // not JSON — preserve text
       parsed = await res.text()
