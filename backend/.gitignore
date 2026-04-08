@@ -1,2 +1,95 @@
+# ============================================
+# 🐍 PYTHON
+# ============================================
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+.venv*/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Python distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ============================================
+# 🧪 TESTING
+# ============================================
+.pytest_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+
+# ============================================
+# 🔐 SECRETS (Backend-specific)
+# ============================================
+.env
+.env.*
+!.env.example
 worker.env
-.venv311
+email_config.json
+service-account.json
+
+# ============================================
+# 🗄️  DATABASE
+# ============================================
+# SQLite databases (dev only - not fixtures)
+*.db
+*.sqlite
+*.sqlite3
+
+# PostgreSQL local
+pgdata/
+
+# ============================================
+# 📄 DOCUMENTS & UPLOADS
+# ============================================
+*.pdf
+!docs/**/*.pdf
+test.pdf
+
+# ============================================
+# 🔧 TOOLS & CACHE
+# ============================================
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
